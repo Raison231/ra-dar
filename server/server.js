@@ -22,7 +22,10 @@ CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, at INTEGER, kind TEX
 CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, at INTEGER, login TEXT UNIQUE, email TEXT, salt TEXT, hash TEXT, name TEXT, contact TEXT, city TEXT, bio TEXT, avatar TEXT, tags TEXT, arch TEXT, seen INTEGER);
 CREATE TABLE IF NOT EXISTS follows(uid INTEGER, target TEXT, at INTEGER, PRIMARY KEY(uid, target));
 CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY, at INTEGER, room TEXT, uid INTEGER, text TEXT);
-CREATE INDEX IF NOT EXISTS messages_room ON messages(room, id);`);
+CREATE INDEX IF NOT EXISTS messages_room ON messages(room, id);
+CREATE TABLE IF NOT EXISTS news(id INTEGER PRIMARY KEY, at INTEGER, kind TEXT, title TEXT, text TEXT, link TEXT, pack TEXT);`);
+for (const c of ['status TEXT', 'badges TEXT', 'phi REAL']) { try { db.exec('ALTER TABLE users ADD COLUMN ' + c); } catch (e) {} }
+try { db.exec('CREATE INDEX IF NOT EXISTS results_user ON results(user_id)'); } catch (e) {}
 
 const kvGet = (k, d) => { const r = db.prepare('SELECT v FROM kv WHERE k=?').get(k); return r ? JSON.parse(r.v) : d; };
 const kvSet = (k, v) => db.prepare('INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, JSON.stringify(v));
@@ -61,6 +64,9 @@ function sse(req, res, set) {
   req.on('close', () => { clearInterval(ka); set.delete(res); });
 }
 const emit = (set, ev, data) => { const s = `event: ${ev}\ndata: ${JSON.stringify(data)}\n\n`; for (const r of set) r.write(s); };
+const cabAva = id => { try { const r = db.prepare('SELECT data FROM cab_profiles WHERE uid=?').get(id); return r ? (JSON.parse(r.data).profile || {}).avatar || '' : ''; } catch (e) { return ''; } };
+const pubUser = u => u && ({ id: u.id, login: u.login, name: u.name || u.login, avatar: u.avatar === 'cab' ? cabAva(u.id) : (u.avatar || ''), city: u.city, bio: u.bio, status: u.status || '', badges: JSON.parse(u.badges || '[]'), arch: u.arch, free: u.phi, at: u.at, tags: JSON.parse(u.tags || '[]') });
+const userOf = req => { const h = req.headers.authorization || '', t = h.startsWith('Bearer ') ? h.slice(7) : ''; if (!t) return null; const s = db.prepare("SELECT uid FROM sessions WHERE token=? AND kind='user'").get(t); return s ? db.prepare('SELECT * FROM users WHERE id=?').get(s.uid) : null; };
 const pubResult = r => ({ id: r.id, at: r.at, name: clip(r.name, 40), arch: r.arch, free: r.free, top: JSON.parse(r.top || '[]'), pack: r.pack, packTitle: r.pack_title });
 
 /* ---------- статистика ---------- */
@@ -77,7 +83,9 @@ function stats() {
   const hours = new Array(24).fill(0); all('SELECT at FROM results WHERE at>=?', now - 30 * 864e5).forEach(r => hours[new Date(r.at).getHours()]++);
   const facets = new Array(12).fill(0); let fn = 0; all('SELECT data FROM results ORDER BY id DESC LIMIT 500').forEach(r => { try { const v = JSON.parse(r.data).v; if (v && v.length === 12) { v.forEach((x, i) => facets[i] += x); fn++; } } catch (e) {} });
   const modes = all('SELECT mode, COUNT(*) n FROM results GROUP BY mode');
-  return { total, today, hour, withContact, days, packs, arch, hours, facets: fn ? facets.map(x => x / fn) : facets, modes, followers: one('SELECT COUNT(*) n FROM followers').n, avgFree: one('SELECT AVG(free) f FROM results').f || 0, live: SUBS.live.size, admins: SUBS.admin.size };
+  const yesterday = one('SELECT COUNT(*) n FROM results WHERE at>=? AND at<?', +day0 - 864e5, +day0).n, users = one('SELECT COUNT(*) n FROM users').n, usersToday = one('SELECT COUNT(*) n FROM users WHERE at>=?', +day0).n, regDays = days.map(([a]) => one('SELECT COUNT(*) n FROM users WHERE at>=? AND at<?', a, a + 864e5).n), online = one('SELECT COUNT(*) n FROM users WHERE seen>=?', now - 6e5).n;
+  const topToday = {}; all('SELECT top FROM results WHERE at>=?', +day0).forEach(r => JSON.parse(r.top || '[]').slice(0, 1).forEach(t => topToday[t] = (topToday[t] || 0) + 1));
+  return { yesterday, users, usersToday, regDays, online, topToday: Object.entries(topToday).sort((a, b) => b[1] - a[1]).slice(0, 5), total, today, hour, withContact, days, packs, arch, hours, facets: fn ? facets.map(x => x / fn) : facets, modes, followers: one('SELECT COUNT(*) n FROM followers').n + one("SELECT COUNT(*) n FROM follows WHERE target='ra'").n, avgFree: one('SELECT AVG(free) f FROM results').f || 0, live: SUBS.live.size, admins: SUBS.admin.size };
 }
 
 /* ---------- маршруты ---------- */
@@ -87,7 +95,9 @@ const route = (m, p, fn, opt = {}) => R.push({ m, re: new RegExp('^' + p.replace
 route('GET', '/api/health', (q, s) => json(s, 200, { ok: true, v: 1, at: Date.now() }));
 route('GET', '/api/public', (q, s) => {
   const packs = db.prepare('SELECT id, data, updated, hidden FROM packs').all().map(p => ({ ...JSON.parse(p.data), id: p.id, updated: p.updated, hidden: !!p.hidden }));
-  json(s, 200, { state: kvGet('state'), profile: kvGet('profile'), packs, total: db.prepare('SELECT COUNT(*) n FROM results').get().n, followers: db.prepare('SELECT COUNT(*) n FROM followers').get().n });
+  const pc = {}; db.prepare('SELECT pack, COUNT(*) n FROM results GROUP BY pack').all().forEach(r => pc[r.pack] = r.n);
+  const lastNews = db.prepare('SELECT MAX(id) m FROM news').get().m || 0;
+  json(s, 200, { state: kvGet('state'), profile: kvGet('profile'), packs, packCounts: pc, lastNews, users: db.prepare('SELECT COUNT(*) n FROM users').get().n, total: db.prepare('SELECT COUNT(*) n FROM results').get().n, followers: db.prepare('SELECT COUNT(*) n FROM followers').get().n + db.prepare("SELECT COUNT(*) n FROM follows WHERE target='ra'").get().n });
 });
 route('GET', '/api/feed', (q, s) => json(s, 200, db.prepare('SELECT * FROM results ORDER BY id DESC LIMIT 30').all().map(pubResult)));
 route('GET', '/api/live/stream', (q, s) => sse(q, s, SUBS.live));
@@ -96,9 +106,11 @@ route('POST', '/api/results', async (q, s) => {
   const b = await body(q), name = clip(b.name, 60).trim(); if (!name) return json(s, 400, { error: 'name' });
   const card = typeof b.card === 'string' && b.card.startsWith('data:image/') && b.card.length < 600000 ? b.card : '';
   const data = JSON.stringify({ v: (b.v || []).slice(0, 12).map(Number), charge: (b.charge || []).slice(0, 20), answers: (b.answers || []).slice(0, 20).map(a => ({ q: clip(a.q, 300), pick: clip(a.pick, 200), text: clip(a.text, 1500), charge: +a.charge || 0, sinc: a.sinc == null ? null : +a.sinc, tension: a.tension == null ? null : +a.tension, ev: (a.ev || []).slice(0, 12).map(e => clip(e, 120)) })), face: b.face || null, traits: (b.traits || []).slice(0, 10), insights: (b.insights || []).slice(0, 10).map(x => clip(x, 400)), role: clip(b.role, 10), dur: +b.dur || 0, ua: clip(q.headers['user-agent'], 160) });
-  const r = db.prepare('INSERT INTO results(at,name,contact,pack,pack_title,arch,free,top,mode,data,card,ip) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').run(Date.now(), name, clip(b.contact, 80).trim(), clip(b.pack, 40), clip(b.packTitle, 80), clip(b.arch, 40), +b.free || 0, JSON.stringify((b.top || []).slice(0, 3).map(x => clip(x, 40))), clip(b.mode, 12), data, card, ipOf(q));
+  const uo = userOf(q);
+  const r = db.prepare('INSERT INTO results(at,name,contact,pack,pack_title,arch,free,top,mode,data,card,ip,user_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run(Date.now(), name, clip(b.contact, 80).trim(), clip(b.pack, 40), clip(b.packTitle, 80), clip(b.arch, 40), +b.free || 0, JSON.stringify((b.top || []).slice(0, 3).map(x => clip(x, 40))), clip(b.mode, 12), data, card, ipOf(q), uo ? uo.id : null);
+  if (uo) db.prepare('UPDATE users SET arch=?, phi=? WHERE id=?').run(clip(b.arch, 40), +b.free || 0, uo.id);
   const row = db.prepare('SELECT * FROM results WHERE id=?').get(r.lastInsertRowid);
-  emit(SUBS.admin, 'result', { ...pubResult(row), contact: row.contact, mode: row.mode, hasCard: !!card });
+  emit(SUBS.admin, 'result', { ...pubResult(row), contact: row.contact, mode: row.mode, hasCard: !!card, user: uo ? uo.login : null });
   emit(SUBS.live, 'result', pubResult(row));
   json(s, 200, { id: row.id });
 });
@@ -138,7 +150,9 @@ A('GET', '/api/admin/results/:id', (q, s, a, p) => { const r = db.prepare('SELEC
 A('PATCH', '/api/admin/results/:id', async (q, s, a, p) => { const b = await body(q, 2e4); const cur = db.prepare('SELECT star,status,note FROM results WHERE id=?').get(+p.id); if (!cur) return json(s, 404, {}); db.prepare('UPDATE results SET star=?, status=?, note=? WHERE id=?').run(b.star == null ? cur.star : b.star ? 1 : 0, clip(b.status ?? cur.status, 20), clip(b.note ?? cur.note, 2000), +p.id); json(s, 200, { ok: true }); });
 A('DELETE', '/api/admin/results/:id', (q, s, a, p) => { db.prepare('DELETE FROM results WHERE id=?').run(+p.id); json(s, 200, { ok: true }); });
 A('GET', '/api/admin/followers', (q, s) => json(s, 200, db.prepare('SELECT * FROM followers ORDER BY id DESC LIMIT 500').all()));
-A('PUT', '/api/admin/packs/:id', async (q, s, a, p) => { const b = await body(q, 3e5); const id = clip(p.id, 40).replace(/[^\w-]/g, ''); db.prepare('INSERT INTO packs(id,data,updated,hidden) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data, updated=excluded.updated, hidden=excluded.hidden').run(id, JSON.stringify({ n: clip(b.n, 60), em: clip(b.em, 8), c: clip(b.c, 12), d: clip(b.d, 300), q: (b.q || []).slice(0, 40), r: (b.r || []).slice(0, 40) }), Date.now(), b.hidden ? 1 : 0); json(s, 200, { ok: true, id }); });
+A('PUT', '/api/admin/packs/:id', async (q, s, a, p) => { const b = await body(q, 3e5); const id = clip(p.id, 40).replace(/[^\w-]/g, ''); const old = db.prepare('SELECT data FROM packs WHERE id=?').get(id), od = old ? JSON.parse(old.data) : null;
+  if (b.notify) { const nid = db.prepare('INSERT INTO news(at,kind,title,text,link,pack) VALUES(?,?,?,?,?,?)').run(Date.now(), 'pack', (od ? 'Обновлён тест «' : 'Новый тест «') + clip(b.n, 60) + '»', clip(b.d, 300), 'test.html?p=' + id, id).lastInsertRowid; emit(SUBS.live, 'news', { id: Number(nid) }); }
+  db.prepare('INSERT INTO packs(id,data,updated,hidden) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data, updated=excluded.updated, hidden=excluded.hidden').run(id, JSON.stringify({ n: clip(b.n, 60), em: clip(b.em, 8), c: clip(b.c, 12), d: clip(b.d, 300), q: (b.q || []).slice(0, 40), r: (b.r || []).slice(0, 40), au: b.au !== false, st: clip(b.st, 12), created: (od && od.created) || Date.now(), long: clip(b.long, 1200) }), Date.now(), b.hidden ? 1 : 0); json(s, 200, { ok: true, id }); });
 A('DELETE', '/api/admin/packs/:id', (q, s, a, p) => { db.prepare('DELETE FROM packs WHERE id=?').run(p.id); json(s, 200, { ok: true }); });
 A('PUT', '/api/admin/state', async (q, s) => { const b = await body(q, 2e4), st = { ...kvGet('state'), ...b }; kvSet('state', st); emit(SUBS.live, 'state', st); emit(SUBS.admin, 'state', st); json(s, 200, st); });
 A('PUT', '/api/admin/profile', async (q, s) => { const b = await body(q, 8e5); const pr = { ...kvGet('profile'), ...b }; if (pr.avatar && pr.avatar.length > 700000) pr.avatar = ''; kvSet('profile', pr); json(s, 200, pr); });
@@ -149,6 +163,54 @@ A('GET', '/api/admin/export.csv', (q, s) => {
   s.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="radar-results.csv"' }); s.end(csv);
 });
 
+
+/* ---------- аккаунты (волна 2) ---------- */
+const LOGIN_RE = /^[a-z0-9_.]{3,24}$/;
+const claimTo = (uid, ids) => (ids || []).slice(0, 50).forEach(id => db.prepare('UPDATE results SET user_id=? WHERE id=? AND user_id IS NULL').run(uid, +id));
+const newSession = uid => { const t = token(); db.prepare("INSERT INTO sessions(token,at,kind,uid) VALUES(?,?,'user',?)").run(t, Date.now(), uid); return t; };
+route('POST', '/api/auth/register', async (q, s) => {
+  if (limited(ipOf(q), 'reg', 8)) return json(s, 429, { error: 'Слишком много регистраций. Попробуйте позже.' });
+  const b = await body(q, 8e3), login = String(b.login || '').trim().toLowerCase().replace(/^@/, '');
+  if (!LOGIN_RE.test(login)) return json(s, 400, { error: 'Логин: 3–24 символа — латиница, цифры, _ или .' });
+  if (['ra', 'admin', 'radar', 'support'].includes(login) || db.prepare('SELECT 1 FROM users WHERE login=?').get(login)) return json(s, 400, { error: 'Такой логин уже занят' });
+  if (String(b.password || '').length < 6) return json(s, 400, { error: 'Пароль — минимум 6 символов' });
+  const email = clip(b.email, 120).trim(); if (email && !/^\S+@\S+\.\S+$/.test(email)) return json(s, 400, { error: 'Проверь почту' });
+  if (email && db.prepare("SELECT 1 FROM users WHERE lower(email)=lower(?)").get(email)) return json(s, 400, { error: 'Эта почта уже зарегистрирована' });
+  const h = hashPw(b.password), r = db.prepare('INSERT INTO users(at,login,email,salt,hash,name,contact,city,bio,avatar,tags,arch,seen,status,badges) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(Date.now(), login, email, h.salt, h.hash, clip(b.name, 60) || login, clip(b.contact, 80), clip(b.city, 60), '', '', '[]', '', Date.now(), '', '[]');
+  const uid = Number(r.lastInsertRowid); claimTo(uid, b.claim);
+  const last = db.prepare('SELECT arch, free FROM results WHERE user_id=? ORDER BY id DESC LIMIT 1').get(uid); if (last) db.prepare('UPDATE users SET arch=?, phi=? WHERE id=?').run(last.arch, last.free, uid);
+  if (b.followRa) db.prepare('INSERT OR IGNORE INTO follows(uid,target,at) VALUES(?,?,?)').run(uid, 'ra', Date.now());
+  const u = db.prepare('SELECT * FROM users WHERE id=?').get(uid); emit(SUBS.admin, 'user', pubUser(u)); json(s, 200, { token: newSession(uid), user: pubUser(u) });
+});
+route('POST', '/api/auth/login', async (q, s) => {
+  if (limited(ipOf(q), 'ul', 15)) return json(s, 429, { error: 'Слишком много попыток. Подождите 10 минут.' });
+  const b = await body(q, 4e3), login = String(b.login || '').trim().toLowerCase().replace(/^@/, '');
+  const u = db.prepare("SELECT * FROM users WHERE login=? OR (email<>'' AND lower(email)=?)").get(login, login);
+  if (!u || !checkPw(b.password || '', u)) return json(s, 401, { error: 'Неверный логин или пароль' });
+  claimTo(u.id, b.claim); json(s, 200, { token: newSession(u.id), user: pubUser(u) });
+});
+const U = (m, p, fn) => route(m, p, async (q, s, a, pr) => { const u = userOf(q); if (!u) return json(s, 401, { error: 'Нужен вход' }); return fn(q, s, u, pr); });
+U('GET', '/api/me', (q, s, u) => { db.prepare('UPDATE users SET seen=? WHERE id=?').run(Date.now(), u.id); json(s, 200, { ...pubUser(u), email: u.email, contact: u.contact, follows: db.prepare('SELECT target FROM follows WHERE uid=?').all(u.id).map(x => x.target), tests: db.prepare('SELECT COUNT(*) n FROM results WHERE user_id=?').get(u.id).n }); });
+U('PUT', '/api/me', async (q, s, u) => { const b = await body(q, 8e5); const av = typeof b.avatar === 'string' && b.avatar.length < 400000 ? b.avatar : u.avatar;
+  db.prepare('UPDATE users SET name=?, contact=?, city=?, bio=?, avatar=?, tags=?, email=? WHERE id=?').run(clip(b.name ?? u.name, 60), clip(b.contact ?? u.contact, 80), clip(b.city ?? u.city, 60), clip(b.bio ?? u.bio, 300), av, JSON.stringify((b.tags || JSON.parse(u.tags || '[]')).slice(0, 12).map(x => clip(x, 30))), clip(b.email ?? u.email, 120), u.id);
+  json(s, 200, pubUser(db.prepare('SELECT * FROM users WHERE id=?').get(u.id))); });
+U('POST', '/api/me/password', async (q, s, u) => { const b = await body(q, 4e3); if (!checkPw(b.old || '', u)) return json(s, 400, { error: 'Старый пароль не подходит' }); if (String(b.password || '').length < 6) return json(s, 400, { error: 'Минимум 6 символов' }); const h = hashPw(b.password); db.prepare('UPDATE users SET salt=?, hash=? WHERE id=?').run(h.salt, h.hash, u.id); json(s, 200, { ok: true }); });
+U('POST', '/api/me/logout', (q, s) => { db.prepare('DELETE FROM sessions WHERE token=?').run((q.headers.authorization || '').slice(7)); json(s, 200, { ok: true }); });
+U('GET', '/api/me/results', (q, s, u) => json(s, 200, db.prepare('SELECT id,at,pack,pack_title,arch,free,top,mode,data FROM results WHERE user_id=? ORDER BY id DESC LIMIT 100').all(u.id).map(r => { const d = JSON.parse(r.data || '{}'); return { id: r.id, at: r.at, pack: r.pack, pack_title: r.pack_title, arch: r.arch, free: r.free, mode: r.mode, top: JSON.parse(r.top || '[]'), v: d.v, insights: d.insights }; })));
+U('POST', '/api/me/follow', async (q, s, u) => { const b = await body(q, 2e3), tg = clip(b.target || 'ra', 40); if (b.off) db.prepare('DELETE FROM follows WHERE uid=? AND target=?').run(u.id, tg); else { db.prepare('INSERT OR IGNORE INTO follows(uid,target,at) VALUES(?,?,?)').run(u.id, tg, Date.now()); if (tg === 'ra') emit(SUBS.admin, 'follower', { name: u.name, contact: '@' + u.login, at: Date.now() }); } json(s, 200, { ok: true }); });
+route('GET', '/api/users', (q, s) => { const u = new URL(q.url, 'http://x').searchParams, f = clip(u.get('q'), 40);
+  const rows = f ? db.prepare("SELECT * FROM users WHERE name LIKE ? OR login LIKE ? OR city LIKE ? ORDER BY (status<>'') DESC, id DESC LIMIT 60").all(`%${f}%`, `%${f}%`, `%${f}%`) : db.prepare("SELECT * FROM users ORDER BY (status<>'') DESC, seen DESC LIMIT 60").all();
+  json(s, 200, rows.map(pubUser)); });
+route('GET', '/api/users/:login', (q, s, a, p) => { const u = db.prepare('SELECT * FROM users WHERE login=?').get(String(p.login).toLowerCase()); if (!u) return json(s, 404, { error: 'нет' }); json(s, 200, { ...pubUser(u), tests: db.prepare('SELECT COUNT(*) n FROM results WHERE user_id=?').get(u.id).n, followers: db.prepare('SELECT COUNT(*) n FROM follows WHERE target=?').get('u:' + u.id).n }); });
+route('GET', '/api/news', (q, s) => json(s, 200, db.prepare('SELECT * FROM news ORDER BY id DESC LIMIT 30').all()));
+A('POST', '/api/admin/news', async (q, s) => { const b = await body(q, 2e4); const r = db.prepare('INSERT INTO news(at,kind,title,text,link,pack) VALUES(?,?,?,?,?,?)').run(Date.now(), clip(b.kind || 'post', 12), clip(b.title, 120), clip(b.text, 1000), clip(b.link, 300), clip(b.pack, 40)); emit(SUBS.live, 'news', { id: Number(r.lastInsertRowid) }); json(s, 200, { id: Number(r.lastInsertRowid) }); });
+A('DELETE', '/api/admin/news/:id', (q, s, a, p) => { db.prepare('DELETE FROM news WHERE id=?').run(+p.id); json(s, 200, { ok: true }); });
+A('GET', '/api/admin/users', (q, s) => { const u = new URL(q.url, 'http://x').searchParams, f = clip(u.get('q'), 40);
+  const rows = db.prepare(`SELECT u.*, (SELECT COUNT(*) FROM results r WHERE r.user_id=u.id) tests, (SELECT COUNT(*) FROM follows f WHERE f.uid=u.id AND f.target='ra') fol FROM users u ${f ? 'WHERE u.name LIKE ? OR u.login LIKE ? OR u.contact LIKE ? OR u.email LIKE ?' : ''} ORDER BY u.id DESC LIMIT 300`).all(...(f ? [`%${f}%`, `%${f}%`, `%${f}%`, `%${f}%`] : []));
+  json(s, 200, rows.map(r => ({ ...pubUser(r), email: r.email, contact: r.contact, seen: r.seen, tests: r.tests, followsRa: !!r.fol }))); });
+A('GET', '/api/admin/users/:id', (q, s, a, p) => { const u = db.prepare('SELECT * FROM users WHERE id=?').get(+p.id); if (!u) return json(s, 404, {}); json(s, 200, { ...pubUser(u), email: u.email, contact: u.contact, seen: u.seen, results: db.prepare('SELECT id,at,pack_title,arch,free,top FROM results WHERE user_id=? ORDER BY id DESC').all(u.id).map(r => ({ ...r, top: JSON.parse(r.top || '[]') })) }); });
+A('PATCH', '/api/admin/users/:id', async (q, s, a, p) => { const b = await body(q, 8e3), u = db.prepare('SELECT * FROM users WHERE id=?').get(+p.id); if (!u) return json(s, 404, {}); db.prepare('UPDATE users SET status=?, badges=? WHERE id=?').run(clip(b.status ?? u.status, 30), JSON.stringify((b.badges || JSON.parse(u.badges || '[]')).slice(0, 12).map(x => clip(x, 40))), u.id); json(s, 200, pubUser(db.prepare('SELECT * FROM users WHERE id=?').get(u.id))); });
+A('DELETE', '/api/admin/users/:id', (q, s, a, p) => { db.prepare("DELETE FROM sessions WHERE kind='user' AND uid=?").run(+p.id); db.prepare('DELETE FROM follows WHERE uid=?').run(+p.id); db.prepare('UPDATE results SET user_id=NULL WHERE user_id=?').run(+p.id); db.prepare('DELETE FROM users WHERE id=?').run(+p.id); json(s, 200, { ok: true }); });
 /* личный кабинет: аккаунты, профили с бизнесом, поиск людей (cabinet.html) */
 require('./cabinet-api')({ db, route, json, body, clip, limited, ipOf, token, hashPw, checkPw });
 
