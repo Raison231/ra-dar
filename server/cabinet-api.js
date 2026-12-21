@@ -52,7 +52,7 @@ CREATE INDEX IF NOT EXISTS cab_room_msgs_room ON cab_room_msgs(room, id);`);
     db.prepare('UPDATE users SET name=?, contact=?, city=?, bio=?, avatar=?, tags=?, arch=?, seen=? WHERE id=?').run(clip(p.name, 60), clip(p.tg || p.ig, 80), clip(p.city, 60), clip(p.about, 500), p.avatar ? 'cab' : '', JSON.stringify(p.look || []), clip(p.arch, 80), Date.now(), uid);
   };
   const load = uid => { const r = db.prepare('SELECT data FROM cab_profiles WHERE uid=?').get(uid); return r ? JSON.parse(r.data) : null; };
-  const userOf = req => { const h = req.headers.authorization || '', t = h.startsWith('Bearer ') ? h.slice(7) : ''; if (!t) return null; const s = db.prepare("SELECT * FROM sessions WHERE token=? AND kind='user'").get(t); if (!s || Date.now() - s.at > 30 * 864e5) return null; return { uid: s.uid, token: t }; };
+  const userOf = req => { const h = req.headers.authorization || '', t = h.startsWith('Bearer ') ? h.slice(7) : ''; if (!t) return null; const s = db.prepare("SELECT * FROM sessions WHERE token=? AND kind='user'").get(t); if (!s || Date.now() - s.at > 90 * 864e5) return null; return { uid: s.uid, token: t }; };
   const login = uid => { const t = token(); db.prepare("INSERT INTO sessions(token,at,kind,uid) VALUES(?,?,'user',?)").run(t, Date.now(), uid); return t; };
 
   route('GET', '/api/cab/health', (q, s) => json(s, 200, { ok: true, users: db.prepare('SELECT COUNT(*) n FROM cab_profiles').get().n }));

@@ -66,7 +66,7 @@ function sse(req, res, set) {
 const emit = (set, ev, data) => { const s = `event: ${ev}\ndata: ${JSON.stringify(data)}\n\n`; for (const r of set) r.write(s); };
 const cabAva = id => { try { const r = db.prepare('SELECT data FROM cab_profiles WHERE uid=?').get(id); return r ? (JSON.parse(r.data).profile || {}).avatar || '' : ''; } catch (e) { return ''; } };
 const pubUser = u => u && ({ id: u.id, login: u.login, name: u.name || u.login, avatar: u.avatar === 'cab' ? cabAva(u.id) : (u.avatar || ''), city: u.city, bio: u.bio, status: u.status || '', badges: JSON.parse(u.badges || '[]'), arch: u.arch, free: u.phi, at: u.at, tags: JSON.parse(u.tags || '[]'), role: u.role || 'user' });
-const userOf = req => { const h = req.headers.authorization || '', t = h.startsWith('Bearer ') ? h.slice(7) : ''; if (!t) return null; const s = db.prepare("SELECT uid, at FROM sessions WHERE token=? AND kind='user'").get(t); if (!s || Date.now() - s.at > 60 * 864e5) return null; return db.prepare('SELECT * FROM users WHERE id=?').get(s.uid) || null; };
+const userOf = req => { const h = req.headers.authorization || '', t = h.startsWith('Bearer ') ? h.slice(7) : ''; if (!t) return null; const s = db.prepare("SELECT uid, at FROM sessions WHERE token=? AND kind='user'").get(t); if (!s || Date.now() - s.at > 90 * 864e5) return null; if (Date.now() - s.at > 864e5) db.prepare('UPDATE sessions SET at=? WHERE token=?').run(Date.now(), t); return db.prepare('SELECT * FROM users WHERE id=?').get(s.uid) || null; };
 const pubResult = r => ({ id: r.id, at: r.at, name: clip(r.name, 40), arch: r.arch, free: r.free, top: JSON.parse(r.top || '[]'), pack: r.pack, packTitle: r.pack_title });
 
 /* ---------- статистика ---------- */
@@ -119,7 +119,7 @@ route('POST', '/api/follow', async (q, s) => {
   const b = await body(q, 4e3), name = clip(b.name, 60).trim(), contact = clip(b.contact, 80).trim(); if (!name && !contact) return json(s, 400, { error: 'empty' });
   const r = db.prepare('INSERT INTO followers(at,name,contact,source) VALUES(?,?,?,?)').run(Date.now(), name, contact, clip(b.source, 40));
   emit(SUBS.admin, 'follower', { id: Number(r.lastInsertRowid), name, contact, at: Date.now() });
-  json(s, 200, { ok: true, followers: db.prepare('SELECT COUNT(*) n FROM followers').get().n });
+  json(s, 200, { ok: true, followers: db.prepare('SELECT COUNT(*) n FROM followers').get().n + db.prepare("SELECT COUNT(*) n FROM follows WHERE target='ra'").get().n });
 });
 
 /* кабинет */
@@ -149,7 +149,7 @@ A('GET', '/api/admin/results', (q, s) => {
 A('GET', '/api/admin/results/:id', (q, s, a, p) => { const r = db.prepare('SELECT * FROM results WHERE id=?').get(+p.id); if (!r) return json(s, 404, { error: 'нет' }); json(s, 200, { ...r, top: JSON.parse(r.top || '[]'), data: JSON.parse(r.data || '{}') }); });
 A('PATCH', '/api/admin/results/:id', async (q, s, a, p) => { const b = await body(q, 2e4); const cur = db.prepare('SELECT star,status,note FROM results WHERE id=?').get(+p.id); if (!cur) return json(s, 404, {}); db.prepare('UPDATE results SET star=?, status=?, note=? WHERE id=?').run(b.star == null ? cur.star : b.star ? 1 : 0, clip(b.status ?? cur.status, 20), clip(b.note ?? cur.note, 2000), +p.id); json(s, 200, { ok: true }); });
 A('DELETE', '/api/admin/results/:id', (q, s, a, p) => { db.prepare('DELETE FROM results WHERE id=?').run(+p.id); json(s, 200, { ok: true }); });
-A('GET', '/api/admin/followers', (q, s) => json(s, 200, db.prepare('SELECT * FROM followers ORDER BY id DESC LIMIT 500').all()));
+A('GET', '/api/admin/followers', (q, s) => json(s, 200, [...db.prepare("SELECT f.at, u.name, u.contact, '@'||u.login source, u.id user_id FROM follows f JOIN users u ON u.id=f.uid WHERE f.target='ra'").all(), ...db.prepare('SELECT * FROM followers').all()].sort((a, b) => b.at - a.at).slice(0, 1000)));
 A('PUT', '/api/admin/packs/:id', async (q, s, a, p) => { const b = await body(q, 3e5); const id = clip(p.id, 40).replace(/[^\w-]/g, ''); const old = db.prepare('SELECT data FROM packs WHERE id=?').get(id), od = old ? JSON.parse(old.data) : null;
   if (b.notify) { const nid = db.prepare('INSERT INTO news(at,kind,title,text,link,pack) VALUES(?,?,?,?,?,?)').run(Date.now(), 'pack', (od ? 'Обновлён тест «' : 'Новый тест «') + clip(b.n, 60) + '»', clip(b.d, 300), 'test?p=' + id, id).lastInsertRowid; emit(SUBS.live, 'news', { id: Number(nid) }); }
   db.prepare('INSERT INTO packs(id,data,updated,hidden) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data, updated=excluded.updated, hidden=excluded.hidden').run(id, JSON.stringify({ n: clip(b.n, 60), em: clip(b.em, 8), c: clip(b.c, 12), d: clip(b.d, 300), q: (b.q || []).slice(0, 40), r: (b.r || []).slice(0, 40), au: b.au !== false, st: clip(b.st, 12), created: (od && od.created) || Date.now(), long: clip(b.long, 1200) }), Date.now(), b.hidden ? 1 : 0); json(s, 200, { ok: true, id }); });
@@ -217,6 +217,8 @@ A('DELETE', '/api/admin/users/:id', (q, s, a, p) => { db.prepare("DELETE FROM se
 require('./cabinet-api')({ db, route, json, body, clip, limited, ipOf, token, hashPw, checkPw });
 /* соцслой: профили, лайки, подписки, уведомления, статистика, роли */
 require('./social')({ db, route, json, body, clip, limited, ipOf, userOf, pubUser, emit, SUBS, checkPw });
+/* стена Ра, восстановление доступа, полный профиль, аналитика, расширенный профиль */
+require('./ra-plus')({ db, route, A, json, body, clip, limited, ipOf, userOf, pubUser, hashPw, checkPw, emit, SUBS, kvGet });
 
 /* ---------- сервер ---------- */
 http.createServer(async (req, res) => {

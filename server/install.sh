@@ -17,9 +17,7 @@ node -v
 say "Файлы сервера"
 id radar >/dev/null 2>&1 || useradd --system --home "$DATA" --shell /usr/sbin/nologin radar
 mkdir -p "$DIR" "$DATA"; chown radar:radar "$DATA"
-curl -fsSL "$RAW/server.js?$(date +%s)" -o "$DIR/server.js"
-curl -fsSL "$RAW/cabinet-api.js?$(date +%s)" -o "$DIR/cabinet-api.js"
-curl -fsSL "$RAW/social.js?$(date +%s)" -o "$DIR/social.js"
+for f in $(curl -fsSL "$RAW/FILES?$(date +%s)"); do curl -fsSL "$RAW/$f?$(date +%s)" -o "$DIR/$f"; done
 if [ ! -f /etc/ra-dar.env ]; then
   PASS="${ADMIN_PASS:-$(head -c 9 /dev/urandom | base64 | tr -d '/+=' | head -c 10)}"
   printf 'PORT=%s\nDB=%s/ra.db\nADMIN_LOGIN=ra\nADMIN_PASS=%s\n' "$PORT" "$DATA" "$PASS" > /etc/ra-dar.env; chmod 600 /etc/ra-dar.env
