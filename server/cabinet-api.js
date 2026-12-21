@@ -13,19 +13,39 @@
    cases[{title,desc,link}], look[], offer, public; рядом tests{} и ch{} (челленджи). */
 'use strict';
 module.exports = function install({ db, route, json, body, clip, limited, ipOf, token, hashPw, checkPw }) {
-  db.exec(`CREATE TABLE IF NOT EXISTS cab_profiles(uid INTEGER PRIMARY KEY, data TEXT, public INTEGER DEFAULT 1, updated INTEGER);`);
+  db.exec(`CREATE TABLE IF NOT EXISTS cab_profiles(uid INTEGER PRIMARY KEY, data TEXT, public INTEGER DEFAULT 1, updated INTEGER);
+CREATE TABLE IF NOT EXISTS cab_msgs(id INTEGER PRIMARY KEY, at INTEGER, from_uid INTEGER, to_uid INTEGER, kind TEXT, text TEXT, meta TEXT, read INTEGER DEFAULT 0);
+CREATE INDEX IF NOT EXISTS cab_msgs_to ON cab_msgs(to_uid, id);
+CREATE INDEX IF NOT EXISTS cab_msgs_from ON cab_msgs(from_uid, id);
+CREATE TABLE IF NOT EXISTS cab_endorse(from_uid INTEGER, to_uid INTEGER, skill TEXT, at INTEGER, PRIMARY KEY(from_uid, to_uid, skill));
+CREATE TABLE IF NOT EXISTS cab_room_msgs(id INTEGER PRIMARY KEY, at INTEGER, room TEXT, uid INTEGER, login TEXT, name TEXT, text TEXT);
+CREATE INDEX IF NOT EXISTS cab_room_msgs_room ON cab_room_msgs(room, id);`);
   const LOGIN = /^[a-z0-9_.-]{3,32}$/;
   const clean = (data, login) => {
     const d = JSON.parse(JSON.stringify(data || {})); d.login = login; const p = d.profile = d.profile || {};
-    for (const k of ['name', 'ds', 'g', 'city', 'headline', 'about', 'tg', 'ig', 'offer', 'arch']) p[k] = clip(p[k], k === 'about' ? 2000 : 200);
+    for (const k of ['name', 'ds', 'g', 'city', 'headline', 'about', 'tg', 'ig', 'offer', 'arch', 'cover']) p[k] = clip(p[k], k === 'about' ? 2000 : 200);
     p.avatar = /^data:image\/(jpeg|png|webp);base64,/.test(p.avatar || '') && p.avatar.length < 120000 ? p.avatar : '';
     const items = (a, keys) => (Array.isArray(a) ? a : []).slice(0, 20).map(x => Object.fromEntries(keys.map(k => [k, clip((x || {})[k], k === 'desc' ? 1000 : 200)])));
-    p.biz = items(p.biz, ['name', 'cat', 'desc', 'link']); p.cases = items(p.cases, ['title', 'desc', 'link']);
+    p.biz = items(p.biz, ['name', 'cat', 'desc', 'link', 'color', 'icon']).map((b, i) => { const src = (Array.isArray((d.profile || {}).biz) ? d.profile.biz : [])[i] || {}; b.strengths = (Array.isArray(src.strengths) ? src.strengths : []).slice(0, 6).map(x => clip(x, 60)); b.services = (Array.isArray(src.services) ? src.services : []).slice(0, 12).map(x => ({ name: clip(x && x.name, 80), price: clip(x && x.price, 40), desc: clip(x && x.desc, 300) })); return b; });
+    p.cases = items(p.cases, ['title', 'desc', 'link']);
+    p.priv = Object.fromEntries(Object.entries(p.priv || {}).filter(([k, v]) => PRIV.includes(k) && v === true)); p.anon = !!p.anon;
     p.look = (Array.isArray(p.look) ? p.look : []).slice(0, 10).map(x => clip(x, 40)); p.public = p.public !== false;
     const s = JSON.stringify(d); if (s.length > 400000) throw Object.assign(new Error('too big'), { code: 413 });
     return d;
   };
-  const pub = d => { const p = d.profile || {}; return { login: d.login, profile: { name: p.name, ds: p.ds, g: p.g, city: p.city, headline: p.headline, about: p.about, tg: p.tg, ig: p.ig, avatar: p.avatar, biz: p.biz, cases: p.cases, look: p.look, offer: p.offer }, tests: Object.fromEntries(Object.entries(d.tests || {}).map(([k, v]) => [k, { lvl: v.lvl, skills: v.skills }])) }; };
+  const PRIV = ['city', 'about', 'tg', 'ig', 'avatar', 'biz', 'cases', 'headline', 'offer', 'look', 'ds'];
+  const endorseOf = uid => { const o = {}; db.prepare('SELECT skill, COUNT(*) n FROM cab_endorse WHERE to_uid=? GROUP BY skill').all(uid).forEach(r => o[r.skill] = r.n); return o; };
+  const chSum = d => ((d.ch && (d.ch.act || (d.ch.active ? [d.ch.active] : []))) || []).map(a => { const m = Object.values(a.marks || {}); return { len: a.len, start: a.start, ok: m.filter(x => x === 1).length }; });
+  const sumd = n => String(n).split('').reduce((x, c) => x + (+c || 0), 0), red = n => { n = Math.abs(n); while (n > 9) n = sumd(n); return n; };
+  const codeOf = ds => { const m = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(ds || ''); if (!m) return null; const d = +m[1], sA = sumd(m[1] + m[2] + m[3]), r2 = [d, sA, red(d) + red(sA)], T = r2[0] + r2[1] + r2[2], bI = sumd(m[2]) + sumd(m[3]);
+    const chain = x => { const a = [x]; while (a[a.length - 1] > 9) a.push(sumd(a[a.length - 1])); return a; };
+    return { L: red(d), R: red(sA), B: red(r2[2]), top: red(T), day: d, master: [...new Set([d, sA, r2[2], T, sumd(T), bI, ...chain(T), ...chain(sA), ...chain(d)].filter(x => [11, 22, 33].includes(x)))] }; };
+  const pub = (d, uid) => {
+    const p = d.profile || {}, hide = p.priv || {}, anon = !!p.anon, o = { name: anon ? clip(p.name, 1) + '.' : p.name, g: p.g, arch: p.arch, anon };
+    for (const k of PRIV) if (!hide[k] && !(anon && ['tg', 'ig', 'avatar', 'about', 'city', 'ds'].includes(k))) o[k] = p[k];
+    if (!o.ds) o.code = codeOf(p.ds); /* дата скрыта — отдаём только числа для мэтчинга */
+    return { login: d.login, profile: o, tests: Object.fromEntries(Object.entries(d.tests || {}).map(([k, v]) => [k, { lvl: v.lvl, skills: v.skills }])), endorse: uid ? endorseOf(uid) : {}, ch: chSum(d), updated: d.updated || 0 };
+  };
   const store = (uid, d) => {
     const p = d.profile;
     db.prepare('INSERT INTO cab_profiles(uid,data,public,updated) VALUES(?,?,?,?) ON CONFLICT(uid) DO UPDATE SET data=excluded.data, public=excluded.public, updated=excluded.updated').run(uid, JSON.stringify(d), p.public ? 1 : 0, Date.now());
@@ -62,10 +82,83 @@ module.exports = function install({ db, route, json, body, clip, limited, ipOf, 
   route('GET', '/api/cab/people', (q, s) => {
     const u = userOf(q); if (!u) return json(s, 401, { error: 'Нужно войти' });
     const f = (new URL(q.url, 'http://x').searchParams.get('q') || '').toLowerCase();
-    const people = db.prepare('SELECT uid, data FROM cab_profiles WHERE public=1 AND uid<>? ORDER BY updated DESC LIMIT 1000').all(u.uid).map(r => JSON.parse(r.data)).filter(d => {
+    const people = db.prepare('SELECT uid, data, updated FROM cab_profiles WHERE public=1 AND uid<>? ORDER BY updated DESC LIMIT 1000').all(u.uid).map(r => Object.assign(JSON.parse(r.data), { _uid: r.uid, updated: r.updated })).filter(d => {
       if (!f) return true; const p = d.profile || {};
       return [p.name, p.city, p.headline, p.offer, p.about, ...(p.biz || []).map(x => x.name + ' ' + x.cat + ' ' + x.desc), ...Object.values(d.tests || {}).flatMap(t => t.skills || [])].join(' ').toLowerCase().includes(f);
-    }).slice(0, 200).map(pub);
+    }).slice(0, 300).map(d => pub(d, d._uid));
     json(s, 200, { people });
   });
+
+  /* ---------- публичный профиль ---------- */
+  const uidOf = login => { const r = db.prepare('SELECT id FROM users WHERE login=?').get(String(login || '').toLowerCase()); return r ? r.id : null; };
+  route('GET', '/api/cab/u/:login', (q, s, a, p) => { const uid = uidOf(p.login); const d = uid && load(uid); if (!d || (d.profile && d.profile.public === false && !userOf(q))) return json(s, 404, { error: 'Профиль не найден' }); json(s, 200, { user: pub(d, uid) }); });
+
+  /* ---------- диалоги и заявки ---------- */
+  const loginOf = uid => (db.prepare('SELECT login FROM users WHERE id=?').get(uid) || {}).login;
+  const nameOf = uid => { const d = load(uid); return d && d.profile ? (d.profile.anon ? clip(d.profile.name, 1) + '.' : d.profile.name) : loginOf(uid); };
+  route('GET', '/api/cab/msgs', (q, s) => {
+    const u = userOf(q); if (!u) return json(s, 401, { error: 'Нужно войти' });
+    const rows = db.prepare('SELECT * FROM cab_msgs WHERE from_uid=? OR to_uid=? ORDER BY id DESC LIMIT 500').all(u.uid, u.uid), th = new Map();
+    rows.forEach(r => { const other = r.from_uid === u.uid ? r.to_uid : r.from_uid; if (!th.has(other)) th.set(other, { login: loginOf(other), name: nameOf(other), last: { at: r.at, text: r.text, kind: r.kind, mine: r.from_uid === u.uid }, unread: 0 }); if (r.to_uid === u.uid && !r.read) th.get(other).unread++; });
+    json(s, 200, { threads: [...th.values()] });
+  });
+  route('GET', '/api/cab/msgs/:login', (q, s, a, p) => {
+    const u = userOf(q); if (!u) return json(s, 401, { error: 'Нужно войти' }); const o = uidOf(p.login); if (!o) return json(s, 404, { error: 'Нет такого пользователя' });
+    const msgs = db.prepare('SELECT * FROM cab_msgs WHERE (from_uid=? AND to_uid=?) OR (from_uid=? AND to_uid=?) ORDER BY id DESC LIMIT 200').all(u.uid, o, o, u.uid).reverse().map(r => ({ id: r.id, at: r.at, mine: r.from_uid === u.uid, kind: r.kind, text: r.text, meta: JSON.parse(r.meta || '{}') }));
+    db.prepare('UPDATE cab_msgs SET read=1 WHERE to_uid=? AND from_uid=?').run(u.uid, o); json(s, 200, { msgs });
+  });
+  route('POST', '/api/cab/msgs', async (q, s) => {
+    const u = userOf(q); if (!u) return json(s, 401, { error: 'Нужно войти' }); if (limited(ipOf(q), 'cm', 120)) return json(s, 429, { error: 'Слишком часто' });
+    const b = await body(q, 2e4), o = uidOf(b.to); if (!o || o === u.uid) return json(s, 400, { error: 'Кому?' });
+    const kind = ['text', 'order', 'invite', 'accept'].includes(b.kind) ? b.kind : 'text', text = clip(b.text, 3000).trim(); if (!text) return json(s, 400, { error: 'Пустое сообщение' });
+    const r = db.prepare('INSERT INTO cab_msgs(at,from_uid,to_uid,kind,text,meta) VALUES(?,?,?,?,?,?)').run(Date.now(), u.uid, o, kind, text, JSON.stringify(b.meta || {}).slice(0, 4000));
+    json(s, 200, { id: Number(r.lastInsertRowid) });
+  });
+  route('GET', '/api/cab/notifs', (q, s) => {
+    const u = userOf(q); if (!u) return json(s, 401, { error: 'Нужно войти' });
+    const items = db.prepare('SELECT * FROM cab_msgs WHERE to_uid=? ORDER BY id DESC LIMIT 30').all(u.uid).map(r => ({ id: r.id, at: r.at, kind: r.kind, text: clip(r.text, 140), from: loginOf(r.from_uid), name: nameOf(r.from_uid), read: !!r.read }));
+    json(s, 200, { unread: items.filter(x => !x.read).length, items, users: db.prepare('SELECT COUNT(*) n FROM cab_profiles').get().n });
+  });
+
+  /* ---------- подтверждение навыков ---------- */
+  route('POST', '/api/cab/endorse', async (q, s) => {
+    const u = userOf(q); if (!u) return json(s, 401, { error: 'Нужно войти' }); const b = await body(q, 2e3), o = uidOf(b.to), sk = clip(b.skill, 60);
+    if (!o || o === u.uid || !sk) return json(s, 400, { error: 'Нельзя' });
+    const ex = db.prepare('SELECT 1 FROM cab_endorse WHERE from_uid=? AND to_uid=? AND skill=?').get(u.uid, o, sk);
+    if (ex) db.prepare('DELETE FROM cab_endorse WHERE from_uid=? AND to_uid=? AND skill=?').run(u.uid, o, sk); else db.prepare('INSERT INTO cab_endorse VALUES(?,?,?,?)').run(u.uid, o, sk, Date.now());
+    json(s, 200, { on: !ex, endorse: endorseOf(o) });
+  });
+
+  /* ---------- комнаты: текст + голос (WebRTC, сигналинг опросом) ---------- */
+  const ROOMS = [['biz', 'Бизнес и партнёрства', 'Ищем партнёров, делимся сделками'], ['it', 'IT и AI', 'Сайты, боты, нейросети'], ['estate', 'Недвижимость', 'Грузия, Батуми, инвестиции'], ['art', 'Творчество и контент', 'Reels, музыка, съёмки'], ['radar', 'РаДар и самопознание', 'Числа, разборы, челленджи'], ['batumi', 'Батуми нетворкинг', 'Живые встречи в городе'], ['travel', 'Путешествия', 'Куда, с кем и зачем'], ['ra', 'Эфиры Ра', 'Вопросы Александру и разборы']];
+  const PRES = new Map(), SIG = new Map(); // room -> Map(login -> {name, at, voice, muted, speaking}), login -> [{from, room, data}]
+  const presence = room => { const m = PRES.get(room) || new Map(); PRES.set(room, m); const now = Date.now(); for (const [k, v] of m) if (now - v.at > 9000) m.delete(k); return m; };
+  route('GET', '/api/cab/rooms', (q, s) => json(s, 200, { rooms: ROOMS.map(([id, name, desc]) => { const m = presence(id); return { id, name, desc, online: m.size, voice: [...m.values()].filter(x => x.voice).length, last: (db.prepare('SELECT at FROM cab_room_msgs WHERE room=? ORDER BY id DESC LIMIT 1').get(id) || {}).at || 0 }; }) }));
+  route('POST', '/api/cab/rooms/:id/poll', async (q, s, a, p) => {
+    const u = userOf(q); if (!u) return json(s, 401, { error: 'Нужно войти' }); if (!ROOMS.some(r => r[0] === p.id)) return json(s, 404, { error: 'Нет комнаты' });
+    const b = await body(q, 4e3), me = loginOf(u.uid), m = presence(p.id);
+    if (b.leave) m.delete(me); else m.set(me, { name: nameOf(u.uid), at: Date.now(), voice: !!b.voice, muted: !!b.muted, speaking: !!b.speaking });
+    const since = +b.since || 0, msgs = db.prepare('SELECT id,at,login,name,text FROM cab_room_msgs WHERE room=? AND id>? ORDER BY id DESC LIMIT 80').all(p.id, since).reverse();
+    const sig = (SIG.get(me) || []).filter(x => x.room === p.id); SIG.set(me, (SIG.get(me) || []).filter(x => x.room !== p.id));
+    json(s, 200, { me, msgs, members: [...m.entries()].map(([login, v]) => ({ login, ...v })), signals: sig });
+  });
+  route('POST', '/api/cab/rooms/:id/msg', async (q, s, a, p) => {
+    const u = userOf(q); if (!u) return json(s, 401, { error: 'Нужно войти' }); if (limited(ipOf(q), 'rm', 60, 6e4)) return json(s, 429, { error: 'Слишком часто' });
+    const b = await body(q, 4e3), text = clip(b.text, 1000).trim(); if (!text || !ROOMS.some(r => r[0] === p.id)) return json(s, 400, { error: 'Пусто' });
+    const r = db.prepare('INSERT INTO cab_room_msgs(at,room,uid,login,name,text) VALUES(?,?,?,?,?,?)').run(Date.now(), p.id, u.uid, loginOf(u.uid), nameOf(u.uid), text);
+    db.prepare('DELETE FROM cab_room_msgs WHERE room=? AND id<?').run(p.id, Number(r.lastInsertRowid) - 500); json(s, 200, { id: Number(r.lastInsertRowid) });
+  });
+  route('POST', '/api/cab/rooms/:id/signal', async (q, s, a, p) => {
+    const u = userOf(q); if (!u) return json(s, 401, { error: 'Нужно войти' }); const b = await body(q, 2e4), to = String(b.to || '').toLowerCase();
+    const arr = SIG.get(to) || []; arr.push({ from: loginOf(u.uid), room: p.id, data: b.data }); SIG.set(to, arr.slice(-200)); json(s, 200, { ok: true });
+  });
+
+  /* ---------- настройки кабинета от Ра: эксклюзивный челлендж ---------- */
+  const cfg = () => { const r = db.prepare("SELECT v FROM kv WHERE k='cab_config'").get(); return r ? JSON.parse(r.v) : { ra: { on: false, title: 'Эксклюзив Александра Ра', days: 7, desc: '', tasks: [] } }; };
+  route('GET', '/api/cab/config', (q, s) => json(s, 200, cfg()));
+  route('PUT', '/api/admin/cab-config', async (q, s) => {
+    const b = await body(q, 6e4), c = cfg(), ra = b.ra || {};
+    c.ra = { on: !!ra.on, title: clip(ra.title || c.ra.title, 80), days: Math.max(1, Math.min(40, +ra.days || 7)), desc: clip(ra.desc, 600), tasks: (Array.isArray(ra.tasks) ? ra.tasks : []).slice(0, 60).map(t => clip(t, 160)).filter(Boolean) };
+    db.prepare("INSERT INTO kv(k,v) VALUES('cab_config',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(JSON.stringify(c)); json(s, 200, c);
+  }, { admin: true });
 };

@@ -41,5 +41,20 @@ const Store={get remote(){return B()===Remote},probe,
  register:(...a)=>B().register(...a),login:(...a)=>B().login(...a),
  me:()=>B().me(),save:d=>B().save(d),people:q=>B().people(q),
  logout:()=>B().logout(),LS};
+/* дополнительные API: диалоги, комнаты, навыки, публичные профили, настройки Ра */
+const localMsgs=()=>LS.get('rc-msgs',[]);
+Store.api={
+ async user(login){if(B()===Remote||remote){try{return (await call('/api/cab/u/'+encodeURIComponent(login))).user}catch(e){}}const u=LS.get('rc-users',{})[String(login).toLowerCase()];return u?{login,profile:u.data.profile,tests:u.data.tests,endorse:{},ch:[]}:null},
+ async threads(){if(B()===Remote)return (await call('/api/cab/msgs')).threads;const me=LS.get('rc-session','');const th=new Map();localMsgs().filter(m=>m.from===me||m.to===me).reverse().forEach(m=>{const o=m.from===me?m.to:m.from;if(!th.has(o))th.set(o,{login:o,name:m.name||o,last:{at:m.at,text:m.text,kind:m.kind,mine:m.from===me},unread:0})});return[...th.values()]},
+ async thread(login){if(B()===Remote)return (await call('/api/cab/msgs/'+encodeURIComponent(login))).msgs;const me=LS.get('rc-session','');return localMsgs().filter(m=>(m.from===me&&m.to===login)||(m.to===me&&m.from===login)).map(m=>({...m,mine:m.from===me}))},
+ async send(to,text,kind,meta,name){if(B()===Remote)return call('/api/cab/msgs','POST',{to,text,kind:kind||'text',meta:meta||{}});const a=localMsgs();a.push({id:Date.now(),at:Date.now(),from:LS.get('rc-session',''),to,name,text,kind:kind||'text',meta:meta||{}});LS.set('rc-msgs',a.slice(-500));return{id:Date.now()}},
+ async notifs(){if(B()===Remote)return call('/api/cab/notifs');return{unread:0,items:[]}},
+ async endorse(to,skill){if(B()===Remote)return call('/api/cab/endorse','POST',{to,skill});throw new Error('Подтверждать навыки можно, когда аккаунт на сервере')},
+ async rooms(){if(B()===Remote)return (await call('/api/cab/rooms')).rooms;return null},
+ async poll(id,body){return call('/api/cab/rooms/'+id+'/poll','POST',body)},
+ async roomMsg(id,text){return call('/api/cab/rooms/'+id+'/msg','POST',{text})},
+ async signal(id,to,data){return call('/api/cab/rooms/'+id+'/signal','POST',{to,data})},
+ async config(){try{if(API){const r=await fetch(API+'/api/cab/config');if(r.ok)return r.json()}}catch(e){}return{ra:{on:false}}}
+};
 window.RSTORE=Store;
 })();

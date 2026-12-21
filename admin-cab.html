@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Эксклюзивный челлендж · кабинет Ра</title>
+<meta name="theme-color" content="#07080A">
+<style>
+body{margin:0;background:#07080A;color:#F1EEE6;font:16px/1.55 Manrope,system-ui,sans-serif}
+.w{max-width:640px;margin:0 auto;padding:28px 18px 60px}a{color:inherit}
+h1{font-size:36px;letter-spacing:-.04em;line-height:1.05;margin:10px 0}
+.k{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:rgba(241,238,230,.6)}
+label{display:block;font-size:13px;font-weight:700;color:rgba(241,238,230,.6);margin:16px 0 6px}
+input,textarea{width:100%;box-sizing:border-box;font:600 16px Manrope,system-ui;color:inherit;border-radius:14px;border:1px solid rgba(241,238,230,.14);background:rgba(241,238,230,.04);padding:12px 14px}
+textarea{min-height:200px;font-weight:500;line-height:1.5}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 24px;border-radius:999px;font:800 16px Manrope;background:#FFB21A;color:#07080A;border:0;cursor:pointer;margin-top:18px}
+.sw{display:flex;align-items:center;gap:12px;margin-top:18px;font-weight:800;font-size:18px}.sw input{width:24px;height:24px}
+.note{color:rgba(241,238,230,.6);font-size:14px}.err{color:#FF6B5A;min-height:1.3em}
+</style>
+</head>
+<body><div class="w">
+ <a href="admin.html">← Кабинет Ра</a>
+ <div class="k" style="margin-top:22px">Личные кабинеты людей</div>
+ <h1>Эксклюзивный челлендж Александра</h1>
+ <p class="note">Пока выключен — в кабинетах он виден закрытым с подписью «Откроется, когда Александр Ра включит его». Включи — и люди смогут в него вступить.</p>
+ <div id="f"><p class="note">Загружаю…</p></div>
+</div>
+<script src="ra-api.js"></script>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let TOK='';try{TOK=JSON.parse(localStorage.getItem('ra-admin-token')||'""')}catch(e){}
+(async()=>{if(!TOK){$('#f').innerHTML='<p class="err">Сначала войди в <a href="admin.html">кабинет Ра</a>.</p>';return}
+ let c;try{c=await RA.call('GET','/api/cab/config')}catch(e){$('#f').innerHTML='<p class="err">Сервер недоступен: '+esc(e.message)+'</p>';return}
+ const ra=c.ra||{};
+ $('#f').innerHTML=`<label class="sw"><input type="checkbox" id="on" ${ra.on?'checked':''}> Челлендж включён</label>
+ <label>Название</label><input id="t" value="${esc(ra.title||'Эксклюзив Александра Ра')}">
+ <label>Сколько дней</label><input id="d" type="number" min="1" max="40" value="${ra.days||7}">
+ <label>Описание</label><input id="s" value="${esc(ra.desc||'')}" placeholder="Для кого и зачем этот челлендж">
+ <label>Задания · по одному в строке (в день выдаются по три, по кругу)</label><textarea id="tk" placeholder="Встань на рассвете и встреть солнце без телефона&#10;Позвони человеку, которому давно должен «спасибо»&#10;Запиши 3 решения, которые откладывал">${esc((ra.tasks||[]).join('\n'))}</textarea>
+ <p class="err" id="e"></p><button class="btn" id="go">Сохранить</button>`;
+ $('#go').onclick=async()=>{const tasks=$('#tk').value.split('\n').map(x=>x.trim()).filter(Boolean);if($('#on').checked&&!tasks.length){$('#e').textContent='Добавь хотя бы одно задание';return}
+  try{await RA.call('PUT','/api/admin/cab-config',{ra:{on:$('#on').checked,title:$('#t').value,days:+$('#d').value,desc:$('#s').value,tasks}},TOK);$('#e').style.color='#7CE0B0';$('#e').textContent='Сохранено ✓'}catch(e){$('#e').style.color='';$('#e').textContent=e.message}}})();
+</script>
+</body></html>
