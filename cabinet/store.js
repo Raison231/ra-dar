@@ -1,0 +1,45 @@
+/* РаДар · хранилище аккаунтов.
+   Адрес API берётся из ra-api.js (api.ra-dar.club, на localhost — 127.0.0.1:8787, или ?api=…).
+   Если сервер с модулем кабинета (server/cabinet-api.js) отвечает — аккаунты, профили и поиск людей идут через него.
+   Иначе — локальный режим: аккаунт живёт в этом браузере. */
+(function(){
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const API=((window.RA&&window.RA.base)||'').replace(/\/$/,'');
+const enc=new TextEncoder(),hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function hashPw(pw,salt){
+ if(crypto.subtle){const k=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveBits']);
+  return hex(await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode(salt),iterations:120000,hash:'SHA-256'},k,256))}
+ let h=0;for(const c of salt+pw)h=(h*31+c.charCodeAt(0))|0;return 'w'+h; // запасной вариант для старых браузеров
+}
+const salt=()=>hex(crypto.getRandomValues(new Uint8Array(12)));
+const normLogin=l=>String(l||'').trim().toLowerCase();
+
+let remote=false;
+async function probe(){if(!API)return false;try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),4000);const r=await fetch(API+'/api/cab/health',{cache:'no-store',signal:ctl.signal});remote=r.ok}catch(e){remote=false}return remote}
+async function call(path,method,body){const t=LS.get('rc-token','');const r=await fetch(API+path,{method:method||'GET',headers:{'Content-Type':'application/json',...(t?{Authorization:'Bearer '+t}:{})},body:body?JSON.stringify(body):undefined});
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('Ошибка сервера '+r.status));return j}
+
+const Local={
+ async register(login,pw,data){login=normLogin(login);const U=LS.get('rc-users',{});if(U[login])throw new Error('Такой логин уже занят');
+  const s=salt();U[login]={salt:s,hash:await hashPw(pw,s),data:{...data,login,created:Date.now()}};LS.set('rc-users',U);LS.set('rc-session',login);return U[login].data},
+ async login(login,pw){login=normLogin(login);const U=LS.get('rc-users',{}),u=U[login];if(!u||u.hash!==await hashPw(pw,u.salt))throw new Error('Неверный логин или пароль');LS.set('rc-session',login);return u.data},
+ async me(){const l=LS.get('rc-session','');const u=LS.get('rc-users',{})[l];return u?u.data:null},
+ async save(data){const U=LS.get('rc-users',{});if(!U[data.login])return;U[data.login].data=data;LS.set('rc-users',U)},
+ async people(){const U=LS.get('rc-users',{});return Object.values(U).map(u=>u.data).filter(d=>d.profile&&d.profile.public!==false)},
+ logout(){LS.del('rc-session')}
+};
+const Remote={
+ async register(login,pw,data){const j=await call('/api/cab/register','POST',{login:normLogin(login),password:pw,data});LS.set('rc-token',j.token);return j.user},
+ async login(login,pw){const j=await call('/api/cab/login','POST',{login:normLogin(login),password:pw});LS.set('rc-token',j.token);return j.user},
+ async me(){if(!LS.get('rc-token',''))return null;try{return (await call('/api/cab/me')).user}catch(e){return null}},
+ async save(data){await call('/api/cab/me','PUT',{data})},
+ async people(q){return (await call('/api/cab/people?q='+encodeURIComponent(q||''))).people},
+ logout(){call('/api/cab/logout','POST').catch(()=>{});LS.del('rc-token')}
+};
+const B=()=>(remote&&!(LS.get('rc-session','')&&!LS.get('rc-token','')))?Remote:Local; // локальный аккаунт остаётся локальным до выхода
+const Store={get remote(){return B()===Remote},probe,
+ register:(...a)=>B().register(...a),login:(...a)=>B().login(...a),
+ me:()=>B().me(),save:d=>B().save(d),people:q=>B().people(q),
+ logout:()=>B().logout(),LS};
+window.RSTORE=Store;
+})();

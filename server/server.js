@@ -149,6 +149,9 @@ A('GET', '/api/admin/export.csv', (q, s) => {
   s.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="radar-results.csv"' }); s.end(csv);
 });
 
+/* личный кабинет: аккаунты, профили с бизнесом, поиск людей (cabinet.html) */
+require('./cabinet-api')({ db, route, json, body, clip, limited, ipOf, token, hashPw, checkPw });
+
 /* ---------- сервер ---------- */
 http.createServer(async (req, res) => {
   cors(req, res); if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
