@@ -1,6 +1,8 @@
 /* РаДар · реестр инструментов и модулей. Один список для главной, страницы Ра, шапки и кабинета.
    У каждого инструмента своя страница (/matrix, /compat …). Модули главной открываются на ней в фокус-режиме. */
 (function () {
+    /* ссылка на подписку клуба (Tribute) — одна на всю платформу */
+  window.RA_CLUB_URL = window.RA_CLUB_URL || 'https://t.me/radar_cena';
   const M = [
     { id: 'rentgen', i: '🩻', n: 'Рентген Ра', d: '10 вопросов, 12 граней: страхи, самосаботаж, ответственность, деньги, границы', h: 'test?p=rentgen', cta: 'Пройти', c: '#FFB21A' },
     { id: 'tests', i: '◉', n: 'Все тесты', d: 'Отношения, деньги, страхи, предназначение, лидерство — тор сфер', h: 'tests', cta: 'Открыть', c: '#CDBBFF' },
@@ -13,6 +15,7 @@
     { id: 'products', sec: 'products', i: '✦', n: 'Продукты', d: 'Курсы, разборы и игры Александра Ра', h: 'products', cta: 'Смотреть', c: '#FF8A3D' },
     { id: 'community', sec: 'community', i: '☍', n: 'Сообщество', d: 'Нетворкинг «Полезные связи», чаты и эфиры', h: 'community', cta: 'Войти', c: '#7BE0A6' },
     { id: 'reading', i: '◈', n: 'Разбор-фильм', d: 'Твой код рождения как фильм: 4 числа, персонаж, сильные стороны и тени', h: 'reading', cta: 'Смотреть', c: '#E8C27A' },
+    { id: 'club', i: '♛', n: 'Клуб РаДар', d: 'Полная версия системы по подписке: закрытые тесты, эфиры, разборы, чат', h: 'club', cta: 'Вступить', c: '#E8C27A' },
     { id: 'cab', i: '◐', n: 'Личный кабинет', d: 'Психотип, челленджи 3·7·21, связи и комнаты', h: 'cabinet', cta: 'Открыть', c: '#FFB21A' }
   ];
 
@@ -31,6 +34,7 @@
     products: c => `<g fill="none" stroke="${c}"><path d="M60 16l12 30 32 2-25 20 9 32-28-18-28 18 9-32-25-20 32-2z" stroke-opacity=".7" fill="${c}" fill-opacity=".12"><animateTransform attributeName="transform" type="rotate" from="0 60 60" to="360 60 60" dur="24s" repeatCount="indefinite"/></path></g>`,
     community: c => `<g fill="none" stroke="${c}">${[0,1,2].map(i=>`<circle cx="60" cy="60" r="10" stroke-opacity=".8"><animate attributeName="r" values="10;50" dur="3s" begin="${i}s" repeatCount="indefinite"/><animate attributeName="stroke-opacity" values=".8;0" dur="3s" begin="${i}s" repeatCount="indefinite"/></circle>`).join('')}<circle cx="60" cy="60" r="8" fill="${c}"/></g>`
   };
+  A.club = c => `<g fill="none" stroke="${c}"><circle cx="60" cy="60" r="50" stroke-opacity=".25" stroke-dasharray="2 6"><animateTransform attributeName="transform" type="rotate" from="0 60 60" to="360 60 60" dur="40s" repeatCount="indefinite"/></circle><path d="M30 78l-6-34 20 14 16-26 16 26 20-14-6 34z" fill="${c}" fill-opacity=".14" stroke-width="1.8" stroke-linejoin="round"/><path d="M32 88h56" stroke-width="2.4" stroke-linecap="round"/>${[[24,44],[60,32],[96,44]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="4" fill="${c}"><animate attributeName="r" values="3;6;3" dur="2.4s" begin="${i*.4}s" repeatCount="indefinite"/></circle>`).join('')}</g>`;
   A.cabinet = A.cab;
   window.raModArt = (id, c, cls) => { const m = M.find(x => x.id === id) || {}; const f = A[id] || A.system; return `<svg class="${cls || 'ma'}" viewBox="0 0 120 120" aria-hidden="true">${f(c || m.c || '#E8C27A')}</svg>`; };
   window.RA_MODULES = M;

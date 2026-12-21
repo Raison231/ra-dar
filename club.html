@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Клуб РаДар · полная версия системы по подписке</title>
+<meta name="description" content="Клуб РаДар: полная версия системы цифровой психологии Александра Ра — закрытые тесты, полные разборы кода, эфиры, чат и нетворкинг по подписке.">
+<meta name="theme-color" content="#09080B">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#09080B;--fg:#F4F1EB;--mu:rgba(244,241,235,.6);--ln:rgba(244,241,235,.1);--cd:rgba(244,241,235,.04);--gold:#E8C27A;--ui:"Manrope",system-ui,-apple-system,sans-serif;--num:"JetBrains Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth;background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 var(--ui);-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:inherit}h1,h2,h3{margin:0;font-weight:800;letter-spacing:-.045em;line-height:1.02}
+.w{max-width:1140px;margin:0 auto;padding:0 20px}
+.k{font:800 11.5px/1 var(--ui);letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+.mu{color:var(--mu)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:56px;padding:0 26px;border-radius:999px;border:1px solid var(--ln);background:none;color:inherit;font:800 16px var(--ui);text-decoration:none;cursor:pointer;transition:transform .2s}
+.btn:active{transform:scale(.97)}.btn.pri{background:linear-gradient(120deg,#F4F1EB,#E8C27A);color:#0E0D11;border:0;box-shadow:0 14px 40px rgba(232,194,122,.22)}
+.hero{position:relative;padding:clamp(40px,8vw,100px) 0 30px;overflow:hidden}
+.hero:before{content:"";position:absolute;inset:-30% -20% auto;height:120%;background:radial-gradient(40% 45% at 70% 30%,rgba(232,194,122,.22),transparent 70%),radial-gradient(35% 40% at 15% 70%,rgba(255,106,85,.12),transparent 70%);pointer-events:none}
+.hg{position:relative;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:center}@media(max-width:860px){.hg{grid-template-columns:minmax(0,1fr)}}
+.hero h1{font-size:clamp(44px,7.6vw,96px);margin:14px 0 18px}.hero h1 em{font-style:normal;background:linear-gradient(120deg,#F4F1EB,#E8C27A);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{font-size:clamp(17px,2vw,21px);color:var(--mu);max-width:46ch;margin:0 0 24px}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.crown{width:100%;max-width:440px;margin:0 auto;display:block;filter:drop-shadow(0 0 40px rgba(232,194,122,.25))}
+.stat{display:flex;gap:22px;flex-wrap:wrap;margin-top:26px}.stat div{font-size:13.5px;color:var(--mu)}.stat b{display:block;font:700 30px/1 var(--num);color:var(--fg);margin-bottom:4px}
+section.s{padding:clamp(44px,7vw,90px) 0 0}
+section.s h2{font-size:clamp(32px,5vw,56px);margin:10px 0 10px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}@media(max-width:900px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.g3{grid-template-columns:minmax(0,1fr)}}
+.c{position:relative;padding:18px;border-radius:24px;border:1px solid var(--ln);background:radial-gradient(90% 70% at 50% 0%,color-mix(in srgb,var(--pc,#E8C27A) 14%,transparent),transparent 70%),var(--cd);opacity:0;transform:translateY(18px);transition:opacity .6s,transform .6s}
+.c.in{opacity:1;transform:none}.c svg{width:76px;height:76px}.c h3{font-size:20px;margin:6px 0 6px;letter-spacing:-.02em}.c p{margin:0;color:var(--mu);font-size:15px}
+.c .tag{position:absolute;top:14px;right:14px;font:800 10.5px var(--ui);letter-spacing:.1em;text-transform:uppercase;padding:5px 9px;border-radius:999px;background:rgba(232,194,122,.14);color:var(--gold)}
+.tbl{margin-top:22px;border:1px solid var(--ln);border-radius:24px;overflow:hidden}
+.tr{display:grid;grid-template-columns:minmax(0,1.6fr) 90px 90px;align-items:center;border-top:1px solid var(--ln);font-size:15px}.tr:first-child{border-top:0;background:var(--cd);font-weight:800;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+.tr>*{padding:13px 16px}.tr>span:not(:first-child){text-align:center}.y{color:#8EE3B4;font-weight:800}.n{color:rgba(244,241,235,.3)}.tr .gd{color:var(--gold)}
+.tests{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}.tests span{padding:10px 14px;border-radius:999px;border:1px solid rgba(232,194,122,.35);background:rgba(232,194,122,.06);font-weight:700;font-size:14.5px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}@media(max-width:760px){.steps{grid-template-columns:minmax(0,1fr)}}
+.steps div{padding:18px;border-radius:22px;border:1px solid var(--ln)}.steps b{display:block;font:700 34px var(--num);color:var(--gold);margin-bottom:8px}
+.cta{margin:clamp(44px,7vw,90px) 0 60px;padding:clamp(24px,5vw,50px);border-radius:32px;text-align:center;border:1px solid rgba(232,194,122,.45);background:radial-gradient(60% 100% at 50% 0%,rgba(232,194,122,.2),transparent 70%),var(--cd)}
+.cta h2{font-size:clamp(30px,5vw,54px);margin:10px 0}.cta .btns{justify-content:center;margin-top:20px}
+details{border-top:1px solid var(--ln);padding:16px 0}details summary{cursor:pointer;font-weight:800;list-style:none}details summary::-webkit-details-marker{display:none}details p{color:var(--mu);margin:10px 0 0}
+.me{display:none;margin-top:16px;padding:12px 16px;border-radius:16px;background:rgba(142,227,180,.08);border:1px solid rgba(142,227,180,.35);font-size:14.5px}
+</style>
+</head>
+<body>
+<section class="hero"><div class="w hg">
+ <div>
+  <div class="k">Клуб РаДар · подписка</div>
+  <h1>Вся система РаДар — <em>в полной версии.</em></h1>
+  <p class="lead">Цифровая психология Александра Ра без ограничений: полные разборы кода, закрытые тесты клуба, видео-Рентген, эфиры, чат и нетворкинг по коду.</p>
+  <div class="btns"><a class="btn pri" id="join" href="#" target="_blank" rel="noopener">Вступить в клуб →</a><a class="btn" href="#inside">Что внутри</a></div>
+  <div class="me" id="me"></div>
+  <div class="stat"><div><b>13+</b>тестов и модулей</div><div><b>3</b>уровня разбора кода</div><div><b>∞</b>видео-Рентген</div><div><b>2×</b>эфира в месяц</div></div>
+ </div>
+ <div id="crown"></div>
+</div></section>
+
+<section class="s" id="inside"><div class="w">
+ <div class="k">что внутри</div><h2>Все инструменты — без замков</h2><p class="mu" style="max-width:56ch">В бесплатной версии ты видишь карту. В клубе — маршрут: каждый модуль открыт полностью, а результаты собираются в одном профиле.</p>
+ <div class="g3" id="g3"></div>
+</div></section>
+
+<section class="s"><div class="w">
+ <div class="k">только для клуба</div><h2>Закрытые тесты клуба</h2><p class="mu" style="max-width:56ch">Новые тесты выходят сначала в клубе. Каждый добавляет навыки и грани в твой профиль и дерево взаимосвязей.</p>
+ <div class="tests"><span>Код денег: сценарии дохода</span><span>Тень родителей</span><span>Сила голоса</span><span>Лидер или исполнитель</span><span>Карта страхов 2.0</span><span>Код пары: глубокая совместимость</span><span>Личный год</span><span>Команда как один человек</span></div>
+</div></section>
+
+<section class="s"><div class="w">
+ <div class="k">сравнение</div><h2>Бесплатно и в клубе</h2>
+ <div class="tbl" id="tbl"></div>
+</div></section>
+
+<section class="s"><div class="w">
+ <div class="k">как вступить</div><h2>Три шага</h2>
+ <div class="steps"><div><b>01</b>Нажми «Вступить в клуб» — откроется оплата подписки в Telegram через Tribute.</div><div><b>02</b>После оплаты придёт доступ в закрытый канал и чат клуба.</div><div><b>03</b>Войди в РаДар тем же профилем — полные разборы и закрытые тесты откроются в аккаунте.</div></div>
+</div></section>
+
+<section class="s"><div class="w">
+ <div class="k">вопросы</div><h2>Коротко</h2>
+ <details><summary>Можно отменить подписку?</summary><p>Да, в любой момент в Tribute в Telegram. Доступ сохраняется до конца оплаченного периода.</p></details>
+ <details><summary>Что останется бесплатным?</summary><p>Базовый разбор по дате, Рентген Ра, матрица, совместимость, трекер 21 день и профиль. Клуб открывает полную глубину и закрытые форматы.</p></details>
+ <details><summary>Нужен ли отдельный аккаунт?</summary><p>Нет. Клуб работает на едином аккаунте РаДар: всё, что ты уже прошёл, останется в профиле.</p></details>
+</div></section>
+
+<div class="w"><div class="cta"><div class="k">Клуб РаДар</div><h2>Читай людей и себя — на полную глубину</h2><p class="mu">Подписка через Tribute в Telegram. Цены и условия — в канале «Продукты и цены РаДар».</p><div class="btns"><a class="btn pri" id="join2" href="#" target="_blank" rel="noopener">Вступить в клуб →</a><a class="btn" href="./">На главную</a></div></div></div>
+
+<script src="ra-api.js?v=20261222a"></script><script src="ra-shell.js?v=20261222a"></script><script src="ra-modules.js?v=20261222a"></script>
+<script>
+RAShell('club');
+(function () {
+  const $ = s => document.querySelector(s), esc = raEsc;
+  const url = window.RA_CLUB_URL || 'https://t.me/radar_cena';
+  $('#join').href = url; $('#join2').href = url;
+  $('#crown').innerHTML = raModArt('club', '#E8C27A', 'crown');
+  const IN = [['reading', 'Полный разбор кода', 'Двойные и тройные числа, взаимосвязи 4 чисел, кармические и мастер-числа, личный год и 12 месяцев.', 'уровень 3'],
+    ['rentgen', 'Видео-Рентген без лимита', 'Считывание лица в каждом тесте: +24 параметра мимики и взгляда вместо 2 попыток раз в 3 дня.', 'безлимит'],
+    ['tests', 'Все тесты сразу', '13 тестов открыты без очереди, плюс закрытые тесты клуба раньше всех.', 'клуб'],
+    ['compat', 'Глубокая совместимость', 'Код пары и код команды как одного человека: роли, слабые места, где искрит.', 'клуб'],
+    ['people', 'Мэтчинг по коду', 'Подбор людей в «Связях» для дела, дружбы и отношений с полным совпадением кода.', 'клуб'],
+    ['community', 'Эфиры и чат', 'Эфиры Александра Ра, разборы участников, закрытый чат и офлайн «Полезные связи».', 'live'],
+    ['tracker', 'Челленджи клуба', 'Закрытые челленджи 21 день от Александра с общим зачётом участников.', 'клуб'],
+    ['scan', 'Считывание по лицу', 'Полная версия модуля: эмоции, микровыражения, сверка лица с кодом — где маска, где ты.', 'клуб'],
+    ['cab', 'Профиль на полную', 'Дерево взаимосвязей, история всех разборов, витрина бизнеса и приоритет в поиске.', 'профиль']];
+  $('#g3').innerHTML = IN.map(x => { const m = raModule(x[0]) || { c: '#E8C27A' }; return `<div class="c" style="--pc:${m.c}"><span class="tag">${x[3]}</span>${raModArt(x[0], m.c)}<h3>${esc(x[1])}</h3><p>${esc(x[2])}</p></div>`; }).join('');
+  const T = [['Возможность', 'Free', 'Клуб'], ['Базовый разбор по дате и матрица', 1, 1], ['Расширенный разбор · пятая энергия', 1, 1], ['Полный разбор кода · уровень 3', 0, 1], ['Рентген Ра (текст и голос)', 1, 1], ['Видео-Рентген', '2 раза', '∞'], ['Все 13 тестов без очереди', 0, 1], ['Закрытые тесты клуба', 0, 1], ['Глубокая совместимость и код команды', 0, 1], ['Эфиры, чат и нетворкинг', 0, 1]];
+  $('#tbl').innerHTML = T.map((r, i) => `<div class="tr"><span>${esc(r[0])}</span>${[r[1], r[2]].map((v, j) => i ? `<span class="${v === 1 ? 'y' : v === 0 ? 'n' : 'gd'}">${v === 1 ? '✓' : v === 0 ? '—' : esc(v)}</span>` : `<span class="${j ? 'gd' : ''}">${v}</span>`).join('')}</div>`).join('');
+  const io = new IntersectionObserver(es => es.forEach((e, i) => { if (e.isIntersecting) { setTimeout(() => e.target.classList.add('in'), i * 70); io.unobserve(e.target); } }), { threshold: .15 });
+  document.querySelectorAll('.c').forEach(c => io.observe(c));
+  const s = RA.session && RA.session(); if (s && s.user) { const m = $('#me'); m.style.display = 'block'; m.innerHTML = `Ты вошёл как <b>${esc(s.user.name || s.user.login)}</b>. После оплаты доступ клуба привяжется к этому профилю.`; }
+})();
+</script>
+</body>
+</html>

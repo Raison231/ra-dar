@@ -73,7 +73,7 @@ input{font:600 18px var(--num);}#cn{font-family:var(--ui)}input{color:inherit;mi
   <div class="k">Система «РаДар» · Александр Ра</div>
   <h1 style="margin-top:14px">Читай людей <em>по цифрам и лицу.</em></h1>
   <p class="l">Методика диагностики и прогнозирования модели поведения человека: цифровая психология, профайлинг и физиогномика в одной системе.</p>
-  <form class="qf" id="qf"><input id="qd" inputmode="numeric" placeholder="ДД.ММ.ГГГГ" maxlength="10" aria-label="Дата рождения"><button class="btn pri" type="submit">Построить матрицу →</button></form>
+  <form class="qf" id="qf"><input id="qn" placeholder="Твоё имя" autocomplete="given-name" aria-label="Имя" style="font-family:var(--ui)"><input id="qd" inputmode="numeric" placeholder="ДД.ММ.ГГГГ" maxlength="10" aria-label="Дата рождения"><button class="btn pri" type="submit">Построить матрицу →</button></form>
   <p class="err" id="qe"></p><p class="hint">Разбор откроется как фильм: 4 числа, твой персонаж, сильные стороны и тени. Бесплатно.</p>
   <a class="rgx" href="rentgen?go=1"><span>NEW</span>Рентген Ра — 10 вопросов, 12 граней →</a>
  </div>
@@ -155,7 +155,7 @@ svg .dna{transition:opacity .6s}
 .empty{border:1px dashed var(--ln);border-radius:26px;padding:40px 20px;text-align:center;color:var(--mu)}
 </style>
 <style>
-.mods{padding:clamp(30px,5vw,64px) 0 0}.mods h2{margin:6px 0 4px}.mods .sub{color:var(--mu);margin:0 0 18px;max-width:52ch}
+.mgs{padding:clamp(30px,5vw,64px) 0 0}.mgs h2{margin:6px 0 4px}.mgs .sub{color:var(--mu);margin:0 0 18px;max-width:52ch}
 .mg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}@media(max-width:1000px){.mg{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.mg{gap:10px}}
 .mc{position:relative;display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:24px;border:1px solid var(--ln);background:radial-gradient(90% 70% at 50% 0%,color-mix(in srgb,var(--pc) 16%,transparent),transparent 70%),var(--cd);text-decoration:none;color:inherit;overflow:hidden;transition:transform .25s,border-color .25s;opacity:0;transform:translateY(18px)}
 .mc.in{opacity:1;transform:none;transition:opacity .6s,transform .6s cubic-bezier(.2,.9,.2,1),border-color .25s}.mc:hover{border-color:var(--pc);transform:translateY(-3px)}
@@ -164,17 +164,16 @@ svg .dna{transition:opacity .6s}
 .mc.wide{grid-column:span 2;flex-direction:row;align-items:center;gap:16px}.mc.wide svg.ma{width:42%;max-height:none;flex:none}.mc.wide>div{display:flex;flex-direction:column;gap:6px}
 @media(max-width:520px){.mc{padding:13px;border-radius:20px}.mc b{font-size:16px}.mc span{font-size:12.5px}.mc.wide{grid-column:span 2}}
 .mrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.mrow a{display:inline-flex;align-items:center;gap:8px;padding:8px 14px 8px 8px;border-radius:999px;border:1px solid var(--ln);text-decoration:none;font:700 14px var(--ui)}.mrow a svg{width:28px;height:28px}
-html[data-focus] .mods{display:none!important}
-html:not([data-focus]) #calc,html:not([data-focus]) #pair,html:not([data-focus]) #scan,html:not([data-focus]) #cabinet,html:not([data-focus]) #tracker,html:not([data-focus]) #system,html:not([data-focus]) #products,html:not([data-focus]) #community{display:none}
+html[data-focus] .mgs{display:none!important}
 body.go-film{animation:goF .4s forwards}@keyframes goF{to{opacity:0;transform:scale(.98)}}
 </style>
-<section class="mods" id="mods"><div class="w">
- <div class="k">Модули РаДар · один аккаунт</div><h2>Выбери, с чего начать</h2><p class="sub">Каждый модуль открывается отдельной страницей и сразу начинает считывание. Всё, что пройдёшь, собирается в твой профиль.</p>
+<section class="mgs" id="mods"><div class="w">
+ <div class="k">Карта системы РаДар · один аккаунт</div><h2>Все модули системы</h2><p class="sub">Ниже каждый модуль показан вживую — попробуй прямо здесь или открой его полную страницу. Всё, что пройдёшь, собирается в твой профиль.</p>
  <div class="mg" id="mg"></div>
  <div class="mrow" id="mrow"></div>
 </div></section>
 <script>
-(function(){var L=[['reading','Разбор-фильм','Код рождения кадр за кадром: персонаж, силы, тени, пятая энергия','Смотреть','wide','дата рождения'],['rentgen','Рентген Ра','10 вопросов · 12 граней · 16 архетипов','Пройти','','тест'],['matrix','Матрица','Четыре числа и 12 граней на одной схеме','Построить','','нумерология'],['compat','Совместимость','Две даты — тип союза и где искрит','Сравнить','','пара'],['scan','Считывание лица','Эмоции и микровыражения камерой','Запустить','','камера'],['tracker','Трекер 21 день','Крестик — сделал. Привычки по сферам','Начать','','привычки'],['tests','Все тесты','13 тестов на торе сфер','Открыть','','тесты'],['people','Связи','Мэтчинг людей по коду','Найти','','люди'],['cab','Кабинет','Профиль и дерево взаимосвязей, которые растут с каждым тестом','Открыть','wide','профиль']];
+(function(){var L=[['reading','Разбор-фильм','Код рождения кадр за кадром: персонаж, силы, тени, пятая энергия','Смотреть','wide','дата рождения'],['rentgen','Рентген Ра','10 вопросов · 12 граней · 16 архетипов','Пройти','','тест'],['matrix','Матрица','Четыре числа и 12 граней на одной схеме','Построить','','нумерология'],['compat','Совместимость','Две даты — тип союза и где искрит','Сравнить','','пара'],['scan','Считывание лица','Эмоции и микровыражения камерой','Запустить','','камера'],['tracker','Трекер 21 день','Крестик — сделал. Привычки по сферам','Начать','','привычки'],['tests','Все тесты','13 тестов на торе сфер','Открыть','','тесты'],['people','Связи','Мэтчинг людей по коду','Найти','','люди'],['club','Клуб РаДар','Полная версия системы, закрытые тесты и эфиры — по подписке','Вступить','wide','подписка'],['cab','Кабинет','Профиль и дерево взаимосвязей, которые растут с каждым тестом','Открыть','wide','профиль']];
 var g=document.getElementById('mg'),E=function(t){return String(t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
 function go(){if(!window.raModule){return setTimeout(go,60)}
  g.innerHTML=L.map(function(x){var m=raModule(x[0])||{};var h=x[0]==='rentgen'?'rentgen?go=1':m.h;return '<a class="mc '+(x[4]||'')+'" href="'+E(h)+'" style="--pc:'+m.c+'">'+raModArt(x[0],m.c)+'<div><div class="k">'+E(x[5]||'')+'</div><b>'+E(x[1])+'</b><span>'+E(x[2])+'</span><div class="go">'+E(x[3])+' →</div></div></a>'}).join('');
@@ -269,6 +268,36 @@ function go(){if(!window.raModule){return setTimeout(go,60)}
 @media(max-width:900px){.sys{grid-template-columns:minmax(0,1fr)}}
 .sys article{background:var(--bg);padding:24px;min-height:200px}.sys .i{font:700 14px var(--num);color:var(--acT)}.sys h3{font-size:24px;margin:30px 0 8px}.sys p{margin:0;color:var(--mu);font-size:15px}
 </style>
+
+<style>
+.fgo{position:fixed;inset:0;z-index:200;background:#09080B;display:grid;place-items:center;text-align:center;color:#F4F1EB;font-family:var(--ui);opacity:0;transition:opacity .45s}
+.fgo.on{opacity:1}.fgo h2{font-size:clamp(34px,8vw,64px);opacity:0;transform:translateY(18px);transition:all .7s .25s}.fgo.on h2{opacity:1;transform:none}
+.fgo .d{display:flex;gap:6px;justify-content:center;margin-top:18px;font:700 min(60px,8vw)/1 var(--num)}.fgo .d span{display:inline-grid;place-items:center;width:1.05em;height:1.3em;border-radius:.18em;border:1px solid rgba(244,241,235,.12);background:rgba(244,241,235,.04);opacity:0;transform:translateY(-30px);transition:all .6s cubic-bezier(.3,1.4,.5,1)}.fgo .d span.p{width:.4em;border:0;background:none}.fgo.on .d span{opacity:1;transform:none}
+.fgo p{color:rgba(244,241,235,.6);margin-top:16px;opacity:0;transition:opacity .6s 1s}.fgo.on p{opacity:1}
+.fgo .ring{position:absolute;width:min(520px,120vw);aspect-ratio:1;border-radius:50%;border:1px dashed rgba(232,194,122,.25);animation:fgr 18s linear infinite}@keyframes fgr{to{transform:rotate(360deg)}}
+.modban{display:flex;gap:14px;align-items:center;padding:12px 14px 12px 12px;margin:0 0 18px;border-radius:22px;border:1px solid var(--ln);background:radial-gradient(80% 140% at 0% 50%,color-mix(in srgb,var(--pc) 16%,transparent),transparent 70%),var(--cd);text-decoration:none;color:inherit}
+.modban svg{width:64px;height:64px;flex:none}.modban .t{flex:1}.modban small{display:block;font:800 11px var(--ui);letter-spacing:.14em;text-transform:uppercase;color:var(--pc)}.modban b{display:block;font-size:16px;margin-top:3px}.modban .go{font:800 14px var(--ui);color:var(--pc);white-space:nowrap}
+@media(max-width:520px){.modban .go{display:none}.modban:after{content:"→";font-size:20px;color:var(--pc)}}
+html[data-focus] .modban,html[data-focus] #club{display:none!important}
+.club{padding:clamp(40px,6vw,90px) 0 0}
+.clb{position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:center;padding:clamp(22px,4vw,44px);border-radius:32px;border:1px solid color-mix(in srgb,#E8C27A 45%,transparent);background:radial-gradient(70% 90% at 100% 0%,rgba(232,194,122,.22),transparent 65%),radial-gradient(60% 70% at 0% 100%,rgba(255,106,85,.12),transparent 70%),var(--cd)}
+@media(max-width:820px){.clb{grid-template-columns:minmax(0,1fr)}}
+.clb h2{font-size:clamp(34px,5.4vw,62px)}.clb ul{list-style:none;padding:0;margin:16px 0 20px;display:grid;gap:8px}.clb li{display:flex;gap:10px;align-items:flex-start;font-size:15.5px}.clb li:before{content:"";flex:none;width:8px;height:8px;margin-top:8px;border-radius:50%;background:#E8C27A;box-shadow:0 0 12px #E8C27A}
+.clb svg.ma{width:100%;max-width:360px;margin:0 auto;display:block}
+</style>
+<section class="club" id="club"><div class="w"><div class="clb">
+ <div><div class="k" style="color:#E8C27A">Клуб РаДар · по подписке</div><h2 style="margin-top:10px">Вся система РаДар — в полной версии</h2>
+  <ul><li>Полные разборы кода: двойные и тройные числа, взаимосвязи, личный год</li><li>Закрытые тесты клуба и видео-Рентген без ограничений</li><li>Эфиры Александра Ра и разборы участников</li><li>Закрытый чат, нетворкинг «Полезные связи» и мэтчинг по коду</li></ul>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn pri" href="club">Вступить в клуб →</a><a class="btn" href="club#inside">Что внутри</a></div></div>
+ <div id="clubArt"></div></div></div></section>
+<script>
+window.raFilmGo=function(ds,nm){var o=document.createElement('div');o.className='fgo';o.innerHTML='<div class="ring"></div><div><h2>'+(nm?'Привет, '+String(nm).replace(/[<>&"]/g,'')+'.':'Добро пожаловать.')+'</h2><div class="d">'+ds.split('').map(function(c,i){return c==='.'?'<span class="p">.</span>':'<span style="transition-delay:'+(.4+i*.07).toFixed(2)+'s">'+c+'</span>'}).join('')+'</div><p>Раскладываю твою дату рождения…</p></div>';document.body.append(o);requestAnimationFrame(function(){requestAnimationFrame(function(){o.classList.add('on')})});setTimeout(function(){location.href='reading?d='+encodeURIComponent(ds)+(nm?'&n='+encodeURIComponent(nm):'')+'&w=1'},1900)};
+(function(){var ORDER=[['reading','top','Разбор по дате рождения'],['matrix','calc'],['compat','pair'],['scan','scan'],['cab','cabinet'],['tracker','tracker'],['club','club'],['system','system'],['products','products'],['community','community']];
+function go(){if(!window.raModule)return setTimeout(go,60);if(document.documentElement.getAttribute('data-focus'))return;var n=0;
+ ORDER.forEach(function(x){var sec=document.getElementById(x[1]),m=raModule(x[0]);if(!sec||!m||x[1]==='top')return;n++;var w=sec.querySelector('.w');if(!w)return;var a=document.createElement('a');a.className='modban';a.href=m.h;a.style.setProperty('--pc',m.c);a.innerHTML=raModArt(x[0],m.c)+'<div class="t"><small>Модуль '+String(n).padStart(2,'0')+' · '+m.n+'</small><b>'+m.d+'</b></div><span class="go">Открыть модуль →</span>';w.insertBefore(a,w.firstChild)});
+ var ca=document.getElementById('clubArt');if(ca)ca.innerHTML=raModArt('club','#E8C27A');}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();})();
+</script>
 <section class="sec" id="system"><div class="w">
  <div class="k">Система</div><h2>Из чего состоит РаДар</h2><p class="sub">Цифровая психология даёт модель поведения. Профайлинг и физиогномика проверяют её на живом человеке. Нетворкинг и игры — где это применяется.</p>
  <div class="sys">
@@ -563,7 +592,7 @@ function show(o,name){o=rd(o.ds||o);if(!o)return;CUR=o;LS.set('radar-last',{d:o.
  const tt=$('#toTrack');if(tt)tt.onclick=()=>{const id='p'+Date.now().toString(36);TK.boards.push({id,name:'План: '+(name||o.ds),start:iso(new Date()),len:21,rows:planOf(o),cells:{}});TK.cur=id;saveTK();tkRender();$('#tracker').scrollIntoView()};
  const bk=[...document.querySelectorAll('#bks .bk')];if(RM)bk.forEach(x=>x.classList.add('on'));else bk.forEach((x,i)=>setTimeout(()=>x.classList.add('on'),dur+400+i*320));
  $('#cp').onclick=()=>{const txt=`РаДар · ${name||''} ${o.ds}\nСознание ${o.L} · Действие ${o.R} · Реализация ${o.B} · Суть ${o.top}\nРасчёт: ${o.r2.join(' | ')} → ${o.r1.join(' | ')}; центр ${o.T} → ${o.tI} → ${o.top}; корень ${o.bI} → ${o.bot}\n\n`+B.map(b=>b[1].toUpperCase()+' — '+b[2]+'\n'+b[3].replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim()).join('\n\n');try{navigator.clipboard.writeText(txt).then(()=>$('#cp').textContent='Скопировано')}catch(e){}}}
-$('#qf').onsubmit=e=>{e.preventDefault();const o=rd($('#qd').value);if(!o){$('#qe').textContent='Нужна дата в формате ДД.ММ.ГГГГ';return}$('#qe').textContent='';document.body.classList.add('go-film');setTimeout(()=>location.href='reading?d='+encodeURIComponent(o.ds),380)};
+$('#qf').onsubmit=e=>{e.preventDefault();const o=rd($('#qd').value);if(!o){$('#qe').textContent='Нужна дата в формате ДД.ММ.ГГГГ';return}$('#qe').textContent='';const nm=($('#qn').value||'').trim();try{localStorage.setItem('ra-name',nm)}catch(x){}window.raFilmGo(o.ds,nm)};
 $('#cf').onsubmit=e=>{e.preventDefault();const o=rd($('#cd').value);if(!o){$('#ce').textContent='Нужна дата в формате ДД.ММ.ГГГГ';return}$('#ce').textContent='';show(o,$('#cn').value.trim())};
 const last=LS.get('radar-last',null);if(last&&rd(last.d)){$('#cd').value=last.d;$('#cn').value=last.n;CUR=rd(last.d)}
 /* ---------- совместимость ---------- */
@@ -661,7 +690,7 @@ requestAnimationFrame(sdraw);
 .acc .in b{font-size:17px}.acc .in span{color:var(--mu);font-size:14px}.acc .sp{flex:1}.acc .bt{display:flex;gap:8px;flex-wrap:wrap}
 .acc a.b,.acc button.b{display:inline-flex;align-items:center;min-height:42px;padding:0 16px;border-radius:999px;border:1px solid var(--ln);background:none;color:inherit;font:800 14px var(--ui);cursor:pointer;text-decoration:none}.acc .b.p{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 </style>
-<script src="ra-api.js"></script><script src="ra-shell.js"></script><script src="ra-emblem.js"></script>
+<script src="ra-api.js?v=20261222a"></script><script src="ra-shell.js?v=20261222a"></script><script src="ra-emblem.js?v=20261222a"></script>
 <script>
 RAShell('home');
 (async()=>{const el=document.getElementById('acc'),e=raEsc;const draw=u=>{el.innerHTML=u?`<div class="in">${RAEmblem(u.arch||'Пилот',46)}<div><b>Привет, ${e(u.name||u.login)}</b><br><span>${u.tests?`Тестов: ${u.tests}`:'Пройди первый тест — откроется твой архетип'}${u.arch?' · '+e(u.arch):''}</span></div><span class="sp"></span><div class="bt"><a class="b p" href="account">Мой профиль</a><a class="b" href="${RAShell.href.cab}">Кабинет</a><a class="b" href="tests">Тесты</a></div></div>`
@@ -669,7 +698,7 @@ RAShell('home');
  const r=document.getElementById('aR'),l=document.getElementById('aL');if(r)r.onclick=()=>RAShell.auth('reg');if(l)l.onclick=()=>RAShell.auth('login');};
  const s=RA.session();draw(s&&s.user);if(s)draw(await RA.profile());})();
 </script>
-<script src="ra-modules.js"></script><script src="ra-log.js"></script>
+<script src="ra-modules.js?v=20261222a"></script><script src="ra-log.js?v=20261222a"></script>
 <script>
 (function () { var f = document.documentElement.getAttribute('data-focus'), m = document.documentElement.getAttribute('data-mod'); if (!f) return;
   var sec = document.getElementById(f), md = window.raModule && raModule(m); if (!sec || !md) return; document.title = md.n + ' · РаДар';

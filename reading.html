@@ -93,13 +93,18 @@ details.more .b{padding:0 18px 18px;display:grid;gap:12px;animation:op .5s}@keyf
 .bar{position:fixed;left:0;top:0;height:3px;z-index:60;background:linear-gradient(90deg,#FF6A55,#E8C27A);width:0;transition:width .4s}
 .ctl{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;display:flex;gap:6px;padding:6px;border-radius:999px;background:rgba(20,18,23,.78);border:1px solid var(--ln);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 .ctl button{min-height:40px;padding:0 14px;border-radius:999px;border:0;background:none;color:inherit;font:800 13.5px var(--ui);cursor:pointer;display:inline-flex;gap:7px;align-items:center}.ctl button.on{background:#F4F1EB;color:#0E0D11}
-@media(max-width:620px){.rail{right:8px;gap:7px}.rail button{width:7px;height:7px}.rail button.on{height:18px}}
+@media(max-width:620px){.rail{display:none}}
 .scroll-hint{position:absolute;bottom:calc(76px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);font:700 12px var(--ui);letter-spacing:.14em;text-transform:uppercase;color:var(--mu);display:grid;justify-items:center;gap:6px;z-index:2}
 .scroll-hint i{width:2px;height:34px;background:linear-gradient(var(--gold),transparent);animation:sh 1.8s infinite}@keyframes sh{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
 .saved{display:inline-flex;gap:8px;align-items:center;padding:8px 14px;border-radius:999px;background:rgba(142,227,180,.1);border:1px solid rgba(142,227,180,.4);color:#8EE3B4;font-weight:800;font-size:14px}
 .next{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}@media(max-width:760px){.next{grid-template-columns:minmax(0,1fr)}}
 .next a{display:flex;gap:12px;align-items:center;padding:14px;border-radius:20px;border:1px solid var(--ln);text-decoration:none;background:var(--cd);transition:transform .2s,border-color .2s}.next a:hover{transform:translateY(-2px);border-color:var(--pc)}.next a svg{width:54px;height:54px;flex:none}.next b{display:block}.next span{font-size:13px;color:var(--mu)}
 #nav{position:fixed!important;left:0;right:0}
+[hidden]{display:none!important}
+.ctl{flex-direction:column;align-items:stretch;gap:8px;width:min(560px,calc(100% - 24px));border-radius:22px;padding:10px 12px}
+.segs{display:flex;gap:4px}.segs i{flex:1;height:4px;border-radius:3px;background:rgba(244,241,235,.16);overflow:hidden;cursor:pointer;position:relative}.segs i b{position:absolute;inset:0;width:0;background:linear-gradient(90deg,#E8C27A,#F4F1EB);border-radius:3px}.segs i.done b{width:100%}
+.ctr{display:flex;align-items:center;gap:6px}.ctr .lbl{flex:1;font:700 13px/1.2 var(--ui);color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ctr .lbl b{color:var(--fg)}
+.ctr button{min-height:36px;padding:0 10px}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.a,.pop,.draw{transition:none!important;opacity:1!important;transform:none!important;filter:none!important;stroke-dashoffset:0!important}}
 </style>
 </head>
@@ -107,8 +112,8 @@ details.more .b{padding:0 18px 18px;display:grid;gap:12px;animation:op .5s}@keyf
 <div class="bar" id="bar"></div>
 <main id="film"></main>
 <nav class="rail" id="rail" aria-label="Сцены"></nav>
-<div class="ctl" id="ctl" hidden><button id="cPrev" aria-label="Назад"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button><button id="cPlay"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg><span>Смотреть</span></button><button id="cNext" aria-label="Дальше"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button></div>
-<script src="ra-api.js"></script><script src="ra-shell.js"></script><script src="ra-code.js"></script><script src="ra-modules.js"></script><script src="ra-log.js"></script>
+<div class="ctl" id="ctl" hidden><div class="segs" id="segs"></div><div class="ctr"><span class="lbl" id="lbl"></span><button id="cPrev" aria-label="Назад"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button><button id="cPlay"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg><span>Дальше сами</span></button><button id="cNext" aria-label="Дальше"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button></div></div>
+<script src="ra-api.js?v=20261222a"></script><script src="ra-shell.js?v=20261222a"></script><script src="ra-code.js?v=20261222a"></script><script src="ra-modules.js?v=20261222a"></script><script src="ra-log.js?v=20261222a"></script>
 <script>
 RAShell('matrix', { bar: false });
 (function () {
@@ -166,12 +171,12 @@ RAShell('matrix', { bar: false });
   function scenes(M) {
     const L = [], nm = NM ? esc(NM) + ', ' : '';
     const P = M.P, sA = P[1].v;
-    L.push({ id: 'open', c: '#E8C27A', h: `<div class="in center">
-      <div class="k a">РаДар · разбор-фильм</div>
+    L.push({ id: 'open', t: 'Приветствие', c: '#E8C27A', h: `<div class="in center">
+      ${NM ? `<h1 class="t1 a" style="margin-bottom:6px">Привет, ${esc(NM)}.</h1>` : '<h1 class="t1 a" style="margin-bottom:6px">Добро пожаловать.</h1>'}<div class="k a d1">вот твоя дата рождения</div>
       <div class="dt">${M.ds.split('').map((ch, i) => ch === '.' ? '<span class="p">.</span>' : `<span style="transition-delay:${(.1 + i * .07).toFixed(2)}s">${ch}</span>`).join('')}</div>
-      <h1 class="t2 a d4" style="max-width:20ch">${nm ? cap(nm) : ''}в этой дате — четыре числа, персонаж и энергия, которая ведёт тебя дальше.</h1>
-      <p class="lead a d5">Листай вниз или нажми «Смотреть» — сцены пойдут сами.</p></div><div class="scroll-hint"><span>листай</span><i></i></div>` });
-    L.push({ id: 'sum', c: '#E8C27A', h: `<div class="in center"><div class="k a">как считается код</div>
+      <h2 class="t2 a d4" style="max-width:22ch">В этой дате — четыре числа, твой персонаж и энергия, которая ведёт тебя дальше.</h2>
+      <p class="lead a d5">Модули пойдут сами. Листай вверх и вниз когда хочешь — прогресс внизу.</p></div><div class="scroll-hint"><span>листай</span><i></i></div>` });
+    L.push({ id: 'sum', t: 'Как считается код', c: '#E8C27A', h: `<div class="in center"><div class="k a">как считается код</div>
       <p class="sum a d1">${M.digits.map(d => `<b>${d}</b>`).join(' + ')} = <b>${sA}</b></p>
       <p class="lead a d2">Каждая цифра даты — часть одной суммы. Число <b>до сокращения</b> — это уже отдельная энергия: ${sA > 9 ? `${String(sA).split('').join(' входит в ')}, и вместе они сворачиваются в ${chainFull(sA).slice(1).join(' → ')}` : 'простая и чистая'}.</p>
       <div class="chain a d3" style="--c:#E8C27A;justify-content:center">${P.map((p, i) => `<b class="lit">${p.v}</b>${i < 3 ? '<i>·</i>' : ''}`).join('')}</div>
@@ -179,7 +184,7 @@ RAShell('matrix', { bar: false });
     const why = ['Число дня рождения: каким ты рождаешься, как думаешь и чувствуешь.', 'Сумма всех цифр даты: как ты действуешь и чем берёшь.', 'Сознание + действие: во что ты воплощаешься, результат и роль.', 'Всё вместе: зачем ты здесь, твоя главная задача.'];
     P.forEach((p, i) => {
       const A = p.arch;
-      L.push({ id: p.k, c: p.col, h: `<div class="in"><div class="two"><div style="display:grid;gap:16px">
+      L.push({ id: p.k, t: p.n, c: p.col, h: `<div class="in"><div class="two"><div style="display:grid;gap:16px">
         <div class="k a">${i + 1} / 4 · ${esc(p.n)} — ${esc(p.h)}</div>
         <div class="chain a d1" data-chain>${p.ch.map((x, j) => `<b>${x}</b>${j < p.ch.length - 1 ? '<i>→</i>' : ''}`).join('')}</div>
         <h2 class="t1 a d2">${esc(A.name)}</h2>
@@ -193,25 +198,25 @@ RAShell('matrix', { bar: false });
         </div></details></div>
         <div class="viz bgz a d1">${orbit(p.v, p.col, p.fin)}</div></div></div>` });
     });
-    L.push({ id: 'matrix', c: '#E8C27A', h: `<div class="in"><div class="two"><div class="viz">${matrixSvg(M)}</div><div style="display:grid;gap:14px">
+    L.push({ id: 'matrix', t: 'Матрица', c: '#E8C27A', h: `<div class="in"><div class="two"><div class="viz">${matrixSvg(M)}</div><div style="display:grid;gap:14px">
       <div class="k a">матрица · всё вместе</div><h2 class="t1 a d1">${P.map(p => p.fin).join(' · ')}</h2>
       <p class="lead a d2">Внутри ты — ${esc(P[0].arch.name.toLowerCase())}. В мир выходишь через ${esc(P[1].arch.name.toLowerCase())}. Результатом становишься как ${esc(P[2].arch.name.toLowerCase())}. А задача, ради которой всё это, — ${esc(P[3].arch.name.toLowerCase())}.</p>
       <p class="hint a d3">В центре — пятая энергия, число целого. ${authed() ? 'Её разбор — ниже.' : 'Она откроется после входа.'}</p>
       ${M.masters.length ? `<div class="lv a d4" style="--c:#f0c977">мастер-число в коде: ${M.masters.join(' · ')}</div>` : ''}</div></div></div>` });
     const pc = M.P[2].col, A = M.persona;
-    L.push({ id: 'persona', c: pc, h: `<div class="in"><div class="k a">твой персонаж · по числу реализации</div>
+    L.push({ id: 'persona', t: 'Твой персонаж', c: pc, h: `<div class="in"><div class="k a">твой персонаж · по числу реализации</div>
       <div class="pers"><div class="emb a d1" style="--c:${pc}">${M.P[2].v}</div><div style="display:grid;gap:12px">
         <h2 class="t1 a d2">${esc(A.name)}</h2><p class="lead a d3">${esc(A.ess)}</p>
         <p class="a d3" style="margin:0">Стихия: <b>${esc(A.el)}</b>${A.master ? ' · мастер-число' : ''}. ${M.dbl.length ? `В твоём коде ${M.dbl.length === 1 ? 'одно двойное число' : M.dbl.length + ' двойных числа'} — у персонажа есть второй слой.` : 'В коде нет двойных чисел — энергия чистая и прямая.'}</p></div></div>
       <div class="cards a d4" style="--c:${pc}"><div class="card"><h4>сильные стороны</h4><p>${esc(A.strengths.slice(0, 3).join(' · '))}</p></div><div class="card"><h4>тени</h4><p>${esc(A.shadows.slice(0, 2).join(' · '))}</p></div><div class="card"><h4>суперсила</h4><p>${esc(cap(A.sup))}</p></div></div>
       ${M.dbl.length ? `<div class="dbl a d5" style="--c:${pc}">${M.dbl.map(p => `<div><b>${p.v}</b><div><strong>${esc(p.arch.name)} · ${esc(p.n.toLowerCase())}</strong><span>${esc(p.arch.ess.split('. ')[0])}.</span></div></div>`).join('')}</div>` : ''}</div>` });
     const dy = R.daily(M.P[3].v);
-    L.push({ id: 'day', c: COL(M.P[3].red), h: `<div class="in center" style="max-width:760px"><div class="k a">инсайт на сегодня · ${new Date().toLocaleDateString('ru', { day: 'numeric', month: 'long' })}</div>
+    L.push({ id: 'day', t: 'Инсайт дня', c: COL(M.P[3].red), h: `<div class="in center" style="max-width:760px"><div class="k a">инсайт на сегодня · ${new Date().toLocaleDateString('ru', { day: 'numeric', month: 'long' })}</div>
       <h2 class="t2 a d1" style="line-height:1.15">«${esc(dy.insight)}»</h2><p class="lead a d2">Вопрос дня: ${esc(dy.question)}</p><p class="a d3 mu" style="margin:0">Фокус · ${esc(dy.sphere)}: ${esc(dy.focus)}</p>
       <p class="hint a d4">Инсайт меняется каждый день. В кабинете он приходит утром.</p></div>` });
-    L.push({ id: 'ext', c: COL(M.v5), cls: 'tall', h: `<div class="in"><div class="tier" id="ext">${extHTML(M)}</div></div>` });
-    L.push({ id: 'paid', c: '#E8C27A', cls: 'tall', h: `<div class="in">${paidHTML(M)}</div>` });
-    L.push({ id: 'end', c: '#8EE3B4', h: `<div class="in" id="endIn">${endHTML(M)}</div>` });
+    L.push({ id: 'ext', t: 'Уровень 2 · пятая энергия', c: COL(M.v5), cls: 'tall', h: `<div class="in"><div class="tier" id="ext">${extHTML(M)}</div></div>` });
+    L.push({ id: 'paid', t: 'Уровень 3 · полный разбор', c: '#E8C27A', cls: 'tall', h: `<div class="in">${paidHTML(M)}</div>` });
+    L.push({ id: 'end', t: 'Финал', c: '#8EE3B4', h: `<div class="in" id="endIn">${endHTML(M)}</div>` });
     return L;
   }
 
@@ -251,7 +256,7 @@ RAShell('matrix', { bar: false });
   }
   function endHTML(M) {
     const nx = [['rentgen', `rentgen?go=1&ds=${encodeURIComponent(M.ds)}`, 'Рентген с кодом', 'Проверь, где тормоза твои, а где выученные'], ['compat', 'compat', 'Совместимость', 'Сравни свой код с другим человеком'], ['cab', 'cabinet', 'Дерево профиля', 'Силы, тени и инсайты в одной карте']];
-    const nextH = `<div class="next a d3">${nx.map(x => { const m = raModule(x[0]) || {}; return `<a href="${x[1]}" style="--pc:${m.c}">${raModArt(x[0], m.c)}<div><b>${x[2]}</b><span>${x[3]}</span></div></a>`; }).join('')}</div>`;
+    const nextH = `<div class="next a d3">${nx.map(x => { const m = (window.raModule && raModule(x[0])) || { c: '#E8C27A' }; return `<a href="${x[1]}" style="--pc:${m.c}">${window.raModArt ? raModArt(x[0], m.c) : ''}<div><b>${x[2]}</b><span>${x[3]}</span></div></a>`; }).join('')}</div>`;
     if (authed()) return `<div class="k a" style="--c:#8EE3B4">финал</div><h2 class="t1 a d1">Разбор сохранён в профиль</h2><div class="a d2"><span class="saved">✓ Единый аккаунт РаДар · ${esc(M.ds)}</span></div><p class="lead a d2">Каждый новый тест и расчёт дополняют профиль: в кабинете растёт дерево взаимосвязей — сильные стороны, тени, навыки и инсайты.</p>${nextH}<div class="btns a d4"><button class="btn" id="again">Посмотреть ещё раз</button><button class="btn" id="other">Другая дата</button></div>`;
     return `<div class="k a">финал</div><h2 class="t1 a d1">Сохрани разбор и получи больше</h2><p class="lead a d2">Войди — и разбор ляжет в профиль, откроется второй уровень с пятой энергией, а профиль начнёт расти с каждым тестом.</p><div class="btns a d2"><button class="btn pri" data-login>Войти и сохранить</button><button class="btn" id="other">Другая дата</button></div>${nextH}`;
   }
@@ -264,7 +269,7 @@ RAShell('matrix', { bar: false });
     film.innerHTML = LIST.map((s, i) => `<section class="sc ${s.cls || ''}" id="s-${s.id}" data-i="${i}" style="--c:${s.c}"><div class="glow"></div>${s.h}</section>`).join('');
     rail.innerHTML = LIST.map((s, i) => `<button data-i="${i}" aria-label="Сцена ${i + 1}"></button>`).join('');
     rail.querySelectorAll('button').forEach(b => b.onclick = () => goTo(+b.dataset.i));
-    $('#ctl').hidden = false; bind(); observe();
+    $('#ctl').hidden = false; segs(); bind(); observe();
     document.title = (NM ? NM + ' · ' : '') + 'Код ' + M.c.str + ' · РаДар';
     if (window.RALOG) RALOG.add({ k: 'reading', key: 'reading:' + DS, t: 'Разбор-фильм · ' + DS + (NM ? ' · ' + NM : ''), ds: DS, sum: M.persona.name + ' · код ' + M.c.str, tags: [...M.persona.strengths.slice(0, 3), ...M.persona.shadows.slice(0, 2)] });
   }
@@ -283,7 +288,7 @@ RAShell('matrix', { bar: false });
   function observe() {
     if (io) io.disconnect();
     io = new IntersectionObserver(es => es.forEach(e => {
-      if (!e.isIntersecting || (e.intersectionRatio < .45 && e.intersectionRect.height < innerHeight * .45)) return; const s = e.target, i = +s.dataset.i; s.classList.add('on'); cur = i;
+      if (!e.isIntersecting || (e.intersectionRatio < .45 && e.intersectionRect.height < innerHeight * .45)) return; const s = e.target, i = +s.dataset.i; s.classList.add('on'); cur = i; if (window._onScene) _onScene(i);
       rail.querySelectorAll('button').forEach((b, j) => b.classList.toggle('on', j === i));
       $('#bar').style.width = ((i + 1) / LIST.length * 100) + '%';
       const ch = s.querySelector('[data-chain]'); if (ch && !ch._d) { ch._d = 1; [...ch.querySelectorAll('b')].forEach((b, j) => setTimeout(() => b.classList.add('lit'), 500 + j * 450)); }
@@ -291,11 +296,24 @@ RAShell('matrix', { bar: false });
     film.querySelectorAll('.sc').forEach(s => io.observe(s));
   }
   const goTo = i => { i = Math.max(0, Math.min(LIST.length - 1, i)); const s = film.children[i]; if (s) s.scrollIntoView({ behavior: 'smooth' }); };
-  const stop = () => { clearInterval(timer); timer = null; const b = $('#cPlay'); b.classList.remove('on'); b.querySelector('span').textContent = 'Смотреть'; };
-  $('#cPlay').onclick = () => { if (timer) return stop(); const b = $('#cPlay'); b.classList.add('on'); b.querySelector('span').textContent = 'Пауза'; if (cur >= LIST.length - 1) goTo(0); else goTo(cur + 1); timer = setInterval(() => { if (cur >= LIST.length - 1) return stop(); goTo(cur + 1); }, 7000); };
-  $('#cPrev').onclick = () => { stop(); goTo(cur - 1); }; $('#cNext').onclick = () => { stop(); goTo(cur + 1); };
-  addEventListener('keydown', e => { if (e.target.closest('input,textarea')) return; if (e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); goTo(cur + 1); } if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); goTo(cur - 1); } });
-  addEventListener('wheel', () => timer && stop(), { passive: true }); addEventListener('touchstart', () => timer && stop(), { passive: true });
+  /* автопроигрывание по модулям: длительность зависит от объёма текста сцены */
+  let playing = false, t0 = 0, dur = 8000, raf = 0, seen = new Set(), auto = false;
+  const durOf = i => { const s = film.children[i]; const w = s ? (s.innerText || '').split(/\s+/).length : 40; return Math.max(6500, Math.min(16000, 2500 + w * 170)); };
+  function segs() { $('#segs').innerHTML = LIST.map((s, i) => `<i data-i="${i}" title="${esc(s.t || '')}"><b></b></i>`).join(''); $('#segs').querySelectorAll('i').forEach(x => x.onclick = () => { pause(); goTo(+x.dataset.i); }); }
+  function paint() {
+    const S = $('#segs').children; for (let i = 0; i < S.length; i++) { S[i].classList.toggle('done', seen.has(i) && i !== cur); S[i].firstChild.style.width = i === cur ? (playing ? Math.min(100, (performance.now() - t0) / dur * 100) : (seen.has(i) ? 100 : 0)) + '%' : ''; }
+    $('#lbl').innerHTML = `<b>Модуль ${cur + 1} из ${LIST.length}</b> · ${esc(LIST[cur] && LIST[cur].t || '')} · прочитано ${seen.size}`;
+  }
+  function tick() { if (!playing) return; if (performance.now() - t0 >= dur) { seen.add(cur); if (cur >= LIST.length - 1) { pause(); return; } auto = true; goTo(cur + 1); t0 = performance.now(); dur = durOf(cur + 1); } paint(); raf = requestAnimationFrame(tick); }
+  function play() { playing = true; t0 = performance.now(); dur = durOf(cur); const b = $('#cPlay'); b.classList.add('on'); b.querySelector('span').textContent = 'Пауза'; b.querySelector('svg').innerHTML = '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>'; cancelAnimationFrame(raf); tick(); }
+  function pause() { playing = false; cancelAnimationFrame(raf); const b = $('#cPlay'); b.classList.remove('on'); b.querySelector('span').textContent = 'Дальше сами'; b.querySelector('svg').innerHTML = '<path d="M7 4l13 8-13 8z"/>'; paint(); }
+  const stop = pause;
+  window._onScene = i => { if (auto) { auto = false; } else if (playing && i !== cur) { /* пользователь листает сам */ } seen.add(i); if (playing) { t0 = performance.now(); dur = durOf(i); } setTimeout(paint, 0); };
+  $('#cPlay').onclick = () => { if (playing) pause(); else { if (cur >= LIST.length - 1) goTo(0); play(); } };
+  $('#cPrev').onclick = () => { goTo(cur - 1); }; $('#cNext').onclick = () => { goTo(cur + 1); };
+  addEventListener('keydown', e => { if (e.target.closest('input,textarea')) return; if (e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); goTo(cur + 1); } if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); goTo(cur - 1); } if (e.key === ' ') { e.preventDefault(); $('#cPlay').click(); } });
+  addEventListener('touchstart', e => { if (playing && !e.target.closest('.ctl')) pause(); }, { passive: true });
+  addEventListener('wheel', () => { if (playing) pause(); }, { passive: true });
 
   /* ---------- вход по дате ---------- */
   function entry() {
@@ -310,7 +328,13 @@ RAShell('matrix', { bar: false });
     const d = $('#d'); d.oninput = () => d.value = fmt(d.value); setTimeout(() => d.focus(), 400);
     $('#f').onsubmit = ev => { ev.preventDefault(); const v = d.value.trim(); if (!valid(v)) { $('#e').textContent = 'Нужна дата в формате ДД.ММ.ГГГГ'; return; } DS = v; NM = $('#nm').value.trim(); history.replaceState(null, '', '?d=' + encodeURIComponent(DS) + (NM ? '&n=' + encodeURIComponent(NM) : '')); start(); };
   }
-  function start() { scrollTo(0, 0); mount(); requestAnimationFrame(() => film.children[0].classList.add('on')); }
+  function start() {
+    scrollTo(0, 0);
+    try { mount(); } catch (e) { console.error(e); film.innerHTML = `<section class="sc on"><div class="in center"><h2 class="t2">Обнови страницу</h2><p class="lead">Браузер держит старую версию сайта. Потяни экран вниз или нажми «обновить».</p><button class="btn pri" onclick="location.reload()">Обновить</button></div></section>`; return; }
+    requestAnimationFrame(() => { const f = film.children[0]; if (f) f.classList.add('on'); seen.add(0); paint(); });
+    setTimeout(() => { if (!playing && cur === 0) play(); }, QS.get('w') ? 2600 : 3200);
+    setTimeout(() => film.querySelectorAll('.sc').forEach((x, i) => { if (i === cur) x.classList.add('on'); }), 1500);
+  }
   if (valid(DS)) start(); else entry();
 })();
 </script>
