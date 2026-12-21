@@ -120,7 +120,7 @@ ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(i => `#film .sc.on .bk svg.viz>*:n
   function paidHTML(M) {
     const items = [['Двойные и тройные числа', `полная цепочка каждой позиции (${M.P.map(p => p.ch.join('→')).join(' · ')}) — что даёт каждый фильтр`], ['Взаимосвязи 4 чисел', '6 пар: где числа поддерживают друг друга, а где конфликт и самосаботаж'], ['Карта денег', 'каналы дохода по коду: на чём ты зарабатываешь легко, а где сливаешь'], ['Карта отношений', 'какие коды тебе подходят — с подбором людей из «Связей»'], ['Личный год и 12 месяцев', 'прогноз по циклам: когда запускать, когда закрывать'], ['Хвост спирали по годам', 'шесть витков роста и где ты сейчас'], ['Кармические и мастер-числа', 'что значат 13, 14, 16, 19 и 11 · 22 · 33 именно в твоих позициях'], ['Мост к миссии · практика', 'пошаговые действия на 21 день под твой мост'], ['Код × Рентген', 'врождённые тормоза против выученных — что твоё, а что чужое'], ['Код × лицо', 'считывание по лицу сверяется с кодом: где маска, где ты'], ['Совместимость с командой', 'код команды как одного человека: роли и слабые места'], ['Голосовой разбор от Александра Ра', 'личный разбор и ответы на вопросы']];
     return `<div class="fk a">уровень 3 · полный разбор</div><h2 class="t1 a d1">Что ещё скрыто в твоей дате</h2>
-      <p class="lead a d2">Базовый и расширенный уровни — это карта. Полный разбор — маршрут: что делать с каждым числом в деньгах, любви и деле.</p>
+      <p class="lead a d2">Ты раскрыт на 85%. Последние 15% — самые личные: что делать с каждым числом в деньгах, любви и деле — по месяцам и с Александром Ра.</p>
       <div class="pay a d3">${items.map((x, i) => `<div><i>${String(i + 1).padStart(2, '0')}</i><span><b>${esc(x[0])}</b>${esc(x[1])}</span></div>`).join('')}</div>
       <div class="price a d4"><div style="flex:1 1 240px"><b style="font-size:18px">Полный разбор кода ${esc(M.c.str)}</b><br><span style="color:var(--mu)">Письменный разбор + голосовой комментарий. Или всё сразу в Клубе РаДар.</span></div><a class="btn pri" href="https://t.me/radar_cena" target="_blank" rel="noopener">Хочу полный разбор</a><a class="btn" href="club">Клуб РаДар</a></div>`;
   }
@@ -149,7 +149,11 @@ ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(i => `#film .sc.on .bk svg.viz>*:n
       if (/^суть/.test(b[1])) L.push(persona(M));
     });
     if (!L.some(x => x.id === 'persona')) L.splice(3 + 5, 0, persona(M));
-    L.push({ id: 'ext', t: 'Уровень 2 · пятая энергия', cls: 'tall', h: `<div class="in"><div id="fext">${extHTML(M)}</div></div>` });
+    if (window.RADEEP) {
+      const D = RADEEP.mods(M, o); L.push({ id: 'l2', t: 'Уровень 2 · это 10% тебя', h: RADEEP.introHTML(D.length) });
+      D.forEach((m, i) => L.push({ id: 'd' + i, t: 'Озарение ' + (i + 1) + ' · ' + m.k.split(' · ')[0], cls: 'tall', h: `<div class="in" data-l2="${i}">${RADEEP.modHTML(m, D.length, !authed() && i >= 2)}</div>` }));
+      DEEP = D;
+    } else L.push({ id: 'ext', t: 'Уровень 2 · пятая энергия', cls: 'tall', h: `<div class="in"><div id="fext">${extHTML(M)}</div></div>` });
     L.push({ id: 'paid', t: 'Уровень 3 · полный разбор', cls: 'tall', h: `<div class="in">${paidHTML(M)}</div>` });
     L.push({ id: 'end', t: 'Финал', h: `<div class="in" id="fend">${endHTML(M)}</div>` });
     return L;
@@ -164,10 +168,10 @@ ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(i => `#film .sc.on .bk svg.viz>*:n
   }
 
   /* ---------- плеер ---------- */
-  let LIST = [], cur = 0, M = null, O = null, NM = '', DS = '', io = null, playing = false, t0 = 0, dur = 8000, raf = 0, seen = new Set(), mxDur = 0, built = false;
+  let DEEP = [], LIST = [], cur = 0, M = null, O = null, NM = '', DS = '', io = null, playing = false, t0 = 0, dur = 8000, raf = 0, seen = new Set(), mxDur = 0, built = false;
   const film = () => $('#film');
   function shell() {
-    if (!$('#film-css')) { const s = document.createElement('style'); s.id = 'film-css'; s.textContent = CSS; document.head.append(s); }
+    if (!$('#film-css')) { const s = document.createElement('style'); s.id = 'film-css'; s.textContent = CSS + (window.RADEEP ? RADEEP.CSS : ''); document.head.append(s); }
     if (!$('#film')) { const m = document.createElement('main'); m.id = 'film'; const nav = $('#nav'); nav && nav.nextSibling ? document.body.insertBefore(m, nav.nextSibling) : document.body.prepend(m); }
     if (!$('#fbar')) { const b = document.createElement('div'); b.id = 'fbar'; document.body.append(b); }
     if (!$('#fctl')) {
@@ -209,8 +213,9 @@ ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(i => `#film .sc.on .bk svg.viz>*:n
   }
   function unlock() {
     const x = $('#fext'); if (x) { x.innerHTML = extHTML(M); x.classList.add('unl'); }
+    film().querySelectorAll('[data-l2]').forEach(el => { const i = +el.dataset.l2; el.innerHTML = RADEEP.modHTML(DEEP[i], DEEP.length, false); el.classList.add('unl'); });
     const e = $('#fend'); if (e) e.innerHTML = endHTML(M);
-    if (window.RALOG) RALOG.sync(); bind(); goTo(LIST.findIndex(s => s.id === 'ext'));
+    if (window.RALOG) RALOG.sync(); bind(); goTo(Math.max(0, LIST.findIndex(s => s.id === 'ext' || s.id === 'd2')));
   }
   function start(ds, nm, fromHome) {
     if (!valid(ds) || !window.RAENG || !window.RACODE) { location.href = './?m=film&d=' + encodeURIComponent(ds || '') + (nm ? '&n=' + encodeURIComponent(nm) : ''); return; }
