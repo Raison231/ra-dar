@@ -2,7 +2,7 @@
    RAEmblem(name, size, opts) → строка <svg>. У 9 архетипов «Рентгена» — свой знак, у любых других имён — генеративный знак по хэшу. */
 (function () {
   const H = s => { let h = 2166136261; for (const c of String(s || '')) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
-  const COL = { 'Атлант': '#E8C27A', 'Перфекционист': '#CDBBFF', 'Вечный старт': '#FF8A5B', 'Скрытый король': '#FFC94D', 'Зеркало': '#8FD3FF', 'Странник': '#8EE3B4', 'Хранитель прошлого': '#E7A9C9', 'Судья обстоятельств': '#F2D492', 'Пилот': '#9AE6FF' };
+  const COL = { 'Атлант': '#E8C27A', 'Перфекционист': '#CDBBFF', 'Вечный старт': '#FF8A5B', 'Скрытый король': '#FFC94D', 'Зеркало': '#8FD3FF', 'Странник': '#8EE3B4', 'Хранитель прошлого': '#E7A9C9', 'Судья обстоятельств': '#F2D492', 'Пилот': '#9AE6FF', 'Спасатель': '#FF9FB2', 'Невидимка': '#B9C2D6', 'Хранитель сундука': '#E3C16F', 'Бунтарь': '#FF6B5A', 'Отшельник': '#9FB7FF', 'Марафонец': '#7CE0B0', 'Ждущий разрешения': '#FFD3A1' };
   const spin = (d, rev) => `<animateTransform attributeName="transform" type="rotate" from="${rev ? 360 : 0} 50 50" to="${rev ? 0 : 360} 50 50" dur="${d}s" repeatCount="indefinite"/>`;
   const pulse = (a, b, d) => `<animate attributeName="opacity" values="${a};${b};${a}" dur="${d}s" repeatCount="indefinite"/>`;
   const L = 'fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"';

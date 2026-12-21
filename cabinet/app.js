@@ -92,6 +92,7 @@ function vReading(){const p={name:F.name,ds:F.ds,g:F.g},o=calc(p),a=D.archOf(o,p
   <p style="margin:12px 0 0"><b>${esc(src[st][a.g])}</b> — ${esc(src[st].d.charAt(0).toLowerCase()+src[st].d.slice(1))}</p>
   <div class="n4"><div><b>${o.L}</b><span>сознание</span></div><div><b>${o.R}</b><span>действие</span></div><div><b>${o.B}</b><span>реализация</span></div><div><b>${o.top}</b><span>суть</span></div></div>
   <div class="row"><span class="chip">роль: ${esc(role[0])}</span><span class="chip">суперсила: ${esc(sup[0])}</span></div>
+  ${window.RACODE&&RACODE.code(p.ds)?`<div class="ins"><b>Архетип рождения:</b> ${esc(RACODE.code(p.ds).main.name)} · код ${RACODE.code(p.ds).str}. ${esc(RACODE.daily(RACODE.code(p.ds).pos[0].v).insight)}</div>`:''}
  </div></section>
  <section style="margin-top:26px" class="g2 fade">${R.POS.map((ps,i)=>`<div class="card blk"><div class="k">${ps[0]} · ${o.v[i]} · ${esc(R.NM(o.v[i]))}</div><h3 style="margin-top:6px">${esc(ps[1])}</h3><p>${esc(R.DP[o.v[i]][i])}</p></div>`).join('')}</section>
  <section class="g3 fade" style="margin-top:14px">
@@ -515,9 +516,20 @@ function chFull(P,el,a,idx,defs){const st=chStats(a),c=defs[a.id]||{name:'Чел
  if(a.partner)S.api.user(a.partner).then(u=>{const x=u&&(u.ch||[]).find(c=>c.len===a.len);const e=$('#prt');if(e)e.innerHTML=x?`<b>${esc(u.profile.name)}</b> в этом челлендже: ${x.ok} ✓ из ${a.len*3}. Ты: ${st.ok} ✓. ${x.ok>st.ok?'Догоняй! 🔥':'Ты впереди ✦'}`:`Партнёр ещё не начал — напомни ему в диалоге.`}).catch(()=>{})}
 
 /* ================= ГРАНИ ================= */
+let BCI=0;
+function birthCode(ds){if(!window.RACODE)return'';const C=RACODE.code(ds);if(!C)return'';const p=C.pos[BCI]||C.pos[0],A=p.arch,Dy=RACODE.daily(p.v),SN={money:'Деньги',love:'Любовь',work:'Дело',body:'Тело',growth:'Рост'};
+ return `<section class="bc fade"><div class="row"><div class="k">Код рождения · ${C.str}</div><span class="sp"></span><span class="chip ac">1 из ${RACODE.ALL.length} архетипов рождения</span></div>
+ <div class="bcp">${C.pos.map((x,i)=>`<button data-bci="${i}" class="${i===BCI?'on':''}"><b class="n">${x.v}</b><b>${esc(x.arch.name)}</b><small>${esc(x.n)} · ${esc(x.h)}</small></button>`).join('')}</div>
+ <div class="row" style="gap:14px;align-items:center"><span class="sy">${esc(A.sym)}</span><div><h2>${esc(A.name)}</h2><div class="mu" style="font-weight:700">${esc(p.n)} · число ${A.n}${A.chain.length>1?' · '+A.chain.join(' → '):''} · ${esc(A.el)}${A.master?' · мастер-число':''}</div></div></div>
+ <p style="margin:12px 0 0;font-size:17px">${esc(A.d)}</p>
+ <div class="g2" style="margin-top:12px"><div class="facet"><div class="k">Сильные стороны и навыки</div><div class="chips" style="margin-top:8px">${A.strengths.map(x=>`<span class="skl">${esc(x)}</span>`).join('')}</div></div><div class="facet"><div class="k">Тени</div><ul style="margin:8px 0 0;padding-left:18px">${A.shadows.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div>
+ <div class="ins"><b>Суперсила:</b> ${esc(A.sup)}.</div>
+ <div class="bsph">${Object.entries(A.sph).map(([k,t])=>`<div><b>${SN[k]}</b>${esc(t)}</div>`).join('')}</div>
+ <div class="bday"><div class="ins" style="margin:0"><b>Инсайт дня · ${new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}:</b> ${esc(Dy.insight)}<div class="mu" style="margin-top:6px">Вопрос дня: ${esc(Dy.question)}</div></div><div class="ins" style="margin:0"><b>Фокус дня · ${esc(Dy.sphere)}:</b> ${esc(Dy.focus)}</div></div>
+ <p class="row" style="margin-top:14px"><a class="btn sm pri" href="rentgen?pack=rentgen&go=1">Пройти Рентген с учётом кода →</a></p></section>`}
 function tFacets(P,el){const o=P.o,py=R.persYear(o),y=R.YEAR[py],rec=R.REC[o.L]||{},biz=R.BIZ20[o.R]||[],src=P.a.ms||P.a.base;const num={L:o.L,R:o.R,B:o.B,top:o.top};
  const yr=[...Array(9)].map((_,k)=>{const on=k+1===py,h=30+[.3,.45,.6,.55,.7,.6,.5,.9,.4][k]*60;return `<div class="yb ${on?'on':''}" style="height:${h}px"><span>${k+1}</span></div>`}).join('');
- el.innerHTML=`<div class="fade"><div class="k">Профессиональный разбор</div><h2 style="font-size:clamp(28px,4.4vw,48px);margin:6px 0 18px">12 граней твоего кода</h2>
+ el.innerHTML=birthCode(U.profile.ds)+`<div class="fade"><div class="k">Профессиональный разбор</div><h2 style="font-size:clamp(28px,4.4vw,48px);margin:6px 0 18px">12 граней твоего кода</h2>
  <div class="g3">${D.FACETS.map(([n,i,k],j)=>`<div class="facet fx" style="animation-delay:${j*40}ms"><div class="row" style="gap:12px;align-items:flex-start"><span class="fi">${IC(n)}</span><div style="flex:1"><div class="row"><div class="k">${n}</div><span class="sp"></span><span class="fnum">${num[k]}</span></div><p>${esc((R.F18[num[k]]||[])[i]||'')}</p></div></div></div>`).join('')}</div>
  <div class="g2" style="margin-top:16px">
   <div class="card blk"><div class="row"><span class="fi">${IC('psy')}</span><div class="k">Психотип · три состояния</div></div>
@@ -533,7 +545,8 @@ function tFacets(P,el){const o=P.o,py=R.persYear(o),y=R.YEAR[py],rec=R.REC[o.L]|
  </div>
  <div class="g2" style="margin-top:16px">${[['deep','Глубина'],['money','Деньги'],['love','Любовь'],['energy','Энергия'],['grow','Рост']].filter(x=>rec[x[0]]).map(([k,n])=>`<div class="card blk"><div class="row"><span class="fi">${IC(k)}</span><div class="k">${n} · сознание ${o.L}</div></div><p style="margin-top:8px;color:var(--fg)">${esc(rec[k])}</p></div>`).join('')}</div>
  <div class="ins"><b>Как с тобой говорить:</b> ${esc(R.TALK19[o.top]||'')}. <b>Что ты даёшь людям:</b> ${esc(R.GIVE19[o.L]||'')}.</div>
- <p class="row" style="margin-top:18px"><a class="btn" href="matrix">Полная матрица РаДар</a><a class="btn" href="https://t.me/radar_cena" target="_blank" rel="noopener">Личный разбор у Александра →</a></p></div>`}
+ <p class="row" style="margin-top:18px"><a class="btn" href="matrix">Полная матрица РаДар</a><a class="btn" href="https://t.me/radar_cena" target="_blank" rel="noopener">Личный разбор у Александра →</a></p></div>`
+ el.querySelectorAll('[data-bci]').forEach(b=>b.onclick=()=>{BCI=+b.dataset.bci;render()})}
 
 /* ================= ТЕСТЫ ================= */
 function tTests(P,el){if(TQ){const t=D.TESTS.find(x=>x.id===TQ.id);

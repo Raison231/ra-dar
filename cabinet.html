@@ -203,6 +203,13 @@ button.skl{font-family:inherit;color:inherit;border:0}
 .ia-l{animation:il 3s ease-in-out infinite}.ia-r{animation:ir 3s ease-in-out infinite}@keyframes il{50%{transform:translateX(3px)}}@keyframes ir{50%{transform:translateX(-3px)}}
 .ia-sway{animation:isw 3s ease-in-out infinite;transform-origin:center bottom!important}@keyframes isw{50%{transform:rotate(6deg)}}
 .ia-bar1,.ia-bar2,.ia-bar3{animation:ibr 1s ease-in-out infinite;transform-origin:center bottom!important}.ia-bar2{animation-delay:.2s}.ia-bar3{animation-delay:.4s}@keyframes ibr{50%{transform:scaleY(.4)}}
+.bc{border-radius:30px;padding:clamp(18px,3vw,30px);border:1px solid color-mix(in srgb,var(--ac) 45%,transparent);background:radial-gradient(100% 120% at 0% 0%,color-mix(in srgb,var(--ac) 16%,transparent),transparent 60%),var(--cd);margin-bottom:18px}
+.bc h2{font-size:clamp(30px,4.6vw,52px);margin:8px 0 4px}.bc .sy{font:800 40px var(--num);color:var(--acT)}
+.bcp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:16px 0}@media(max-width:700px){.bcp{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.bcp button{text-align:left;border:1px solid var(--ln);background:var(--bg);color:inherit;border-radius:18px;padding:12px;font:inherit;cursor:pointer}.bcp button.on{border-color:var(--ac);box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 30%,transparent)}
+.bcp b.n{display:block;font:800 30px var(--num);color:var(--acT)}.bcp small{display:block;color:var(--mu);font-size:12px}
+.bsph{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:8px;margin-top:12px}.bsph div{border:1px solid var(--ln);border-radius:16px;padding:12px;background:var(--bg)}.bsph b{display:block;font-size:13px;color:var(--acT);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
+.bday{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:10px;margin-top:12px}@media(max-width:700px){.bday{grid-template-columns:minmax(0,1fr)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -216,6 +223,7 @@ button.skl{font-family:inherit;color:inherit;border:0}
 <script src="ra-api.js"></script><script src="ra-shell.js"></script><script src="ra-emblem.js"></script><script>RAShell('cab')</script>
 <script src="cabinet/radar-core.js"></script>
 <script src="cabinet/data.js"></script>
+<script src="ra-code.js"></script>
 <script src="cabinet/store.js"></script>
 <script src="cabinet/qrcode.js"></script>
 <script src="cabinet/icons.js"></script>
