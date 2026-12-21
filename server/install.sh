@@ -41,6 +41,39 @@ EOF
 systemctl daemon-reload; systemctl enable ra-dar >/dev/null 2>&1; systemctl restart ra-dar; sleep 1.5
 curl -fsS "http://127.0.0.1:$PORT/api/health" >/dev/null && echo "API работает на порту $PORT" || { journalctl -u ra-dar -n 30 --no-pager; exit 1; }
 
+say "Автообновление с GitHub (каждые 3 минуты)"
+cat > "$DIR/update.sh" <<'EOF'
+#!/usr/bin/env bash
+# РаДар: берёт свежие файлы сервера из GitHub, проверяет и перезапускает только если что-то изменилось. При сбое — откат.
+set -uo pipefail
+DIR=/opt/ra-dar; RAW=https://raw.githubusercontent.com/Raison231/ra-dar/main/server; T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+LIST=$(curl -fsSL "$RAW/FILES?$(date +%s)") || exit 0
+for f in $LIST; do case "$f" in *[!a-zA-Z0-9._-]*) exit 0;; esac; curl -fsSL "$RAW/$f?$(date +%s)" -o "$T/$f" || exit 0; node --check "$T/$f" || exit 0; done
+ch=0; for f in $LIST; do cmp -s "$T/$f" "$DIR/$f" || ch=1; done; [ $ch = 1 ] || exit 0
+mkdir -p "$DIR/prev"; for f in $LIST; do [ -f "$DIR/$f" ] && cp "$DIR/$f" "$DIR/prev/$f"; cp "$T/$f" "$DIR/$f"; done
+systemctl restart ra-dar; sleep 2
+if curl -fsS "http://127.0.0.1:$(grep ^PORT= /etc/ra-dar.env | cut -d= -f2)/api/health" >/dev/null; then logger -t ra-dar "обновлено с GitHub"
+else cp "$DIR"/prev/* "$DIR"/; systemctl restart ra-dar; logger -t ra-dar "обновление не запустилось — откат"; fi
+EOF
+chmod 755 "$DIR/update.sh"
+cat > /etc/systemd/system/ra-dar-update.service <<EOF
+[Unit]
+Description=RaDar API auto-update
+[Service]
+Type=oneshot
+ExecStart=$DIR/update.sh
+EOF
+cat > /etc/systemd/system/ra-dar-update.timer <<EOF
+[Unit]
+Description=RaDar API auto-update timer
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=3min
+[Install]
+WantedBy=timers.target
+EOF
+systemctl daemon-reload; systemctl enable --now ra-dar-update.timer >/dev/null 2>&1 && echo "Автообновление включено: изменения из GitHub приезжают сами (журнал: journalctl -t ra-dar)"
+
 say "HTTPS для $DOMAIN"
 if systemctl is-active --quiet nginx; then
   cat > /etc/nginx/sites-available/ra-dar-api <<EOF
