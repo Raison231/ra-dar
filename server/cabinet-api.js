@@ -72,7 +72,7 @@ CREATE INDEX IF NOT EXISTS cab_room_msgs_room ON cab_room_msgs(room, id);`);
     if (!u || !checkPw(b.password || '', u)) return json(s, 401, { error: 'Неверный логин или пароль' });
     json(s, 200, { token: login(u.id), user: load(u.id) || clean({ profile: { name: u.name || u.login } }, u.login) });
   });
-  route('GET', '/api/cab/me', (q, s) => { const u = userOf(q); if (!u) return json(s, 401, { error: 'Нужно войти' }); const d = load(u.uid); if (!d) return json(s, 404, { error: 'Профиль не найден' }); json(s, 200, { user: d }); });
+  route('GET', '/api/cab/me', (q, s) => { const u = userOf(q); if (!u) return json(s, 401, { error: 'Нужно войти' }); const row = db.prepare('SELECT login, name, city FROM users WHERE id=?').get(u.uid); json(s, 200, { user: load(u.uid) || clean({ profile: { name: row.name || row.login, city: row.city || '' } }, row.login) }); });
   route('PUT', '/api/cab/me', async (q, s) => {
     const u = userOf(q); if (!u) return json(s, 401, { error: 'Нужно войти' });
     const b = await body(q, 6e5), old = load(u.uid) || {}, row = db.prepare('SELECT login FROM users WHERE id=?').get(u.uid);

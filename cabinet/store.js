@@ -16,7 +16,9 @@ const normLogin=l=>String(l||'').trim().toLowerCase();
 
 let remote=false;
 async function probe(){if(!API)return false;try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),4000);const r=await fetch(API+'/api/cab/health',{cache:'no-store',signal:ctl.signal});remote=r.ok}catch(e){remote=false}return remote}
-async function call(path,method,body){const t=LS.get('rc-token','');const r=await fetch(API+path,{method:method||'GET',headers:{'Content-Type':'application/json',...(t?{Authorization:'Bearer '+t}:{})},body:body?JSON.stringify(body):undefined});
+const tokOf=()=>LS.get('rc-token','')||((LS.get('ra-user',null)||{}).token||'');
+const setTok=(t,u)=>{LS.set('rc-token',t);const cur=LS.get('ra-user',null);if(!cur||cur.token!==t)LS.set('ra-user',{token:t,user:{login:u&&u.login,name:u&&u.profile&&u.profile.name}})};
+async function call(path,method,body){const t=tokOf();const r=await fetch(API+path,{method:method||'GET',headers:{'Content-Type':'application/json',...(t?{Authorization:'Bearer '+t}:{})},body:body?JSON.stringify(body):undefined});
  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('Ошибка сервера '+r.status));return j}
 
 const Local={
@@ -29,14 +31,14 @@ const Local={
  logout(){LS.del('rc-session')}
 };
 const Remote={
- async register(login,pw,data){const j=await call('/api/cab/register','POST',{login:normLogin(login),password:pw,data});LS.set('rc-token',j.token);return j.user},
- async login(login,pw){const j=await call('/api/cab/login','POST',{login:normLogin(login),password:pw});LS.set('rc-token',j.token);return j.user},
- async me(){if(!LS.get('rc-token',''))return null;try{return (await call('/api/cab/me')).user}catch(e){return null}},
+ async register(login,pw,data){const j=await call('/api/cab/register','POST',{login:normLogin(login),password:pw,data});setTok(j.token,j.user);return j.user},
+ async login(login,pw){const j=await call('/api/cab/login','POST',{login:normLogin(login),password:pw});setTok(j.token,j.user);return j.user},
+ async me(){if(!tokOf())return null;try{return (await call('/api/cab/me')).user}catch(e){return null}},
  async save(data){await call('/api/cab/me','PUT',{data})},
  async people(q){return (await call('/api/cab/people?q='+encodeURIComponent(q||''))).people},
- logout(){call('/api/cab/logout','POST').catch(()=>{});LS.del('rc-token')}
+ logout(){call('/api/cab/logout','POST').catch(()=>{});LS.del('rc-token');LS.del('ra-user')}
 };
-const B=()=>(remote&&!(LS.get('rc-session','')&&!LS.get('rc-token','')))?Remote:Local; // локальный аккаунт остаётся локальным до выхода
+const B=()=>(remote&&!(LS.get('rc-session','')&&!tokOf()))?Remote:Local; // локальный аккаунт остаётся локальным до выхода
 const Store={get remote(){return B()===Remote},probe,
  register:(...a)=>B().register(...a),login:(...a)=>B().login(...a),
  me:()=>B().me(),save:d=>B().save(d),people:q=>B().people(q),

@@ -144,7 +144,7 @@ function head(P){const p=U.profile,sk=skillsOf(U,P),cp=completeness(U);
   <div class="mu" style="font-weight:700;margin-top:4px">${esc(P.a.sym)} ${esc(P.a.name)}${P.a.master?' · '+esc(P.a.masterName):''} · <span style="color:var(--fg)">${esc(P.psy)}</span>${p.city?' · '+esc(p.city):''}</div>
   <div class="chips" style="margin-top:10px">${sk.slice(0,7).map(s=>`<span class="skl">${esc(s[0])}${s[1]?` <i>${'●'.repeat(s[1])}</i>`:''}</span>`).join('')}</div></div>
  ${ring(cp,104,'профиль')}</section>`}
-function vCab(){const P=person(U);if(!P){U.profile.ds='';setF({step:'form'});return}migrate();
+function vCab(){const P=person(U);if(!P)return vNeedDs();migrate();
  if(U.profile.arch!==P.a.name){U.profile.arch=P.a.name;save()}
  $('#tabsW').innerHTML=`<div class="w"><nav class="tabs" aria-label="Кабинет">${TABS.map(t=>`<button data-tab="${t[0]}" class="${TAB===t[0]?'on':''}">${t[1]}${t[0]==='links'?'<span class="core">ядро</span>':''}</button>`).join('')}</nav></div>`;
  $('#tabsW').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{TAB=b.dataset.tab;LS.set('rc-tab',TAB);TQ=null;render();scrollTo({top:0})});
@@ -152,6 +152,15 @@ function vCab(){const P=person(U);if(!P){U.profile.ds='';setF({step:'form'});ret
  $('#avf').onchange=e=>avatar(e.target.files[0]);
  ({profile:tProfile,links:tLinks,rooms:tRooms,ch:tCh,facets:tFacets,tests:tTests})[TAB in {profile:1,links:1,rooms:1,ch:1,facets:1,tests:1}?TAB:'profile'](P,$('#tc'))}
 function avatar(file){if(!file)return;const img=new Image(),rd=new FileReader();rd.onload=()=>{img.onload=()=>{const c=document.createElement('canvas'),s=256;c.width=c.height=s;const g=c.getContext('2d'),m=Math.min(img.width,img.height);g.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,s,s);U.profile.avatar=c.toDataURL('image/jpeg',.82);save();render()};img.src=rd.result};rd.readAsDataURL(file)}
+
+function vNeedDs(){$('#tabsW').innerHTML='';const p=U.profile=U.profile||{};
+ app.innerHTML=`<section class="card fade" style="max-width:560px;margin:0 auto"><div class="k">Последний шаг</div><h2 style="font-size:34px;margin:8px 0">Добавь дату рождения</h2><p class="mu">По ней РаДар соберёт твой архетип, грани и совпадения с людьми.</p>
+ <label class="f" for="nn">Имя</label><input id="nn" value="${esc(p.name||U.login||'')}"><label class="f" for="nd">Дата рождения</label><input id="nd" class="num" inputmode="numeric" placeholder="ДД.ММ.ГГГГ">
+ <label class="f">Персонаж</label><div class="seg"><button type="button" data-g="m" class="on">Мужской</button><button type="button" data-g="f">Женский</button></div><p class="err" id="ne"></p><button class="btn pri" id="nok" style="width:100%">Открыть кабинет →</button></section>`;
+ mask($('#nd'));let g='m';app.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{g=b.dataset.g;app.querySelectorAll('[data-g]').forEach(x=>x.classList.toggle('on',x===b))});
+ $('#nok').onclick=()=>{const d=$('#nd').value.trim(),o=R.rd(d);if(!o){$('#ne').textContent='Дата в формате ДД.ММ.ГГГГ';return}const a=D.archOf(o,g);
+  Object.assign(p,{name:$('#nn').value.trim()||U.login,ds:d,g,about:p.about||`${a.name}${a.master?' · '+a.masterName:''}. ${R.DP[o.L][0]}`,headline:p.headline||(R.ROLE20[o.R]||[''])[0],public:p.public!==false});
+  U.ch=U.ch||{act:[],hist:[]};U.tests=U.tests||{};S.save(U).then(()=>{render();confetti()}).catch(e=>$('#ne').textContent=e.message)}}
 
 /* ---------- витрина бизнеса ---------- */
 function bizBlock(b,i,mode){const col=b.color||AC,ic=b.icon||'💼';
