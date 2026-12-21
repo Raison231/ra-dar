@@ -93,7 +93,7 @@ function render(PUB) {
   const sys = p.id === 'rentgen';
   $('#main').innerHTML = `<section class="th"><div class="tg"><div>
      <div class="meta">${tags.map(t => `<span class="pst" style="--pc:${t[1]}">${t[0]}</span>`).join('')}${sys ? '<span class="by">Системный тест нейросети РаДар · бесплатно</span>' : p.au !== false ? '<span class="by"><span class="ava au" style="width:22px;height:22px"><span style="font-size:8px">Ра</span></span>Создал <b>Александр Ра</b><span class="ck">✓</span></span>' : ''}</div>
-     <h1>${esc(p.n)}</h1><p class="ld">${esc(sys ? 'Первый тест на РаДаре. 10 вопросов просвечивают 12 главных граней — страхи, самосаботаж, ответственность, деньги, границы — и собирают твой архетип из 68. После него откроются все остальные тесты.' : (p.long || p.d || ''))}</p>
+     <h1>${esc(p.n)}</h1><p class="ld">${esc(sys ? 'Первый тест на РаДаре. 10 вопросов просвечивают 12 главных граней — страхи, самосаботаж, ответственность, деньги, границы — и собирают твой архетип. После него откроются все остальные тесты.' : (p.long || p.d || ''))}</p>
      <div class="st4"><div><b>10</b><span>вопросов</span></div><div><b>12</b><span>граней</span></div><div><b>3</b><span>способа ответа</span></div><div><b>${n}</b><span>уже прошли</span></div></div>
      ${lock ? `<div class="lockc"><i>🔒</i><div><b>Откроется после Рентгена</b><div class="mu" style="font-size:14px">Рентген — первый тест: он настраивает систему под тебя и открывает все сферы.</div></div></div><div class="go"><a class="btn pri" href="test?p=rentgen">Пройти Рентген →</a></div>`
       : `<div class="go"><a class="btn pri" href="#modes">Выбрать, как отвечать ↓</a><button class="btn" id="share">Поделиться</button></div>`}</div>

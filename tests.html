@@ -57,7 +57,7 @@ function draw() {
   $('#prog').innerHTML = started ? `<div class="prog"><b>${doneN} из ${ALL.length}</b><div class="pb"><i style="width:${Math.round(doneN / ALL.length * 100)}%"></i></div><span class="mu">сфер раскрыто</span></div>
     <div class="vid">${RAT.modeArt('video')}<div><b>${V.ok ? '🎥 Видео-разбор доступен' : '🎥 Видео-разбор'}</b><br><span>${esc(V.why)}</span></div></div>` : '';
   if (!started && first) $('#feat').innerHTML = `<section class="feat">${RAT.art(first, 'lg')}<div><div class="k">Начни отсюда · бесплатно · 8 минут</div><h2>Рентген</h2>
-    <p class="mu" style="font-size:18px;max-width:52ch;margin:0">Системный тест нейросети РаДар. 10 вопросов просвечивают 12 главных граней — и складываются в один из 68 архетипов. После него откроются все остальные тесты.</p>
+    <p class="mu" style="font-size:18px;max-width:52ch;margin:0">Системный тест нейросети РаДар. 10 вопросов просвечивают 12 главных граней — и собирают твой архетип. После него откроются все остальные тесты.</p>
     <div class="f12">${['Страх провала', 'Осуждение', 'Проявленность', 'Самосаботаж', 'Ответственность', 'Гиперответственность', 'Контроль', 'Право хотеть', 'Деньги', 'Границы', 'Прошлое', 'Ясность пути'].map(x => `<span>${x}</span>`).join('')}</div>
     <div class="mrow">${['text', 'voice', 'video'].map(m => `<div class="${m === 'video' ? 'off' : ''}">${RAT.modeArt(m)}<div>${RAT.MODES[m].n}${m === 'video' ? ' 🔒' : ''}<small>${m === 'video' ? 'после первого теста' : RAT.MODES[m].s}</small></div></div>`).join('')}</div>
     <div style="margin-top:22px;display:flex;gap:10px;flex-wrap:wrap"><a class="btn pri" href="test?p=rentgen">Пройти Рентген →</a></div></div></section>`;
