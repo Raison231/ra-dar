@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Эксклюзивный челлендж · кабинет Ра</title>
 <meta name="theme-color" content="#07080A">
@@ -19,7 +20,7 @@ textarea{min-height:200px;font-weight:500;line-height:1.5}
 </style>
 </head>
 <body><div class="w">
- <a href="admin.html">← Кабинет Ра</a>
+ <a href="ra-pult-x7q2m">← Кабинет Ра</a>
  <div class="k" style="margin-top:22px">Личные кабинеты людей</div>
  <h1>Эксклюзивный челлендж Александра</h1>
  <p class="note">Пока выключен — в кабинетах он виден закрытым с подписью «Откроется, когда Александр Ра включит его». Включи — и люди смогут в него вступить.</p>
@@ -29,7 +30,7 @@ textarea{min-height:200px;font-weight:500;line-height:1.5}
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let TOK='';try{TOK=JSON.parse(localStorage.getItem('ra-admin-token')||'""')}catch(e){}
-(async()=>{if(!TOK){$('#f').innerHTML='<p class="err">Сначала войди в <a href="admin.html">кабинет Ра</a>.</p>';return}
+(async()=>{if(!TOK){$('#f').innerHTML='<p class="err">Сначала войди в <a href="ra-pult-x7q2m">кабинет Ра</a>.</p>';return}
  let c;try{c=await RA.call('GET','/api/cab/config')}catch(e){$('#f').innerHTML='<p class="err">Сервер недоступен: '+esc(e.message)+'</p>';return}
  const ra=c.ra||{};
  $('#f').innerHTML=`<label class="sw"><input type="checkbox" id="on" ${ra.on?'checked':''}> Челлендж включён</label>

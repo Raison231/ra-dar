@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>РаДар</title><meta name="robots" content="noindex">
+<script>
+/* роутер красивых адресов: /u/логин, /@логин, /t/тест → страницы платформы; /страница.html → /страница */
+(function () {
+  var p = location.pathname, m;
+  if ((m = p.match(/^(.*?)\/(?:u\/|@)([a-z0-9_.]{2,24})\/?$/i))) return location.replace(m[1] + '/u?l=' + m[2].toLowerCase());
+  if ((m = p.match(/^(.*?)\/t\/([a-z0-9_-]{1,40})\/?$/i))) return location.replace(m[1] + '/test?p=' + m[2]);
+  if ((m = p.match(/^(.*?)\/([a-z0-9-]+)\/$/i)) && /^(tests|test|rentgen|account|ra|cabinet|people|u|live)$/.test(m[2])) return location.replace(m[1] + '/' + m[2] + location.search + location.hash);
+})();
+</script>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0E0D11;color:#F4F1EB;font:16px/1.5 Manrope,system-ui,sans-serif;text-align:center;padding:20px}h1{font-size:64px;margin:0;letter-spacing:-.05em}a{display:inline-block;margin-top:18px;padding:14px 22px;border-radius:999px;background:#F4F1EB;color:#0E0D11;font-weight:800;text-decoration:none}p{opacity:.6}</style>
+</head><body><div><h1>404</h1><p>Такой страницы нет — но радар уже ищет.</p><a href="/" id="home">На главную РаДар</a></div>
+<script>if (/github\.io$/.test(location.hostname)) document.getElementById('home').href = '/iskusstvo-tishiny/radar/';</script></body></html>

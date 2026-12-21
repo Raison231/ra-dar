@@ -223,7 +223,7 @@ function bindPview(root,u,m){
  if(q('[data-act=savelink]'))q('[data-act=savelink]').onclick=e=>{if(!needLogin())return;if(U.links[u.login])delete U.links[u.login];else U.links[u.login]={st:'saved',at:Date.now(),name:u.profile.name,demo:!!u._demo};save();e.target.textContent=U.links[u.login]?'✓ В связях':'+ В связи';toast(U.links[u.login]?'Добавлен в твои связи':'Убран из связей')};
  if(q('[data-act=invite]'))q('[data-act=invite]').onclick=()=>inviteForm(u);
  root.querySelectorAll('.skl.en').forEach(b=>b.onclick=async()=>{if(!needLogin())return;try{const r=await S.api.endorse(u.login,b.dataset.en);u.endorse=r.endorse;b.innerHTML=esc(b.dataset.en)+(r.endorse[b.dataset.en]?` <i>+${r.endorse[b.dataset.en]}</i>`:'');toast(r.on?'Навык подтверждён':'Подтверждение снято')}catch(e){toast(e.message)}})}
-function needLogin(){if(U)return true;toast('Сначала создай аккаунт — это 1 минута');setTimeout(()=>{location.href='cabinet.html'},900);return false}
+function needLogin(){if(U)return true;toast('Сначала создай аккаунт — это 1 минута');setTimeout(()=>{location.href='cabinet'},900);return false}
 function openPerson(u,P){const m=modal(pview(u,{viewer:P}),'wide pvm');bindPview(m,u,m)}
 function orderForm(u,b,s){if(!needLogin())return;if(u._demo){toast('Это пример профиля — заявки уходят настоящим людям');return}
  const m=modal(`<div class="k">Заявка · ${esc(b.name)}</div><h2 style="font-size:28px;margin:6px 0">${esc(s?s.name:'Своя задача')}${s&&s.price?` · <span class="ac">${esc(s.price)}</span>`:''}</h2>
@@ -236,7 +236,7 @@ function inviteForm(u){if(!needLogin())return;if(u._demo){toast('Это прим
  const m=modal(`<h2 style="font-size:28px">Челлендж вдвоём</h2><p class="mu">${esc(u.profile.name)} получит приглашение. Вы пройдёте одни и те же дни и будете видеть прогресс друг друга.</p><div style="display:grid;gap:8px;margin-top:12px">${['3','7','21'].map(id=>`<button class="qbtn" data-inv="${id}"><b>${chDefs()[id].len} дней · ${chDefs()[id].name}</b><small>${chDefs()[id].sub}</small></button>`).join('')}</div>`);
  m.querySelectorAll('[data-inv]').forEach(b=>b.onclick=async()=>{const d=chDefs()[b.dataset.inv];try{await S.api.send(u.login,`Зову тебя в челлендж «${d.name}» на ${d.len} дней — пройдём вместе?`,'invite',{id:b.dataset.inv,name:d.name,len:d.len},u.profile.name);m.close();toast('Приглашение отправлено')}catch(e){toast(e.message)}})}
 function qrSvg(text,size){try{const q=qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag({cellSize:Math.max(2,Math.floor(size/ (q.getModuleCount()+8))),margin:4,scalable:true})}catch(e){return''}}
-function cardModal(){const link=location.origin+location.pathname.replace(/[^/]*$/,'')+'cabinet.html?u='+encodeURIComponent(U.login);const P=person(U);
+function cardModal(){const link=location.origin+location.pathname.replace(/[^/]*$/,'')+'cabinet?u='+encodeURIComponent(U.login);const P=person(U);
  const m=modal(`<div class="vcard"><div class="row"><div class="pvav" style="width:72px;height:72px;margin:0;${U.profile.avatar&&!U.profile.anon?`background-image:url('${esc(U.profile.avatar)}')`:''}">${U.profile.avatar&&!U.profile.anon?'':ini(U.profile.name)}</div><div><h2 style="font-size:28px">${esc(visibleProfile(U.profile).name)}</h2><div class="mu" style="font-weight:700">${esc(P.a.sym+' '+P.a.name)}</div></div></div>
  ${U.profile.headline&&!U.profile.priv.headline?`<p style="font-weight:800;margin:12px 0 0">${esc(U.profile.headline)}</p>`:''}
  <div class="qr">${qrSvg(link,240)}</div><div class="mu" style="font-size:13px;text-align:center;word-break:break-all">${esc(link)}</div></div>
@@ -533,7 +533,7 @@ function tFacets(P,el){const o=P.o,py=R.persYear(o),y=R.YEAR[py],rec=R.REC[o.L]|
  </div>
  <div class="g2" style="margin-top:16px">${[['deep','Глубина'],['money','Деньги'],['love','Любовь'],['energy','Энергия'],['grow','Рост']].filter(x=>rec[x[0]]).map(([k,n])=>`<div class="card blk"><div class="row"><span class="fi">${IC(k)}</span><div class="k">${n} · сознание ${o.L}</div></div><p style="margin-top:8px;color:var(--fg)">${esc(rec[k])}</p></div>`).join('')}</div>
  <div class="ins"><b>Как с тобой говорить:</b> ${esc(R.TALK19[o.top]||'')}. <b>Что ты даёшь людям:</b> ${esc(R.GIVE19[o.L]||'')}.</div>
- <p class="row" style="margin-top:18px"><a class="btn" href="index.html#calc">Полная матрица на главной</a><a class="btn" href="https://t.me/radar_cena" target="_blank" rel="noopener">Личный разбор у Александра →</a></p></div>`}
+ <p class="row" style="margin-top:18px"><a class="btn" href="./#calc">Полная матрица на главной</a><a class="btn" href="https://t.me/radar_cena" target="_blank" rel="noopener">Личный разбор у Александра →</a></p></div>`}
 
 /* ================= ТЕСТЫ ================= */
 function tTests(P,el){if(TQ){const t=D.TESTS.find(x=>x.id===TQ.id);
@@ -546,15 +546,15 @@ function tTests(P,el){if(TQ){const t=D.TESTS.find(x=>x.id===TQ.id);
  el.innerHTML=`<div class="fade"><div class="k">Тесты · прокачка карточки</div><h2 style="font-size:clamp(28px,4.4vw,48px);margin:6px 0 8px">Проходи тесты — получай навыки</h2><p class="mu" style="max-width:56ch;margin:0 0 18px">Каждый тест — 6 вопросов. Результат добавляет навыки в профиль, усиливает мэтчинг и двигает состояние от тени к свету.</p>
  <div class="g3">${D.TESTS.map(t=>{const r=(U.tests||{})[t.id];return `<div class="chc ${r?'act':''}"><div class="row"><span class="big" style="font-size:44px">${t.ic}</span><span class="sp"></span>${r?`<span class="chip on">${pct(r.p)}%</span>`:''}</div><h3 style="font-size:22px">${t.name}</h3><div class="chips">${t.skill.map((s,i)=>`<span class="chip ${r&&i<r.lvl?'ac':''}">${s}</span>`).join('')}</div><button class="btn sm ${r?'':'pri'}" data-t="${t.id}">${r?'Пройти заново':'Пройти · 1 мин'}</button></div>`}).join('')}
   <div class="chc"><div class="row"><span class="big" style="font-size:44px">✚</span><span class="sp"></span>${(U.tests||{}).rentgen?'<span class="chip on">в карточке</span>':''}</div><h3 style="font-size:22px">Рентген Ра</h3><p class="mu" style="margin:0">10 вопросов Александра: страхи, самосаботаж, ответственность. Можно с камерой.</p>
-   <div class="row"><a class="btn sm pri" href="rentgen.html">Пройти</a>${rgl?'<button class="btn sm" data-act="rg">Добавить результат</button>':''}</div></div></div></div>`;
+   <div class="row"><a class="btn sm pri" href="rentgen">Пройти</a>${rgl?'<button class="btn sm" data-act="rg">Добавить результат</button>':''}</div></div></div></div>`;
  el.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{TQ={id:b.dataset.t,i:0,ans:[]};render()});
  const rb=el.querySelector('[data-act=rg]');if(rb)rb.onclick=()=>{const p=Math.max(0,Math.min(1,rgl.free||0)),lvl=p>=.74?3:p>=.45?2:1;U.tests.rentgen={p,lvl,skills:['Осознанность','Ответственность','Внутренняя свобода'].slice(0,lvl),at:Date.now()};save();toast('Рентген добавлен в карточку');render()}}
 
 /* ================= ПУБЛИЧНАЯ СТРАНИЦА ?u=логин ================= */
 async function vPublic(login){$('#tabsW').innerHTML='';app.innerHTML='<p class="mu">Загружаю профиль…</p>';const d=await S.api.user(login);
- if(!d){app.innerHTML=`<div class="card"><h2>Профиль не найден</h2><p class="mu">Возможно, он скрыт. <a href="cabinet.html">Узнай свой архетип →</a></p></div>`;return}
+ if(!d){app.innerHTML=`<div class="card"><h2>Профиль не найден</h2><p class="mu">Возможно, он скрыт. <a href="cabinet">Узнай свой архетип →</a></p></div>`;return}
  const u=normU(d),P=U?person(U):(F.ds&&R.rd(F.ds)?{o:R.rd(F.ds)}:null);
- app.innerHTML=`<div class="fade" style="max-width:860px;margin:0 auto">${pview(u,{viewer:P,self:U&&U.login===u.login})}${P?'':`<div class="card" style="margin-top:16px;text-align:center"><b>Узнай ваше совпадение по дате рождения</b><p class="mu">Бесплатный разбор за минуту — и ты увидишь, какой у вас союз.</p><a class="btn pri" href="cabinet.html">Узнать свой код →</a></div>`}</div>`;bindPview(app,u)}
+ app.innerHTML=`<div class="fade" style="max-width:860px;margin:0 auto">${pview(u,{viewer:P,self:U&&U.login===u.login})}${P?'':`<div class="card" style="margin-top:16px;text-align:center"><b>Узнай ваше совпадение по дате рождения</b><p class="mu">Бесплатный разбор за минуту — и ты увидишь, какой у вас союз.</p><a class="btn pri" href="cabinet">Узнать свой код →</a></div>`}</div>`;bindPview(app,u)}
 
 /* ---------- роутинг ---------- */
 function nav(){const r=$('#navR');r.innerHTML=U?`<button class="bell" id="bell" aria-label="Уведомления">🔔<span id="bellN" class="badge" style="display:none">0</span></button><button class="btn sm" id="lo">Выйти</button>`:`<button class="btn sm" id="li">Войти</button>`;

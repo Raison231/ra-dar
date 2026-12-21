@@ -42,7 +42,7 @@ if (!kvGet('profile')) kvSet('profile', { name: 'Александр Ра', role:
 if (!kvGet('state')) kvSet('state', { activePack: 'rentgen', announce: '', live: { on: false, pack: 'rentgen', qi: 0, q: '' }, deal: 'phi' });
 
 /* ---------- утилиты ---------- */
-const json = (res, code, obj, hdr = {}) => { const b = JSON.stringify(obj); res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...hdr }); res.end(b); };
+const json = (res, code, obj, hdr = {}) => { const b = JSON.stringify(obj); res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY', ...hdr }); res.end(b); };
 const clip = (s, n) => String(s == null ? '' : s).slice(0, n);
 function cors(req, res) {
   const o = req.headers.origin || '';
@@ -65,8 +65,8 @@ function sse(req, res, set) {
 }
 const emit = (set, ev, data) => { const s = `event: ${ev}\ndata: ${JSON.stringify(data)}\n\n`; for (const r of set) r.write(s); };
 const cabAva = id => { try { const r = db.prepare('SELECT data FROM cab_profiles WHERE uid=?').get(id); return r ? (JSON.parse(r.data).profile || {}).avatar || '' : ''; } catch (e) { return ''; } };
-const pubUser = u => u && ({ id: u.id, login: u.login, name: u.name || u.login, avatar: u.avatar === 'cab' ? cabAva(u.id) : (u.avatar || ''), city: u.city, bio: u.bio, status: u.status || '', badges: JSON.parse(u.badges || '[]'), arch: u.arch, free: u.phi, at: u.at, tags: JSON.parse(u.tags || '[]') });
-const userOf = req => { const h = req.headers.authorization || '', t = h.startsWith('Bearer ') ? h.slice(7) : ''; if (!t) return null; const s = db.prepare("SELECT uid FROM sessions WHERE token=? AND kind='user'").get(t); return s ? db.prepare('SELECT * FROM users WHERE id=?').get(s.uid) : null; };
+const pubUser = u => u && ({ id: u.id, login: u.login, name: u.name || u.login, avatar: u.avatar === 'cab' ? cabAva(u.id) : (u.avatar || ''), city: u.city, bio: u.bio, status: u.status || '', badges: JSON.parse(u.badges || '[]'), arch: u.arch, free: u.phi, at: u.at, tags: JSON.parse(u.tags || '[]'), role: u.role || 'user' });
+const userOf = req => { const h = req.headers.authorization || '', t = h.startsWith('Bearer ') ? h.slice(7) : ''; if (!t) return null; const s = db.prepare("SELECT uid, at FROM sessions WHERE token=? AND kind='user'").get(t); if (!s || Date.now() - s.at > 60 * 864e5) return null; return db.prepare('SELECT * FROM users WHERE id=?').get(s.uid) || null; };
 const pubResult = r => ({ id: r.id, at: r.at, name: clip(r.name, 40), arch: r.arch, free: r.free, top: JSON.parse(r.top || '[]'), pack: r.pack, packTitle: r.pack_title });
 
 /* ---------- статистика ---------- */
@@ -151,7 +151,7 @@ A('PATCH', '/api/admin/results/:id', async (q, s, a, p) => { const b = await bod
 A('DELETE', '/api/admin/results/:id', (q, s, a, p) => { db.prepare('DELETE FROM results WHERE id=?').run(+p.id); json(s, 200, { ok: true }); });
 A('GET', '/api/admin/followers', (q, s) => json(s, 200, db.prepare('SELECT * FROM followers ORDER BY id DESC LIMIT 500').all()));
 A('PUT', '/api/admin/packs/:id', async (q, s, a, p) => { const b = await body(q, 3e5); const id = clip(p.id, 40).replace(/[^\w-]/g, ''); const old = db.prepare('SELECT data FROM packs WHERE id=?').get(id), od = old ? JSON.parse(old.data) : null;
-  if (b.notify) { const nid = db.prepare('INSERT INTO news(at,kind,title,text,link,pack) VALUES(?,?,?,?,?,?)').run(Date.now(), 'pack', (od ? 'Обновлён тест «' : 'Новый тест «') + clip(b.n, 60) + '»', clip(b.d, 300), 'test.html?p=' + id, id).lastInsertRowid; emit(SUBS.live, 'news', { id: Number(nid) }); }
+  if (b.notify) { const nid = db.prepare('INSERT INTO news(at,kind,title,text,link,pack) VALUES(?,?,?,?,?,?)').run(Date.now(), 'pack', (od ? 'Обновлён тест «' : 'Новый тест «') + clip(b.n, 60) + '»', clip(b.d, 300), 'test?p=' + id, id).lastInsertRowid; emit(SUBS.live, 'news', { id: Number(nid) }); }
   db.prepare('INSERT INTO packs(id,data,updated,hidden) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data, updated=excluded.updated, hidden=excluded.hidden').run(id, JSON.stringify({ n: clip(b.n, 60), em: clip(b.em, 8), c: clip(b.c, 12), d: clip(b.d, 300), q: (b.q || []).slice(0, 40), r: (b.r || []).slice(0, 40), au: b.au !== false, st: clip(b.st, 12), created: (od && od.created) || Date.now(), long: clip(b.long, 1200) }), Date.now(), b.hidden ? 1 : 0); json(s, 200, { ok: true, id }); });
 A('DELETE', '/api/admin/packs/:id', (q, s, a, p) => { db.prepare('DELETE FROM packs WHERE id=?').run(p.id); json(s, 200, { ok: true }); });
 A('PUT', '/api/admin/state', async (q, s) => { const b = await body(q, 2e4), st = { ...kvGet('state'), ...b }; kvSet('state', st); emit(SUBS.live, 'state', st); emit(SUBS.admin, 'state', st); json(s, 200, st); });
@@ -190,8 +190,9 @@ route('POST', '/api/auth/login', async (q, s) => {
   claimTo(u.id, b.claim); json(s, 200, { token: newSession(u.id), user: pubUser(u) });
 });
 const U = (m, p, fn) => route(m, p, async (q, s, a, pr) => { const u = userOf(q); if (!u) return json(s, 401, { error: 'Нужен вход' }); return fn(q, s, u, pr); });
-U('GET', '/api/me', (q, s, u) => { db.prepare('UPDATE users SET seen=? WHERE id=?').run(Date.now(), u.id); json(s, 200, { ...pubUser(u), email: u.email, contact: u.contact, follows: db.prepare('SELECT target FROM follows WHERE uid=?').all(u.id).map(x => x.target), tests: db.prepare('SELECT COUNT(*) n FROM results WHERE user_id=?').get(u.id).n }); });
-U('PUT', '/api/me', async (q, s, u) => { const b = await body(q, 8e5); const av = typeof b.avatar === 'string' && b.avatar.length < 400000 ? b.avatar : u.avatar;
+U('GET', '/api/me', (q, s, u) => { db.prepare('UPDATE users SET seen=? WHERE id=?').run(Date.now(), u.id); json(s, 200, { ...pubUser(u), email: u.email, contact: u.contact, private: !!u.private, follows: db.prepare('SELECT target FROM follows WHERE uid=?').all(u.id).map(x => x.target), tests: db.prepare('SELECT COUNT(*) n FROM results WHERE user_id=?').get(u.id).n }); });
+U('PUT', '/api/me', async (q, s, u) => { const b = await body(q, 8e5); const av = typeof b.avatar === 'string' && b.avatar.length < 400000 && (b.avatar === '' || /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(b.avatar)) ? b.avatar : u.avatar;
+  if (b.private != null) db.prepare('UPDATE users SET private=? WHERE id=?').run(b.private ? 1 : 0, u.id);
   db.prepare('UPDATE users SET name=?, contact=?, city=?, bio=?, avatar=?, tags=?, email=? WHERE id=?').run(clip(b.name ?? u.name, 60), clip(b.contact ?? u.contact, 80), clip(b.city ?? u.city, 60), clip(b.bio ?? u.bio, 300), av, JSON.stringify((b.tags || JSON.parse(u.tags || '[]')).slice(0, 12).map(x => clip(x, 30))), clip(b.email ?? u.email, 120), u.id);
   json(s, 200, pubUser(db.prepare('SELECT * FROM users WHERE id=?').get(u.id))); });
 U('POST', '/api/me/password', async (q, s, u) => { const b = await body(q, 4e3); if (!checkPw(b.old || '', u)) return json(s, 400, { error: 'Старый пароль не подходит' }); if (String(b.password || '').length < 6) return json(s, 400, { error: 'Минимум 6 символов' }); const h = hashPw(b.password); db.prepare('UPDATE users SET salt=?, hash=? WHERE id=?').run(h.salt, h.hash, u.id); json(s, 200, { ok: true }); });
@@ -199,7 +200,7 @@ U('POST', '/api/me/logout', (q, s) => { db.prepare('DELETE FROM sessions WHERE t
 U('GET', '/api/me/results', (q, s, u) => json(s, 200, db.prepare('SELECT id,at,pack,pack_title,arch,free,top,mode,data FROM results WHERE user_id=? ORDER BY id DESC LIMIT 100').all(u.id).map(r => { const d = JSON.parse(r.data || '{}'); return { id: r.id, at: r.at, pack: r.pack, pack_title: r.pack_title, arch: r.arch, free: r.free, mode: r.mode, top: JSON.parse(r.top || '[]'), v: d.v, insights: d.insights }; })));
 U('POST', '/api/me/follow', async (q, s, u) => { const b = await body(q, 2e3), tg = clip(b.target || 'ra', 40); if (b.off) db.prepare('DELETE FROM follows WHERE uid=? AND target=?').run(u.id, tg); else { db.prepare('INSERT OR IGNORE INTO follows(uid,target,at) VALUES(?,?,?)').run(u.id, tg, Date.now()); if (tg === 'ra') emit(SUBS.admin, 'follower', { name: u.name, contact: '@' + u.login, at: Date.now() }); } json(s, 200, { ok: true }); });
 route('GET', '/api/users', (q, s) => { const u = new URL(q.url, 'http://x').searchParams, f = clip(u.get('q'), 40);
-  const rows = f ? db.prepare("SELECT * FROM users WHERE name LIKE ? OR login LIKE ? OR city LIKE ? ORDER BY (status<>'') DESC, id DESC LIMIT 60").all(`%${f}%`, `%${f}%`, `%${f}%`) : db.prepare("SELECT * FROM users ORDER BY (status<>'') DESC, seen DESC LIMIT 60").all();
+  const rows = f ? db.prepare("SELECT * FROM users WHERE COALESCE(private,0)=0 AND (name LIKE ? OR login LIKE ? OR city LIKE ?) ORDER BY (status<>'') DESC, id DESC LIMIT 60").all(`%${f}%`, `%${f}%`, `%${f}%`) : db.prepare("SELECT * FROM users WHERE COALESCE(private,0)=0 ORDER BY (status<>'') DESC, seen DESC LIMIT 60").all();
   json(s, 200, rows.map(pubUser)); });
 route('GET', '/api/users/:login', (q, s, a, p) => { const u = db.prepare('SELECT * FROM users WHERE login=?').get(String(p.login).toLowerCase()); if (!u) return json(s, 404, { error: 'нет' }); json(s, 200, { ...pubUser(u), tests: db.prepare('SELECT COUNT(*) n FROM results WHERE user_id=?').get(u.id).n, followers: db.prepare('SELECT COUNT(*) n FROM follows WHERE target=?').get('u:' + u.id).n }); });
 route('GET', '/api/news', (q, s) => json(s, 200, db.prepare('SELECT * FROM news ORDER BY id DESC LIMIT 30').all()));
@@ -208,11 +209,14 @@ A('DELETE', '/api/admin/news/:id', (q, s, a, p) => { db.prepare('DELETE FROM new
 A('GET', '/api/admin/users', (q, s) => { const u = new URL(q.url, 'http://x').searchParams, f = clip(u.get('q'), 40);
   const rows = db.prepare(`SELECT u.*, (SELECT COUNT(*) FROM results r WHERE r.user_id=u.id) tests, (SELECT COUNT(*) FROM follows f WHERE f.uid=u.id AND f.target='ra') fol FROM users u ${f ? 'WHERE u.name LIKE ? OR u.login LIKE ? OR u.contact LIKE ? OR u.email LIKE ?' : ''} ORDER BY u.id DESC LIMIT 300`).all(...(f ? [`%${f}%`, `%${f}%`, `%${f}%`, `%${f}%`] : []));
   json(s, 200, rows.map(r => ({ ...pubUser(r), email: r.email, contact: r.contact, seen: r.seen, tests: r.tests, followsRa: !!r.fol }))); });
-A('GET', '/api/admin/users/:id', (q, s, a, p) => { const u = db.prepare('SELECT * FROM users WHERE id=?').get(+p.id); if (!u) return json(s, 404, {}); json(s, 200, { ...pubUser(u), email: u.email, contact: u.contact, seen: u.seen, results: db.prepare('SELECT id,at,pack_title,arch,free,top FROM results WHERE user_id=? ORDER BY id DESC').all(u.id).map(r => ({ ...r, top: JSON.parse(r.top || '[]') })) }); });
-A('PATCH', '/api/admin/users/:id', async (q, s, a, p) => { const b = await body(q, 8e3), u = db.prepare('SELECT * FROM users WHERE id=?').get(+p.id); if (!u) return json(s, 404, {}); db.prepare('UPDATE users SET status=?, badges=? WHERE id=?').run(clip(b.status ?? u.status, 30), JSON.stringify((b.badges || JSON.parse(u.badges || '[]')).slice(0, 12).map(x => clip(x, 40))), u.id); json(s, 200, pubUser(db.prepare('SELECT * FROM users WHERE id=?').get(u.id))); });
+A('GET', '/api/admin/users/:id', (q, s, a, p) => { const u = db.prepare('SELECT * FROM users WHERE id=?').get(+p.id); if (!u) return json(s, 404, {}); json(s, 200, { ...pubUser(u), email: u.email, contact: u.contact, private: !!u.private, seen: u.seen, results: db.prepare('SELECT id,at,pack_title,arch,free,top FROM results WHERE user_id=? ORDER BY id DESC').all(u.id).map(r => ({ ...r, top: JSON.parse(r.top || '[]') })) }); });
+A('PATCH', '/api/admin/users/:id', async (q, s, a, p) => { const b = await body(q, 8e3), u = db.prepare('SELECT * FROM users WHERE id=?').get(+p.id); if (!u) return json(s, 404, {}); if (b.role != null && ['user', 'moderator'].includes(b.role)) db.prepare('UPDATE users SET role=? WHERE id=?').run(b.role, u.id);
+  db.prepare('UPDATE users SET status=?, badges=? WHERE id=?').run(clip(b.status ?? u.status, 30), JSON.stringify((b.badges || JSON.parse(u.badges || '[]')).slice(0, 12).map(x => clip(x, 40))), u.id); json(s, 200, pubUser(db.prepare('SELECT * FROM users WHERE id=?').get(u.id))); });
 A('DELETE', '/api/admin/users/:id', (q, s, a, p) => { db.prepare("DELETE FROM sessions WHERE kind='user' AND uid=?").run(+p.id); db.prepare('DELETE FROM follows WHERE uid=?').run(+p.id); db.prepare('UPDATE results SET user_id=NULL WHERE user_id=?').run(+p.id); db.prepare('DELETE FROM users WHERE id=?').run(+p.id); json(s, 200, { ok: true }); });
 /* личный кабинет: аккаунты, профили с бизнесом, поиск людей (cabinet.html) */
 require('./cabinet-api')({ db, route, json, body, clip, limited, ipOf, token, hashPw, checkPw });
+/* соцслой: профили, лайки, подписки, уведомления, статистика, роли */
+require('./social')({ db, route, json, body, clip, limited, ipOf, userOf, pubUser, emit, SUBS, checkPw });
 
 /* ---------- сервер ---------- */
 http.createServer(async (req, res) => {
