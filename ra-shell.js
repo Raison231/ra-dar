@@ -6,7 +6,7 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   try { const t = localStorage.getItem('ra-theme') || localStorage.getItem('radar-theme'); if (t) document.documentElement.dataset.theme = JSON.parse(t); } catch (e) {}
   const MIRROR = /github\.io$/.test(location.hostname);
-  const HREF = { home: './', tests: 'tests', people: 'people', cab: MIRROR ? 'https://ra-dar.club/cabinet' : 'cabinet', me: 'account', ra: 'ra', matrix: './#calc' };
+  const HREF = { home: './', tests: 'tests', people: 'people', cab: MIRROR ? 'https://ra-dar.club/cabinet' : 'cabinet', me: 'account', ra: 'ra', matrix: 'matrix' };
   const LOGO = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" stroke-opacity=".3"/><circle cx="20" cy="20" r="11" fill="none" stroke="currentColor" stroke-opacity=".3"/><g><animateTransform attributeName="transform" type="rotate" from="0 20 20" to="360 20 20" dur="6s" repeatCount="indefinite"/><path d="M20 20L20 2A18 18 0 0 1 35.6 11z" fill="currentColor" opacity=".9"/></g><circle cx="20" cy="20" r="3" fill="currentColor"/></svg>';
   const I = {
     home: '<path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/>',

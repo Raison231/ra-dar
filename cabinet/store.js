@@ -15,11 +15,14 @@ const salt=()=>hex(crypto.getRandomValues(new Uint8Array(12)));
 const normLogin=l=>String(l||'').trim().toLowerCase();
 
 let remote=false;
-async function probe(){if(!API)return false;try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),4000);const r=await fetch(API+'/api/cab/health',{cache:'no-store',signal:ctl.signal});remote=r.ok}catch(e){remote=false}return remote}
-const tokOf=()=>LS.get('rc-token','')||((LS.get('ra-user',null)||{}).token||'');
+/* Есть токен аккаунта — значит, работаем с сервером, даже если первая проверка не успела: сеть могла мигнуть.
+   Раньше в такой момент кабинет падал в локальный режим и просил войти заново. */
+async function probe(){if(!API)return false;if(tokOf()){remote=true;return true}
+ for(let i=0;i<3;i++){try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),5000);const r=await fetch(API+'/api/cab/health',{cache:'no-store',signal:ctl.signal});remote=r.ok;if(r.ok)return true}catch(e){remote=false}await new Promise(r=>setTimeout(r,600*(i+1)))}return remote}
+const tokOf=()=>((LS.get('ra-user',null)||{}).token||'')||LS.get('rc-token','');
 const setTok=(t,u)=>{LS.set('rc-token',t);const cur=LS.get('ra-user',null);if(!cur||cur.token!==t)LS.set('ra-user',{token:t,user:{login:u&&u.login,name:u&&u.profile&&u.profile.name}})};
 async function call(path,method,body){const t=tokOf();const r=await fetch(API+path,{method:method||'GET',headers:{'Content-Type':'application/json',...(t?{Authorization:'Bearer '+t}:{})},body:body?JSON.stringify(body):undefined});
- const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('Ошибка сервера '+r.status));return j}
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||('Ошибка сервера '+r.status)),{status:r.status});return j}
 
 const Local={
  async register(login,pw,data){login=normLogin(login);const U=LS.get('rc-users',{});if(U[login])throw new Error('Такой логин уже занят');
@@ -33,10 +36,14 @@ const Local={
 const Remote={
  async register(login,pw,data){const j=await call('/api/cab/register','POST',{login:normLogin(login),password:pw,data});setTok(j.token,j.user);return j.user},
  async login(login,pw){const j=await call('/api/cab/login','POST',{login:normLogin(login),password:pw});setTok(j.token,j.user);return j.user},
- async me(){if(!tokOf())return null;try{return (await call('/api/cab/me')).user}catch(e){return null}},
- async save(data){await call('/api/cab/me','PUT',{data})},
+ async me(){if(!tokOf())return null;
+  for(let i=0;i<3;i++){try{const u=(await call('/api/cab/me')).user;LS.set('rc-cache',u);return u}catch(e){
+   if(e.status===401){const ru=LS.get('ra-user',null),rc=LS.get('rc-token','');if(rc&&ru&&ru.token&&rc!==ru.token){LS.del('rc-token');continue}LS.del('rc-token');LS.del('ra-user');LS.del('rc-cache');return null}
+   await new Promise(r=>setTimeout(r,700*(i+1)))}}
+  const c=LS.get('rc-cache',null);return c},
+ async save(data){LS.set('rc-cache',data);await call('/api/cab/me','PUT',{data})},
  async people(q){return (await call('/api/cab/people?q='+encodeURIComponent(q||''))).people},
- logout(){call('/api/cab/logout','POST').catch(()=>{});LS.del('rc-token');LS.del('ra-user')}
+ logout(){call('/api/cab/logout','POST').catch(()=>{});LS.del('rc-token');LS.del('ra-user');LS.del('rc-cache')}
 };
 const B=()=>(remote&&!(LS.get('rc-session','')&&!tokOf()))?Remote:Local; // локальный аккаунт остаётся локальным до выхода
 const Store={get remote(){return B()===Remote},probe,

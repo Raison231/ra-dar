@@ -10,6 +10,21 @@
 <meta name="theme-color" content="#07080A">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script>
+/* фокус-режим: у каждого модуля своя страница (/matrix, /compat, /tracker …) на общем коде главной */
+(function () { var F = { matrix: 'calc', compat: 'pair', tracker: 'tracker', system: 'system', products: 'products', community: 'community' }, m = new URLSearchParams(location.search).get('m');
+  if (!m || !F[m]) return; document.documentElement.setAttribute('data-focus', F[m]); document.documentElement.setAttribute('data-mod', m);
+  try { var u = new URL(location.href); u.searchParams.delete('m'); var base = u.pathname.replace(/index\.html$/, '').replace(/\/?$/, '/'); history.replaceState(null, '', base + m + u.search + u.hash); } catch (e) {} })();
+</script>
+<style>
+html[data-focus] main>section,html[data-focus] body>section{display:none!important}
+html[data-focus="calc"] #calc,html[data-focus="pair"] #pair,html[data-focus="tracker"] #tracker,html[data-focus="system"] #system,html[data-focus="products"] #products,html[data-focus="community"] #community{display:block!important}
+html[data-focus] #acc,html[data-focus] .hero,html[data-focus] .strip,html[data-focus] #tools,html[data-focus] .band,html[data-focus] .faq{display:none!important}
+.modhd{padding:clamp(22px,5vw,48px) 0 0}.modhd .crumb{font-size:14px;opacity:.6}.modhd .crumb a{text-decoration:underline}
+.modnx{padding:10px 0 60px}.modnx h3{font-size:22px;margin-bottom:12px}.modnx .row{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px}
+.modnx a{display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:20px;border:1px solid rgba(150,150,160,.22);text-decoration:none;color:inherit;transition:border-color .2s,transform .2s}.modnx a:hover{transform:translateY(-2px);border-color:var(--pc)}
+.modnx a i{font-style:normal;font-size:22px;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--pc) 18%,transparent);flex:none}.modnx a b{display:block}.modnx a span{font-size:13px;opacity:.6}
+</style>
 <style>
 :root{color-scheme:dark;--bg:#07080A;--fg:#F1EEE6;--mu:rgba(241,238,230,.58);--ln:rgba(241,238,230,.12);--cd:rgba(241,238,230,.04);--ac:#FFB21A;--acT:#FFB21A;--on:#07080A;--ui:"Manrope",system-ui,sans-serif;--num:"JetBrains Mono",ui-monospace,monospace}
 :root[data-theme=light]{color-scheme:light;--bg:#F3EFE6;--fg:#0C0D10;--mu:rgba(12,13,16,.6);--ln:rgba(12,13,16,.14);--cd:rgba(12,13,16,.04);--acT:#8A5A00}
@@ -59,7 +74,7 @@ input{font:600 18px var(--num);}#cn{font-family:var(--ui)}input{color:inherit;mi
   <p class="l">Методика диагностики и прогнозирования модели поведения человека: цифровая психология, профайлинг и физиогномика в одной системе.</p>
   <form class="qf" id="qf"><input id="qd" inputmode="numeric" placeholder="ДД.ММ.ГГГГ" maxlength="10" aria-label="Дата рождения"><button class="btn pri" type="submit">Построить матрицу →</button></form>
   <p class="err" id="qe"></p><p class="hint">Расчёт мгновенный и бесплатный. Дата никуда не отправляется.</p>
-  <a class="rgx" href="tests"><span>NEW</span>Рентген Ра — 10 вопросов, 12 граней →</a>
+  <a class="rgx" href="rentgen?go=1"><span>NEW</span>Рентген Ра — 10 вопросов, 12 граней →</a>
  </div>
  <div class="radar"><canvas id="rc" aria-label="Радар четырёх чисел"></canvas></div>
 </div></section>
@@ -83,12 +98,12 @@ input{font:600 18px var(--num);}#cn{font-family:var(--ui)}input{color:inherit;mi
 <section class="tools" id="tools"><div class="w">
  <div class="k">Инструменты Александра Ра</div>
  <div class="g" style="margin-top:14px">
-  <a class="tool big" href="tests"><svg class="deco" viewBox="0 0 100 100" fill="none" stroke="#FFB21A" stroke-width="1.2"><circle cx="50" cy="50" r="46" stroke-dasharray="2 5"/><polygon points="50,10 70,22 88,40 80,62 66,84 50,74 32,86 18,62 12,40 28,24"/></svg>
+  <a class="tool big" href="rentgen?go=1"><svg class="deco" viewBox="0 0 100 100" fill="none" stroke="#FFB21A" stroke-width="1.2"><circle cx="50" cy="50" r="46" stroke-dasharray="2 5"/><polygon points="50,10 70,22 88,40 80,62 66,84 50,74 32,86 18,62 12,40 28,24"/></svg>
    <div class="k">Тренажёр · для эфиров</div><h3>Рентген Ра</h3>
    <p>10 вопросов, которые кажутся случайными, а на деле просвечивают 12 граней: страхи, самосаботаж, где ты скинул ответственность и где тащишь чужую, деньги, границы, прошлое. Ответ голосом, на видео или текстом — можно со считыванием лица.</p>
    <div class="chips"><span>12 граней</span><span>голос · видео · текст</span><span>считывание лица</span><span>режим эфира 9:16</span></div>
    <span class="go">Пройти рентген →</span></a>
-  <a class="tool" href="#tracker"><div class="k">Календарь привычек</div><h3>Трекер 21 день</h3><p>Авторская таблица Ра: тело, финансы, аффирмации, знакомства, эфиры. Заполняй каждый день и смотри серию.</p><span class="go">Открыть трекер →</span></a>
+  <a class="tool" href="tracker"><div class="k">Календарь привычек</div><h3>Трекер 21 день</h3><p>Авторская таблица Ра: тело, финансы, аффирмации, знакомства, эфиры. Заполняй каждый день и смотри серию.</p><span class="go">Открыть трекер →</span></a>
   <a class="tool" href="ra"><div class="k">Автор</div><h3>Александр Ра</h3><p>Страница автора: все тесты, инструменты, лента прохождений и подписка.</p><span class="go">Открыть страницу →</span></a>
   <a class="tool" href="cabinet"><div class="k">Личный кабинет</div><h3>Твой архетип</h3><p>Бесплатный разбор по дате рождения, 84 психотипа, челленджи 3 · 7 · 21 день, профиль с бизнесом и поиск людей.</p><span class="go">Узнать архетип →</span></a>
  </div>
@@ -624,6 +639,18 @@ RAShell('home');
  :`<div class="in"><div><b>Единый аккаунт РаДар</b><br><span>Тесты, кабинет, люди и подписки — в одном профиле</span></div><span class="sp"></span><div class="bt"><button class="b p" id="aR">Регистрация</button><button class="b" id="aL">Войти</button></div></div>`;
  const r=document.getElementById('aR'),l=document.getElementById('aL');if(r)r.onclick=()=>RAShell.auth('reg');if(l)l.onclick=()=>RAShell.auth('login');};
  const s=RA.session();draw(s&&s.user);if(s)draw(await RA.profile());})();
+</script>
+<script src="ra-modules.js"></script>
+<script>
+(function () { var f = document.documentElement.getAttribute('data-focus'), m = document.documentElement.getAttribute('data-mod'); if (!f) return;
+  var sec = document.getElementById(f), md = window.raModule && raModule(m); if (!sec || !md) return; document.title = md.n + ' · РаДар';
+  var esc = function (s) { return String(s || '').replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var hd = document.createElement('div'); hd.className = 'w modhd'; hd.innerHTML = '<div class="crumb"><a href="./">РаДар</a> / ' + esc(md.n) + '</div>'; sec.parentNode.insertBefore(hd, sec);
+  var nx = document.createElement('div'); nx.className = 'w modnx'; nx.innerHTML = '<h3>Другие инструменты</h3><div class="row">' + RA_MODULES.filter(function (x) { return x.id !== m; }).map(function (x) { return '<a href="' + esc(x.h) + '" style="--pc:' + x.c + '"><i>' + x.i + '</i><div><b>' + esc(x.n) + '</b><span>' + esc(x.d) + '</span></div></a>'; }).join('') + '</div>';
+  sec.parentNode.insertBefore(nx, sec.nextSibling); scrollTo(0, 0);
+  /* внутренние ссылки на соседние модули ведут на их страницы */
+  document.querySelectorAll('a[href^="#"]').forEach(function (a) { var id = a.getAttribute('href').slice(1), t = RA_MODULES.find(function (x) { return x.sec === id; }); if (t && id !== f) a.setAttribute('href', t.h); });
+})();
 </script>
 </body>
 </html>

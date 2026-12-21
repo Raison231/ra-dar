@@ -70,7 +70,7 @@ main{padding-bottom:50px}
  <nav class="tb" id="tb"></nav>
  <div id="tab"></div>
 </main>
-<script src="packs.js"></script><script src="ra-api.js"></script><script src="ra-shell.js"></script><script src="ra-emblem.js"></script>
+<script src="packs.js"></script><script src="ra-api.js"></script><script src="ra-shell.js"></script><script src="ra-emblem.js"></script><script src="ra-tests.js"></script><script src="ra-modules.js"></script>
 <script>
 (() => {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], esc = raEsc, toast = raToast;
@@ -111,10 +111,10 @@ V.wall = () => {
 V.tests = () => { $('#tab').innerHTML = `<div class="tgrid">${RA.packs(PUB).map(p => raTestCard(p, PUB)).join('')}</div>`; };
 const tile = (o, i) => `<a class="tl${o.big ? ' big' : ''}" href="${esc(o.h)}" ${/^https?:/.test(o.h) ? 'target="_blank" rel="noopener"' : ''} style="--pc:${o.c || PCOL[i % PCOL.length]}">${o.tag ? `<span class="tg pst" style="--pc:${o.tagc || '#FF6A55'}">${esc(o.tag)}</span>` : ''}<span class="ic">${o.i}</span><div style="display:flex;flex-direction:column;gap:8px;flex:1"><h3>${esc(o.n)}</h3><p>${esc(o.d)}</p>${o.price ? `<span class="pr">${esc(o.price)}</span>` : ''}<span class="go"><span>${esc(o.cta || 'Открыть')}</span><i>→</i></span></div></a>`;
 V.tools = () => {
-  const L = [{ i: '🩻', n: 'Рентген Ра', d: '10 вопросов, 12 граней. Отвечай голосом, текстом или на видео с чтением лица — и узнай, что держит.', h: 'rentgen', big: 1, cta: 'Пройти сейчас', tag: 'Главный', c: '#E8C27A' },
-    { i: '🧬', n: 'Матрица РаДар', d: 'Сознание, действие, реализация, суть — по дате рождения', h: './#calc', cta: 'Построить' },
-    { i: '💞', n: 'Совместимость', d: 'Две даты — одна картина отношений', h: './#pair', cta: 'Сравнить' },
-    { i: '📅', n: 'Трекер 21 день', d: 'Авторская таблица привычек Александра', h: './#tracker', cta: 'Начать' },
+  const L = [{ i: '🩻', n: 'Рентген Ра', d: '10 вопросов, 12 граней. Отвечай голосом, текстом или на видео с чтением лица — и узнай, что держит.', h: 'test?p=rentgen', big: 1, cta: 'Пройти сейчас', tag: 'Главный', c: '#E8C27A' },
+    { i: '🧬', n: 'Матрица РаДар', d: 'Сознание, действие, реализация, суть — по дате рождения', h: 'matrix', cta: 'Построить' },
+    { i: '💞', n: 'Совместимость', d: 'Две даты — одна картина отношений', h: 'compat', cta: 'Сравнить' },
+    { i: '📅', n: 'Трекер 21 день', d: 'Авторская таблица привычек Александра', h: 'tracker', cta: 'Начать' },
     { i: '👁', n: 'Считывание по лицу', d: 'Эмоции, взгляд, микровыражения — камерой в браузере', h: 'scan/', cta: 'Запустить' },
     { i: '◎', n: 'Личный кабинет', d: 'Разбор по дате, психотип, челленджи и связи с людьми', h: RAShell.href.cab, cta: 'Открыть' },
     { i: '☍', n: 'Люди РаДар', d: 'Знакомься по архетипам, подписывайся и отмечай', h: 'people', cta: 'Найти' }];

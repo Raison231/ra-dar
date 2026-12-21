@@ -533,7 +533,7 @@ function tFacets(P,el){const o=P.o,py=R.persYear(o),y=R.YEAR[py],rec=R.REC[o.L]|
  </div>
  <div class="g2" style="margin-top:16px">${[['deep','Глубина'],['money','Деньги'],['love','Любовь'],['energy','Энергия'],['grow','Рост']].filter(x=>rec[x[0]]).map(([k,n])=>`<div class="card blk"><div class="row"><span class="fi">${IC(k)}</span><div class="k">${n} · сознание ${o.L}</div></div><p style="margin-top:8px;color:var(--fg)">${esc(rec[k])}</p></div>`).join('')}</div>
  <div class="ins"><b>Как с тобой говорить:</b> ${esc(R.TALK19[o.top]||'')}. <b>Что ты даёшь людям:</b> ${esc(R.GIVE19[o.L]||'')}.</div>
- <p class="row" style="margin-top:18px"><a class="btn" href="./#calc">Полная матрица на главной</a><a class="btn" href="https://t.me/radar_cena" target="_blank" rel="noopener">Личный разбор у Александра →</a></p></div>`}
+ <p class="row" style="margin-top:18px"><a class="btn" href="matrix">Полная матрица РаДар</a><a class="btn" href="https://t.me/radar_cena" target="_blank" rel="noopener">Личный разбор у Александра →</a></p></div>`}
 
 /* ================= ТЕСТЫ ================= */
 function tTests(P,el){if(TQ){const t=D.TESTS.find(x=>x.id===TQ.id);

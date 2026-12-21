@@ -29,12 +29,27 @@
 .auth{display:flex;gap:14px;align-items:center;padding:18px;border-radius:24px;border:1px solid color-mix(in srgb,var(--gold) 35%,transparent);background:linear-gradient(120deg,color-mix(in srgb,var(--gold) 9%,transparent),transparent)}
 .auth .ava{width:62px;height:62px}.auth b{font-size:18px}
 .more{margin:40px 0 70px}
+.th .rat-wrap.lg{width:min(320px,70vw);height:min(320px,70vw)}.th .rat-wrap.sm{width:110px;height:110px;margin:0}
+.lockc{display:flex;gap:14px;align-items:center;padding:16px 18px;border-radius:22px;border:1px dashed var(--ln);margin:18px 0}.lockc i{font-style:normal;font-size:30px}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}@media(max-width:900px){.modes{grid-template-columns:minmax(0,1fr)}}
+.md{position:relative;display:flex;flex-direction:column;gap:10px;padding:22px;border-radius:28px;border:1px solid var(--ln);background:var(--ink2);overflow:hidden;isolation:isolate;opacity:0;transform:translateY(60px) scale(.9) rotate(-2deg);animation:mfly .8s cubic-bezier(.2,1.3,.4,1) forwards}
+:root[data-theme=light] .md{background:#fff}
+.md:nth-child(2){animation-delay:.12s;transform:translateY(80px) scale(.9)}.md:nth-child(3){animation-delay:.24s;transform:translateY(60px) scale(.9) rotate(2deg)}@keyframes mfly{to{opacity:1;transform:none}}
+.md::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(110% 80% at 100% 0%,color-mix(in srgb,var(--mc) 24%,transparent),transparent 60%)}
+.md .rat-wrap{width:110px;height:110px}.md h3{font-size:28px}.md .pn{font:800 13px var(--num);color:var(--mc)}.md ul{margin:0;padding-left:18px;color:var(--mu);font-size:14px;line-height:1.55}.md .ft{margin-top:auto;display:flex;gap:8px;flex-wrap:wrap}
+.md.vd{border-color:color-mix(in srgb,#E8C27A 55%,transparent)}.md.off .rat-wrap{filter:grayscale(.6)}
+.md .why{font-size:13px;font-weight:800;color:var(--mc)}
+.md .btn.pri{background:var(--mc);border-color:var(--mc);color:#0E0D11}
+.mp{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(18px,4vw,48px);align-items:center;padding:clamp(28px,6vw,70px) 0 20px}@media(max-width:760px){.mp{grid-template-columns:minmax(0,1fr)}}
+.mp .rat-wrap{width:min(300px,70vw);height:min(300px,70vw)}.mp h1{font-size:clamp(40px,7vw,84px);margin:10px 0}
+.gl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:16px 0}@media(max-width:600px){.gl{grid-template-columns:minmax(0,1fr)}}.gl div{padding:12px 14px;border-radius:16px;border:1px solid var(--ln);background:var(--cd);font-weight:700;font-size:15px}.gl div.plus{border-color:color-mix(in srgb,var(--mc) 50%,transparent)}
+.crumbs{font-size:14px;color:var(--mu);margin-top:18px}.crumbs a{text-decoration:underline}
 </style>
 </head>
 <body>
 <header id="nav"></header>
 <main class="wrap" id="main"><div class="empty" style="padding:120px 0">Загружаю тест…</div></main>
-<script src="packs.js"></script><script src="ra-api.js"></script><script src="ra-shell.js"></script>
+<script src="packs.js"></script><script src="ra-api.js"></script><script src="ra-shell.js"></script><script src="ra-tests.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script>
 (() => {
@@ -42,32 +57,58 @@ const $ = s => document.querySelector(s), esc = raEsc, id = new URLSearchParams(
 const FN = { fail: 'Страх провала', judge: 'Страх осуждения', shine: 'Страх проявиться', delay: 'Самосаботаж', blame: 'Сброс ответственности', over: 'Гиперответственность', ctrl: 'Контроль', worth: 'Право хотеть', money: 'Деньги', bound: 'Границы', past: 'Якорь прошлого', aim: 'Ясность пути' };
 const RQ = ['Если бы завтра все забыли, кто ты, — что бы ты сделал первым?', 'Что бы ты сделал, если бы точно знал, что провала не будет?', 'Вспомни, когда что-то пошло не по плану. Кто был виноват?'];
 RAShell('tests');
+const MODE = new URLSearchParams(location.search).get('m');
+function modeCards(p, S) {
+  const V = RAT.video(S), lock = RAT.isLocked(p, S);
+  return ['text', 'voice', 'video'].map(m => { const M = RAT.MODES[m], vid = m === 'video', off = lock || (vid && !V.ok);
+    const start = `rentgen?pack=${encodeURIComponent(p.id)}&in=${m}&go=1`;
+    return `<div class="md${vid ? ' vd' : ''}${off ? ' off' : ''}" style="--mc:${M.c}">${RAT.modeArt(m)}<div class="pn">${M.base} граней${M.plus ? ` + ${M.plus} ${vid ? 'параметров лица' : 'параметров голоса'}` : ''}</div><h3>${M.n}${off && vid ? ' 🔒' : ''}</h3><p class="mu" style="margin:0">${M.s}</p>
+     <ul>${M.gets.slice(0, vid ? 5 : 4).map(x => `<li>${esc(x)}</li>`).join('')}</ul>${vid ? `<div class="why">${esc(lock ? 'Сначала пройди Рентген' : V.why)}</div>` : ''}
+     <div class="ft">${off ? '' : `<a class="btn pri" href="${start}">Начать →</a>`}<a class="btn" href="test?p=${encodeURIComponent(p.id)}&m=${m}">${vid && off ? 'Что я получу' : 'Подробнее'}</a></div></div>`; }).join('');
+}
+function modePage(p, S) {
+  const M = RAT.MODES[MODE], vid = MODE === 'video', V = RAT.video(S), lock = RAT.isLocked(p, S), off = lock || (vid && !V.ok);
+  document.documentElement.style.setProperty('--mc', M.c); document.title = `${p.n} · ${M.n} — РаДар`;
+  const extra = MODE === 'voice' ? ['Темп речи — слов в минуту', 'Слова-паразиты и чем ты заполняешь паузы', 'Неуверенные формулировки: «наверное», «может быть»', 'Развёрнутость ответов', 'Категоричность: «всегда», «никогда», «должен»'] : vid ? ['478 точек лица в каждом кадре', 'Микроэмоции на каждом вопросе', 'Искренность и уход взгляда', 'Пульс по лицу и моргание', 'Асимметрия и напряжение', 'Журнал реакций с секундой', 'Видео твоих ответов на память'] : [];
+  $('#main').innerHTML = `<div class="crumbs"><a href="tests">Тесты</a> / <a href="test?p=${esc(p.id)}">${esc(p.n)}</a> / ${M.n}</div>
+   <section class="mp" style="--mc:${M.c}">${RAT.modeArt(MODE)}<div><div class="k">${esc(p.n)} · способ прохождения</div><h1>${M.n}</h1><p class="mu" style="font-size:19px;max-width:50ch;margin:0">${esc(M.how)}</p>
+    <div class="st4" style="max-width:520px"><div><b>10</b><span>вопросов</span></div><div><b>${M.base}</b><span>граней</span></div><div><b>${M.plus ? '+' + M.plus : '—'}</b><span>доп. параметров</span></div><div><b>${vid ? '~12' : MODE === 'voice' ? '~10' : '~8'}</b><span>минут</span></div></div>
+    ${off ? `<div class="lockc"><i>🔒</i><div><b>${lock ? 'Сначала пройди Рентген' : esc(V.why)}</b><div class="mu" style="font-size:14px">${vid ? `Видео-разбор — самый глубокий режим. После первого теста открывается ${RAT.VIDEO_MAX} видео-разбора на любые сферы, не чаще одного раза в 3 дня.` : 'Рентген открывает все остальные тесты.'}</div></div></div><a class="btn pri" href="${lock ? 'test?p=rentgen' : 'tests'}">${lock ? 'Пройти Рентген →' : 'Пройти другой тест →'}</a>`
+     : `<div class="go"><a class="btn pri" href="rentgen?pack=${encodeURIComponent(p.id)}&in=${MODE}&go=1">Начать «${esc(p.n)}» · ${M.n} →</a></div>`}</div></section>
+   <section class="sec"><div class="k">Что ты получишь</div><h2 style="margin-top:8px">${M.plus ? `${M.base} граней + ${M.plus} параметров` : `${M.base} граней личности`}</h2><div class="gl">${M.gets.map(x => `<div class="${x.startsWith('+') ? 'plus' : ''}">${x.startsWith('+') ? '✦ ' + esc(x.slice(2)) : esc(x)}</div>`).join('')}</div></section>
+   <section class="sec"><div class="k">Другие способы</div><div class="modes" style="margin-top:12px">${modeCards(p, S)}</div></section>`;
+}
 function render(PUB) {
-  const P = RA.packs(PUB), p = P.find(x => x.id === id);
+  const P = RA.packs(PUB), p = P.find(x => x.id === id), S = RAT.state();
   if (!p) { $('#main').innerHTML = '<div class="empty" style="padding:120px 0">Такого теста нет. <a href="tests" style="text-decoration:underline">Все тесты →</a></div>'; return; }
   document.title = `${p.n} — тест · РаДар`; document.documentElement.style.setProperty('--pc', p.c || '#E8C27A');
+  if (MODE && RAT.MODES[MODE]) return modePage(p, S);
+  const lock = RAT.isLocked(p, S), done = S.passed.has(p.id);
   const qs = (p.q || []).map(RA_PARSE), n = (PUB && PUB.packCounts && PUB.packCounts[p.id]) || 0, live = PUB && PUB.state && PUB.state.activePack === p.id;
   const fac = {}; qs.forEach(q => (q.o || []).forEach(o => Object.entries(o[1]).forEach(([k, w]) => { if (w > 0) fac[k] = (fac[k] || 0) + w; })));
-  const topF = Object.entries(fac).sort((a, b) => b[1] - a[1]).slice(0, 6).map(x => FN[x[0]]);
+  const topF = p.id === 'rentgen' ? Object.values(FN) : Object.entries(fac).sort((a, b) => b[1] - a[1]).slice(0, 6).map(x => FN[x[0]]);
   const prev = qs.length ? qs.slice(0, 3).map(q => q.t) : RQ, tags = [];
-  if (live) tags.push(['● В эфире', '#FF4B3E']); if (RA.isNew(p)) tags.push(['NEW', '#FF6A55']); if (p.st && RA.PST[p.st] && p.st !== 'new') tags.push(RA.PST[p.st]);
-  const url = new URL('test?p=' + p.id, location.href).href, start = 'rentgen?pack=' + encodeURIComponent(p.id) + '&go=1', other = P.filter(x => x.id !== p.id).slice(0, 3), prof = (PUB && PUB.profile) || {};
+  if (live) tags.push(['● В эфире', '#FF4B3E']); if (RA.isNew(p)) tags.push(['NEW', '#FF6A55']); if (p.st && RA.PST[p.st] && p.st !== 'new') tags.push(RA.PST[p.st]); if (done) tags.push(['✓ Пройден', '#8EE3B4']);
+  const url = new URL('test?p=' + p.id, location.href).href, other = P.filter(x => x.id !== p.id).slice(0, 3), prof = (PUB && PUB.profile) || {};
+  const sys = p.id === 'rentgen';
   $('#main').innerHTML = `<section class="th"><div class="tg"><div>
-     <div class="meta">${tags.map(t => `<span class="pst" style="--pc:${t[1]}">${t[0]}</span>`).join('')}${p.au !== false ? '<span class="by"><span class="ava au" style="width:22px;height:22px"><span style="font-size:8px">Ра</span></span>Создал <b>Александр Ра</b><span class="ck">✓</span></span>' : ''}</div>
-     <div class="bigem">${esc(p.em || '✦')}</div><h1>${esc(p.n)}</h1><p class="ld">${esc(p.long || p.d || '')}</p>
-     <div class="st4"><div><b>10</b><span>вопросов</span></div><div><b>12</b><span>граней</span></div><div><b>~8</b><span>минут</span></div><div><b>${n}</b><span>уже прошли</span></div></div>
-     <div class="go"><a class="btn pri" href="${start}">Начать тест →</a><button class="btn" id="share">Поделиться</button></div>
-     <p class="mu" style="font-size:13px;margin-top:12px">Без регистрации. Можно отвечать текстом, голосом или на видео со считыванием лица. В конце — карточка-разбор.</p></div>
-    <div class="qrb"><div class="qr" id="qr"></div><p>Наведи камеру — тест откроется на телефоне</p><button class="btn sm" id="copy" style="margin-top:12px">Скопировать ссылку</button></div></div></section>
+     <div class="meta">${tags.map(t => `<span class="pst" style="--pc:${t[1]}">${t[0]}</span>`).join('')}${sys ? '<span class="by">Системный тест нейросети РаДар · бесплатно</span>' : p.au !== false ? '<span class="by"><span class="ava au" style="width:22px;height:22px"><span style="font-size:8px">Ра</span></span>Создал <b>Александр Ра</b><span class="ck">✓</span></span>' : ''}</div>
+     <h1>${esc(p.n)}</h1><p class="ld">${esc(sys ? 'Первый тест на РаДаре. 10 вопросов просвечивают 12 главных граней — страхи, самосаботаж, ответственность, деньги, границы — и собирают твой архетип из 68. После него откроются все остальные тесты.' : (p.long || p.d || ''))}</p>
+     <div class="st4"><div><b>10</b><span>вопросов</span></div><div><b>12</b><span>граней</span></div><div><b>3</b><span>способа ответа</span></div><div><b>${n}</b><span>уже прошли</span></div></div>
+     ${lock ? `<div class="lockc"><i>🔒</i><div><b>Откроется после Рентгена</b><div class="mu" style="font-size:14px">Рентген — первый тест: он настраивает систему под тебя и открывает все сферы.</div></div></div><div class="go"><a class="btn pri" href="test?p=rentgen">Пройти Рентген →</a></div>`
+      : `<div class="go"><a class="btn pri" href="#modes">Выбрать, как отвечать ↓</a><button class="btn" id="share">Поделиться</button></div>`}</div>
+    <div style="display:grid;justify-items:center;gap:16px">${RAT.art(p, 'lg')}<div class="qrb" style="padding:14px"><div class="qr" id="qr"></div><p style="font-size:12px">Наведи камеру — тест откроется на телефоне</p><button class="btn sm" id="copy" style="margin-top:8px">Скопировать ссылку</button></div></div></div></section>
+   ${lock ? '' : `<section class="sec" id="modes"><div class="k">Три способа пройти</div><h2 style="margin-top:8px">Чем глубже способ — тем больше видно</h2><div class="modes">${modeCards(p, S)}</div></section>`}
    ${topF.length ? `<section class="sec"><div class="k">Что просвечивает этот тест</div><h2 style="margin-top:8px">Грани, которые он затрагивает</h2><div class="fac">${topF.map(f => `<span>${f}</span>`).join('')}</div></section>` : ''}
    <section class="sec"><div class="k">Примеры вопросов</div><h2 style="margin-top:8px">Кажутся простыми. Не верь.</h2><div class="qp">${prev.map((t, i) => `<div><i>0${i + 1}</i><span>${esc(t)}</span></div>`).join('')}<div><i>04</i><span class="bl">Остальные вопросы откроются в тесте — каждый раз в новом порядке</span></div></div></section>
-   <section class="sec"><a class="auth" href="ra"><span class="ava au"><span>${prof.avatar ? `<img src="${esc(prof.avatar)}" alt="">` : 'Ра'}</span></span><div class="sp"><b>${esc(prof.name || 'Александр Ра')}</b> <span class="ck" style="color:var(--gold)">✓</span><div class="mu" style="font-size:14px">${esc(prof.role || 'Автор системы «РаДар»')} · автор теста</div></div><span class="btn sm">Профиль →</span></a></section>
+   <section class="sec"><a class="auth" href="ra"><span class="ava au"><span>${prof.avatar ? `<img src="${esc(prof.avatar)}" alt="">` : 'Ра'}</span></span><div class="sp"><b>${esc(prof.name || 'Александр Ра')}</b> <span class="ck" style="color:var(--gold)">✓</span><div class="mu" style="font-size:14px">${esc(prof.role || 'Автор системы «РаДар»')} · ${sys ? 'автор системы' : 'автор теста'}</div></div><span class="btn sm">Профиль →</span></a></section>
    ${other.length ? `<section class="sec more"><div class="k">Другие тесты</div><div class="tgrid" style="margin-top:12px">${other.map(x => raTestCard(x, PUB)).join('')}</div><p style="text-align:center;margin-top:18px"><a class="btn" href="tests">Все тесты →</a></p></section>` : ''}`;
-  try { const q = qrcode(0, 'M'); q.addData(url); q.make(); $('#qr').innerHTML = q.createImgTag(6, 0); } catch (e) { $('#qr').innerHTML = `<div style="width:200px;height:200px;display:grid;place-items:center;color:#0E0D11;font-size:12px;padding:10px">${esc(url)}</div>`; }
+  try { const q = qrcode(0, 'M'); q.addData(url); q.make(); $('#qr').innerHTML = q.createImgTag(4, 0); } catch (e) { $('#qr').innerHTML = ''; }
   $('#copy').onclick = () => navigator.clipboard.writeText(url).then(() => raToast('Ссылка скопирована'));
-  $('#share').onclick = () => navigator.share ? navigator.share({ title: p.n + ' — тест РаДар', url }).catch(() => {}) : navigator.clipboard.writeText(url).then(() => raToast('Ссылка скопирована'));
+  if ($('#share')) $('#share').onclick = () => navigator.share ? navigator.share({ title: p.n + ' — тест РаДар', url }).catch(() => {}) : navigator.clipboard.writeText(url).then(() => raToast('Ссылка скопирована'));
 }
-render(null); RA.pub().then(render);
+let PUBC = null; document.addEventListener('rat:progress', () => render(PUBC));
+render(null); RA.pub().then(p => { PUBC = p; render(p); });
 })();
 </script>
 </body>
