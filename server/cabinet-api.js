@@ -79,6 +79,20 @@ CREATE INDEX IF NOT EXISTS cab_room_msgs_room ON cab_room_msgs(room, id);`);
     store(u.uid, clean({ ...b.data, created: old.created }, row.login)); json(s, 200, { ok: true });
   });
   route('POST', '/api/cab/logout', (q, s) => { const u = userOf(q); if (u) db.prepare('DELETE FROM sessions WHERE token=?').run(u.token); json(s, 200, { ok: true }); });
+  /* журнал разборов: каждый расчёт и тест ложится в единый аккаунт */
+  route('GET', '/api/cab/log', (q, s) => { const u = userOf(q); if (!u) return json(s, 401, { error: 'Нужно войти' }); const d = load(u.uid) || {}; json(s, 200, { log: d.log || [] }); });
+  route('POST', '/api/cab/log', async (q, s) => {
+    const u = userOf(q); if (!u) return json(s, 401, { error: 'Нужно войти' });
+    const b = await body(q, 2e4), row = db.prepare('SELECT login, name, city FROM users WHERE id=?').get(u.uid);
+    const d = load(u.uid) || clean({ profile: { name: row.name || row.login, city: row.city || '' } }, row.login);
+    const items = (Array.isArray(b.items) ? b.items : [b.item]).filter(x => x && x.k).slice(0, 50).map(x => ({ k: clip(x.k, 20), key: clip(x.key || x.k, 80), t: clip(x.t, 120), ds: clip(x.ds, 10), at: +x.at || Date.now(), sum: clip(x.sum, 400), tags: (Array.isArray(x.tags) ? x.tags : []).slice(0, 12).map(t => clip(t, 60)) }));
+    let log = Array.isArray(d.log) ? d.log : [];
+    for (const it of items) { log = log.filter(x => x.key !== it.key); log.unshift(it); }
+    d.log = log.sort((a, b) => b.at - a.at).slice(0, 200);
+    const ds = items.map(x => x.ds).find(x => /^\d{2}\.\d{2}\.\d{4}$/.test(x || ''));
+    if (ds && !(d.profile && d.profile.ds)) d.profile.ds = ds;
+    d.updated = Date.now(); store(u.uid, clean(d, row.login)); json(s, 200, { ok: true, log: d.log });
+  });
   route('GET', '/api/cab/people', (q, s) => {
     const u = userOf(q); if (!u) return json(s, 401, { error: 'Нужно войти' });
     const f = (new URL(q.url, 'http://x').searchParams.get('q') || '').toLowerCase();

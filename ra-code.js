@@ -72,7 +72,7 @@
     const d = sp ? sp.d + tail : ess + tail;
     const strengths = [...new Set([A.gift, B.gift, ...A.skills.slice(0, 1), ...B.skills.slice(0, 1), Rr.skills[0]])].slice(0, 5);
     const shadows = rep ? [A.shadow, 'всё или ничего: энергия, удвоенная без опоры, сжигает'] : b === 0 ? [A.shadow, 'пустота вместо действия: ждать знака, когда пора начинать'] : [A.shadow, B.shadow, `разрыв ${a}→${b}: когда ${A.ess.split(',')[0]} не доходит до ${B.ess.split(',')[0]}`];
-    const sup = master ? `${sp.n.toLowerCase()}: ${Rr.sup}` : `${A.sup} — и через это ${Rr.sup}`;
+    const sup = master ? `${sp.n.toLowerCase()}: ${Rr.sup}` : A.sup === Rr.sup ? `${A.sup} — снова и снова` : `${A.sup} — и через это ${Rr.sup}`;
     const sph = {}; for (const k of ['money', 'love', 'work', 'body', 'growth']) sph[k] = master ? `${Rr.sph[k][0].toUpperCase() + Rr.sph[k].slice(1)}. Мастер-число просит большего: ${A.sph[k]}.` : rep ? A.sph[k][0].toUpperCase() + A.sph[k].slice(1) + (k === 'money' ? ' — у тебя этот канал вдвое шире, чем у других.' : '.') : b === 0 ? A.sph[k][0].toUpperCase() + A.sph[k].slice(1) + '. Ноль добавляет: ' + E[0].sph[k] + '.' : `${B.sph[k][0].toUpperCase() + B.sph[k].slice(1)}. Через ${a}: ${A.sph[k]}.`;
     return cache[n] = { n, name, sym: (A.sym + (B ? B.sym : '')).slice(0, 3), el: rep ? A.el + ' ×2' : `${A.el} + ${B.el}`, chain: ch, red: r, a, b, ess, d, strengths, shadows, skills: [...new Set([...A.skills, ...B.skills])], sup, sph, master };
   }

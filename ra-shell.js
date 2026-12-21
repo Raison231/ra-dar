@@ -13,6 +13,8 @@
     tests: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><circle cx="16.5" cy="16.5" r="3.5"/>',
     people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.6c2.6.1 4.6 1.8 5.3 4.6"/>',
     cab: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l5.5-5.5"/>',
+    eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M14 9l2 2"/>',
     bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>'
   };
   const ico = (k, s = 22) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`;
@@ -28,7 +30,7 @@
 .rs-in{font:800 14px Manrope,system-ui;min-height:40px;padding:0 16px;border-radius:999px;border:0;background:#F4F1EB;color:#0E0D11;cursor:pointer;white-space:nowrap}:root[data-theme=light] .rs-in{background:#121116;color:#F5F2EC}
 .rs-in.g{background:none;color:inherit;border:1px solid rgba(128,128,128,.3)}
 .rs-b{display:none}
-@media(max-width:760px){.rs-l{display:none}.rs-in.g{display:none}
+@media(max-width:760px){.rs-l{display:none}
  .rs-b{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:40;font-family:Manrope,system-ui,sans-serif;color:#F4F1EB;background:rgba(14,13,17,.9);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border-top:1px solid rgba(244,241,235,.08);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
  :root[data-theme=light] .rs-b{color:#121116;background:rgba(245,242,236,.92);border-color:rgba(18,17,22,.1)}
  .rs-b a{display:flex;flex-direction:column;align-items:center;gap:3px;font:700 10.5px/1 Manrope,system-ui;color:inherit;opacity:.5;text-decoration:none;padding:5px 0}.rs-b a.on{opacity:1}.rs-b a.on svg{transform:translateY(-1px)}
@@ -38,6 +40,33 @@
 .rs-p{width:min(460px,100%);max-height:92vh;overflow:auto;background:#141217;color:#F4F1EB;border:1px solid rgba(244,241,235,.1);border-bottom:0;border-radius:28px 28px 0 0;padding:22px 20px calc(24px + env(safe-area-inset-bottom));animation:rsU .32s cubic-bezier(.2,.8,.2,1)}
 @media(min-width:720px){.rs-sh{align-items:center}.rs-p{border-radius:28px;border-bottom:1px solid rgba(244,241,235,.1)}}
 @keyframes rsU{from{transform:translateY(40px);opacity:0}}@keyframes rsF{from{opacity:0}}
+.rs-in-s{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 14px 0 11px;font-size:13.5px;letter-spacing:-.01em;transition:background .2s,border-color .2s}.rs-in-s:hover{border-color:rgba(232,194,122,.7);background:rgba(232,194,122,.08)}.rs-in-s svg{opacity:.75}
+.rs-au{position:fixed;inset:0;z-index:125;display:grid;place-items:center;overflow:auto;font-family:Manrope,system-ui,sans-serif;color:#F4F1EB;background:radial-gradient(120% 80% at 50% 0%,#221a12 0%,#0E0D11 55%,#09080B 100%);animation:rsF .35s;padding:max(18px,env(safe-area-inset-top)) 16px max(18px,env(safe-area-inset-bottom))}
+.rs-au .bgv{position:fixed;inset:0;pointer-events:none;overflow:hidden}.rs-au .bgv svg{position:absolute;left:50%;top:50%;width:min(1100px,190vw);height:auto;transform:translate(-50%,-50%);opacity:.55}
+.rs-au .orb{transform-origin:500px 500px;animation:auR 60s linear infinite}.rs-au .orb.b{animation-duration:90s;animation-direction:reverse}.rs-au .orb.c{animation-duration:38s}
+@keyframes auR{to{transform:rotate(360deg)}}
+.rs-au .dg{position:absolute;font:800 15px Manrope,system-ui;color:rgba(232,194,122,.35);animation:auD 9s ease-in-out infinite}@keyframes auD{0%,100%{transform:translateY(0);opacity:.15}50%{transform:translateY(-26px);opacity:.6}}
+.rs-ac{position:relative;width:min(430px,100%);padding:26px 22px 22px;border-radius:30px;background:linear-gradient(180deg,rgba(28,24,30,.78),rgba(18,16,21,.86));border:1px solid rgba(244,241,235,.1);box-shadow:0 40px 120px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.05);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);animation:auIn .6s cubic-bezier(.2,.9,.2,1)}
+@keyframes auIn{from{opacity:0;transform:translateY(30px) scale(.97)}}
+.rs-ac .x{position:absolute;right:14px;top:14px;width:38px;height:38px;border-radius:50%;border:1px solid rgba(244,241,235,.14);background:rgba(0,0,0,.2);color:inherit;cursor:pointer;font-size:15px}
+.rs-ac .mark{width:64px;height:64px;margin:0 auto 12px;display:block}.rs-ac .mark .sw{transform-origin:32px 32px;animation:auR 4s linear infinite}
+.rs-ac h2{text-align:center;font:800 28px/1.05 Manrope,system-ui;letter-spacing:-.04em;margin:0 0 6px}.rs-ac .sub{text-align:center;margin:0 0 16px;color:rgba(244,241,235,.6);font-size:14.5px;line-height:1.45}
+.rs-ac .seg{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:999px;background:rgba(244,241,235,.06);margin:0 0 14px}.rs-ac .seg i{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:#F4F1EB;transition:transform .35s cubic-bezier(.3,1.3,.5,1)}.rs-ac .seg.r i{transform:translateX(100%)}
+.rs-ac .seg button{position:relative;z-index:1;min-height:42px;border:0;background:none;color:rgba(244,241,235,.6);font:800 14px Manrope,system-ui;cursor:pointer;transition:color .3s}.rs-ac .seg button.on{color:#0E0D11}
+.rs-ac form>*{animation:auF .45s both}.rs-ac form>*:nth-child(2){animation-delay:.05s}.rs-ac form>*:nth-child(3){animation-delay:.1s}.rs-ac form>*:nth-child(4){animation-delay:.15s}.rs-ac form>*:nth-child(5){animation-delay:.2s}.rs-ac form>*:nth-child(6){animation-delay:.25s}
+@keyframes auF{from{opacity:0;transform:translateY(10px)}}
+.rs-fl{position:relative;display:block;margin:0 0 10px}.rs-fl input{width:100%;box-sizing:border-box;height:58px;border-radius:18px;border:1px solid rgba(244,241,235,.12);background:rgba(244,241,235,.04);color:#F4F1EB;font:600 16px Manrope,system-ui;padding:20px 16px 6px;outline:0;transition:border-color .2s,background .2s,box-shadow .2s}
+.rs-fl span{position:absolute;left:17px;top:19px;font:600 15px Manrope,system-ui;color:rgba(244,241,235,.45);pointer-events:none;transition:all .2s}
+.rs-fl input:focus{border-color:rgba(232,194,122,.75);background:rgba(232,194,122,.05);box-shadow:0 0 0 4px rgba(232,194,122,.1)}
+.rs-fl input:focus+span,.rs-fl input:not(:placeholder-shown)+span{top:9px;font-size:11.5px;font-weight:800;letter-spacing:.04em;color:rgba(232,194,122,.9)}
+.rs-fl .eye{position:absolute;right:8px;top:9px;width:40px;height:40px;border:0;background:none;color:rgba(244,241,235,.5);cursor:pointer;border-radius:12px}
+.rs-ac .more{margin:2px 0 6px}.rs-ac .more summary{list-style:none;cursor:pointer;font:700 13.5px Manrope,system-ui;color:rgba(244,241,235,.55);padding:6px 2px}.rs-ac .more summary::-webkit-details-marker{display:none}.rs-ac .more[open] summary{color:rgba(232,194,122,.9)}
+.rs-ac .rs-go{position:relative;overflow:hidden;height:56px;background:linear-gradient(120deg,#F4F1EB,#E8C27A);font-size:16px;box-shadow:0 12px 30px rgba(232,194,122,.18)}.rs-ac .rs-go:after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);transform:translateX(-100%);animation:auS 3.2s 1s infinite}@keyframes auS{40%,100%{transform:translateX(100%)}}
+.rs-ac .rs-go.ld{color:transparent}.rs-ac .rs-go.ld:before{content:"";position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px;border-radius:50%;border:3px solid rgba(14,13,17,.25);border-top-color:#0E0D11;animation:auR .8s linear infinite}
+.rs-ac .gain{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:16px 0 0}.rs-ac .gain div{padding:10px 8px;border-radius:14px;background:rgba(244,241,235,.04);border:1px solid rgba(244,241,235,.07);text-align:center;font:700 11.5px/1.3 Manrope,system-ui;color:rgba(244,241,235,.65)}.rs-ac .gain b{display:block;font-size:17px;color:#E8C27A;margin-bottom:3px}
+.rs-ac .ok{text-align:center;padding:30px 0 10px}.rs-ac .ok svg{width:92px;height:92px}.rs-ac .ok circle{stroke-dasharray:280;stroke-dashoffset:280;animation:auK .7s forwards}.rs-ac .ok path{stroke-dasharray:60;stroke-dashoffset:60;animation:auK .4s .55s forwards}@keyframes auK{to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.rs-au *{animation:none!important}}
+
 .rs-p h2{font:800 30px/1.05 Manrope,system-ui;letter-spacing:-.04em;margin:6px 0 6px}.rs-p p{margin:0 0 12px;color:rgba(244,241,235,.6);font-size:14.5px}
 .rs-k{font:800 11px/1 Manrope,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:rgba(244,241,235,.55)}
 .rs-x{float:right;width:36px;height:36px;border-radius:50%;border:1px solid rgba(244,241,235,.15);background:none;color:inherit;cursor:pointer;font-size:15px}
@@ -67,7 +96,7 @@
     el.className = 'rs-h'; el.innerHTML = `<div class="rs-w"><a class="rs-lg" href="${HREF.home}">${LOGO}РаДар</a>
       <a class="rs-l ${A('tests')}" href="${HREF.tests}">Тесты</a><a class="rs-l ${A('people')}" href="${HREF.people}">Люди</a><a class="rs-l ${A('cab')}" href="${HREF.cab}">Кабинет</a><a class="rs-l ${A('ra')}" href="${HREF.ra}">Александр Ра</a><a class="rs-l ${A('matrix')}" href="${HREF.matrix}">Матрица</a>
       <span class="rs-sp"></span><button class="rs-ib" id="rsBell" aria-label="Уведомления">${ico('bell', 19)}</button>
-      ${u ? `<button class="rs-av" id="rsMe" aria-label="Меню профиля">${avIn(u)}</button>` : `<button class="rs-in g" data-auth="login">Войти</button><button class="rs-in" data-auth="reg">Регистрация</button>`}</div>`;
+      ${u ? `<button class="rs-av" id="rsMe" aria-label="Меню профиля">${avIn(u)}</button>` : `<button class="rs-in g rs-in-s" data-auth="login" aria-label="Войти">${ico('key', 16)}<span>Войти</span></button>`}</div>`;
     el.querySelectorAll('[data-auth]').forEach(b => b.onclick = () => RAShell.auth(b.dataset.auth));
     const me = el.querySelector('#rsMe'); if (me) me.onclick = menu;
     el.querySelector('#rsBell').onclick = openBell;
@@ -114,33 +143,52 @@
   }
 
   /* вход и регистрация — одно окно для всей платформы */
-  RAShell.auth = function (mode = 'login', done) {
+  RAShell.auth = function (mode = 'login', done, opt) {
+    css(); opt = opt || {};
     const me0 = RA.me() || {}, mine = RA.mine().length;
-    const d = sheet(''), p = d.querySelector('.rs-p');
+    const d = document.createElement('div'); d.className = 'rs-au';
+    const dg = Array.from({ length: 14 }, (_, i) => `<span class="dg" style="left:${(i * 37 + 7) % 96}%;top:${(i * 53 + 11) % 92}%;animation-delay:${-i * .7}s">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 22, 33, 0, 5][i]}</span>`).join('');
+    const ring = (r, n, cls, c) => `<g class="orb ${cls}"><circle cx="500" cy="500" r="${r}" fill="none" stroke="${c}" stroke-opacity=".35" stroke-dasharray="2 9"/>${Array.from({ length: n }, (_, i) => { const a = i / n * 6.283; return `<circle cx="${500 + r * Math.cos(a)}" cy="${500 + r * Math.sin(a)}" r="${i % 3 ? 2.2 : 4}" fill="${c}" fill-opacity="${i % 3 ? .5 : .9}"/>`; }).join('')}</g>`;
+    d.innerHTML = `<div class="bgv"><svg viewBox="0 0 1000 1000">${ring(210, 12, 'a', '#E8C27A')}${ring(320, 18, 'b', '#FF6A55')}${ring(440, 24, 'c', '#9be7ff')}<polygon points="500,330 650,500 500,670 350,500" fill="none" stroke="#E8C27A" stroke-opacity=".18"/></svg>${dg}</div><div class="rs-ac" role="dialog" aria-modal="true"></div>`;
+    document.body.append(d); document.documentElement.style.overflow = 'hidden';
+    const close = () => { d.remove(); document.documentElement.style.overflow = ''; };
+    d.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+    const p = d.querySelector('.rs-ac');
+    const mark = `<svg class="mark" viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="29" stroke="#E8C27A" stroke-opacity=".3"/><g class="sw"><path d="M32 3a29 29 0 0 1 29 29" stroke="#E8C27A" stroke-width="2.4" stroke-linecap="round"/></g><polygon points="32,15 47,32 32,49 17,32" stroke="#F4F1EB" stroke-width="1.6"/><circle cx="32" cy="32" r="4" fill="#FF6A55"/></svg>`;
+    const fl = (id, label, type, ac, extra) => `<label class="rs-fl"><input id="${id}" type="${type || 'text'}" placeholder=" " autocomplete="${ac || 'off'}" ${extra || ''}><span>${label}</span>${type === 'password' ? `<button type="button" class="eye" aria-label="Показать пароль">${ico('eye', 18)}</button>` : ''}</label>`;
     const draw = () => {
       const reg = mode === 'reg';
-      p.innerHTML = `<button class="rs-x" aria-label="Закрыть">✕</button><div class="rs-k">Единый аккаунт РаДар</div><h2>${reg ? 'Создай профиль' : 'С возвращением'}</h2>
-       <p>${reg ? (mine ? `Твои пройденные тесты (${mine}) сразу привяжутся к профилю.` : 'Один вход — тесты, кабинет, люди и подписки.') : 'Войди по логину или почте.'}</p>
-       <div class="rs-seg"><button type="button" class="${reg ? 'on' : ''}" data-m="reg">Регистрация</button><button type="button" class="${reg ? '' : 'on'}" data-m="login">Вход</button></div>
-       <form id="rsF">${reg ? `<label class="rs-f"><span>Имя</span><input id="rsN" autocomplete="name" value="${esc(me0.name || '')}" placeholder="Как тебя зовут" required></label>` : ''}
-        <label class="rs-f"><span>${reg ? 'Логин (латиница, цифры, _ .)' : 'Логин или почта'}</span><input id="rsL" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${reg ? 'например, maks_ra' : 'логин'}" required></label>
-        <label class="rs-f"><span>Пароль</span><input id="rsP" type="password" autocomplete="${reg ? 'new-password' : 'current-password'}" placeholder="минимум 6 символов" required minlength="6"></label>
-        ${reg ? `<label class="rs-f"><span>Почта (необязательно)</span><input id="rsE" type="email" autocomplete="email" placeholder="you@mail.com"></label><label class="rs-f"><span>Контрольное слово — чтобы восстановить пароль самому</span><input id="rsW" autocomplete="off" placeholder="например, кличка первого питомца"></label><label class="rs-ck"><input type="checkbox" id="rsFo" checked> Подписаться на Александра Ра</label>` : ''}
-        <div class="rs-er" id="rsEr"></div><button class="rs-go" id="rsGo">${reg ? 'Создать профиль' : 'Войти'}</button>${reg ? '' : '<button type="button" class="rs-lnk" id="rsFg">Забыли пароль?</button>'}</form>`;
-      const fg = p.querySelector('#rsFg'); if (fg) fg.onclick = () => { d.remove(); RAShell.recover(p.querySelector('#rsL').value.trim()); };
-      p.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; draw(); });
+      p.innerHTML = `<button class="x" aria-label="Закрыть">✕</button>${mark}
+       <h2>${opt.title || (reg ? 'Создай профиль' : 'С возвращением')}</h2>
+       <p class="sub">${opt.sub || (reg ? (mine ? `Твои пройденные тесты (${mine}) и разборы сразу лягут в профиль.` : 'Один профиль для всех разборов, тестов и связей. Всё сохранится.') : 'Войди — и продолжим с того места, где остановились.')}</p>
+       <div class="seg ${reg ? 'r' : ''}"><i></i><button type="button" class="${reg ? '' : 'on'}" data-m="login">Вход</button><button type="button" class="${reg ? 'on' : ''}" data-m="reg">Регистрация</button></div>
+       <form id="rsF" novalidate>${reg ? fl('rsN', 'Как тебя зовут', 'text', 'name', `value="${esc(me0.name || '')}" required`) : ''}
+        ${fl('rsL', reg ? 'Логин — латиница, цифры, _ .' : 'Логин или почта', 'text', 'username', 'autocapitalize="off" autocorrect="off" spellcheck="false" required')}
+        ${fl('rsP', reg ? 'Пароль — от 6 символов' : 'Пароль', 'password', reg ? 'new-password' : 'current-password', 'required minlength="6"')}
+        ${reg ? `<details class="more"><summary>＋ Почта и восстановление пароля</summary>${fl('rsE', 'Почта (необязательно)', 'email', 'email')}${fl('rsW', 'Контрольное слово для восстановления')}</details><label class="rs-ck"><input type="checkbox" id="rsFo" checked> Подписаться на Александра Ра</label>` : ''}
+        <div class="rs-er" id="rsEr"></div><button class="rs-go" id="rsGo">${reg ? 'Создать профиль' : 'Войти'}</button>${reg ? '' : '<button type="button" class="rs-lnk" id="rsFg">Забыли пароль?</button>'}</form>
+       ${reg ? '<div class="gain"><div><b>3</b>уровня разбора</div><div><b>13</b>тестов</div><div><b>∞</b>история в профиле</div></div>' : ''}`;
+      p.querySelector('.x').onclick = close;
+      p.querySelectorAll('.eye').forEach(b => b.onclick = () => { const i = b.parentNode.querySelector('input'); i.type = i.type === 'password' ? 'text' : 'password'; });
+      const fg = p.querySelector('#rsFg'); if (fg) fg.onclick = () => { close(); RAShell.recover(p.querySelector('#rsL').value.trim()); };
+      p.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { if (mode === b.dataset.m) return; const L = p.querySelector('#rsL').value; mode = b.dataset.m; draw(); p.querySelector('#rsL').value = L; });
       p.querySelector('#rsF').onsubmit = async e => {
-        e.preventDefault(); const go = p.querySelector('#rsGo'), er = p.querySelector('#rsEr'); go.disabled = true; er.textContent = '';
+        e.preventDefault(); const go = p.querySelector('#rsGo'), er = p.querySelector('#rsEr'); er.textContent = '';
+        const L = p.querySelector('#rsL').value.trim(), P = p.querySelector('#rsP').value, N = reg && p.querySelector('#rsN').value.trim();
+        if (reg && !N) { er.textContent = 'Напиши, как тебя зовут'; return; } if (!L) { er.textContent = 'Нужен логин'; return; } if (P.length < 6) { er.textContent = 'Пароль — минимум 6 символов'; return; }
+        go.disabled = true; go.classList.add('ld');
         try {
-          const data = { login: p.querySelector('#rsL').value.trim(), password: p.querySelector('#rsP').value };
-          if (reg) Object.assign(data, { name: p.querySelector('#rsN').value.trim(), email: p.querySelector('#rsE').value.trim(), contact: me0.contact || '', followRa: p.querySelector('#rsFo').checked });
+          const data = { login: L, password: P };
+          if (reg) Object.assign(data, { name: N, email: p.querySelector('#rsE').value.trim(), contact: me0.contact || '', followRa: p.querySelector('#rsFo').checked });
           const u = await RA.auth(reg ? 'register' : 'login', data);
           const w = reg && p.querySelector('#rsW').value.trim(); if (w) await RA.u('PUT', '/api/me/secret', { password: data.password, word: w }).catch(() => {});
-          d.remove();
-          if (done) done(u); else location.reload();
-        } catch (x) { er.textContent = x.status ? x.message : 'Сервер недоступен, попробуй чуть позже'; go.disabled = false; }
+          try { localStorage.setItem('rc-token', RA.tok()); } catch (x) {}
+          if (window.RALOG) await RALOG.sync();
+          p.innerHTML = `<div class="ok"><svg viewBox="0 0 100 100" fill="none"><circle cx="50" cy="50" r="44" stroke="#E8C27A" stroke-width="4"/><path d="M31 51l13 13 26-28" stroke="#F4F1EB" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><h2 style="margin-top:14px">${reg ? 'Профиль создан' : 'Ты вошёл'}</h2><p class="sub">Единый аккаунт РаДар: разборы, тесты и связи теперь в одном профиле.</p></div>`;
+          setTimeout(() => { close(); if (done) { done(u); RAShell(ACTIVE, OPTS); } else location.reload(); }, 1100);
+        } catch (x) { er.textContent = x.status ? x.message : 'Сервер недоступен, попробуй чуть позже'; go.disabled = false; go.classList.remove('ld'); }
       };
-      setTimeout(() => { const f = p.querySelector('input'); if (f && matchMedia('(min-width:720px)').matches) f.focus(); }, 50);
+      setTimeout(() => { const f = p.querySelector('input'); if (f && matchMedia('(min-width:720px)').matches) f.focus(); }, 80);
     };
     draw();
   };

@@ -151,7 +151,15 @@ function vCab(){const P=person(U);if(!P)return vNeedDs();migrate();
  $('#tabsW').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{TAB=b.dataset.tab;LS.set('rc-tab',TAB);TQ=null;render();scrollTo({top:0})});
  app.innerHTML=head(P)+`<div id="tc" style="margin-top:22px"></div>`;
  $('#avf').onchange=e=>avatar(e.target.files[0]);
- ({profile:tProfile,links:tLinks,rooms:tRooms,ch:tCh,facets:tFacets,tests:tTests})[TAB in {profile:1,links:1,rooms:1,ch:1,facets:1,tests:1}?TAB:'profile'](P,$('#tc'))}
+ ({profile:tProfile,links:tLinks,rooms:tRooms,ch:tCh,facets:tFacets,tests:tTests})[TAB in {profile:1,links:1,rooms:1,ch:1,facets:1,tests:1}?TAB:'profile'](P,$('#tc'));if(!(TAB in {links:1,rooms:1,ch:1,facets:1,tests:1}))addTree(P)}
+function addTree(P){const tc=$('#tc');if(!tc||!window.RATree)return;const box=document.createElement('section');box.className='card fade';box.style.cssText='margin-bottom:16px;padding:18px';
+ box.innerHTML=`<div class="row" style="align-items:baseline;gap:10px;flex-wrap:wrap"><h2 style="font-size:24px;margin:0">Дерево взаимосвязей</h2><span class="mu" style="font-size:14px">растёт с каждым тестом и разбором</span></div><div id="rtBox" style="margin-top:12px"></div><details style="margin-top:12px"><summary style="cursor:pointer;font-weight:800">История разборов и тестов</summary><div id="rtLog" class="mu" style="margin-top:8px">Загружаю…</div></details>`;
+ tc.prepend(box);
+ const tests=Object.entries(U.tests||{}).map(([id,r])=>{const t=(D.TESTS||[]).find(x=>x.id===id)||{};return{name:t.name||t.n||id,skills:(r&&r.skills)||[],arch:r&&r.arch}});
+ const draw=log=>{RATree.mount($('#rtBox'),RATree.build({name:(U.profile.name||'').split(' ')[0],ds:U.profile.ds,tests,log}));
+  $('#rtLog').innerHTML=log.length?log.slice(0,30).map(x=>`<a href="${x.k==='reading'?'reading?d='+encodeURIComponent(x.ds||''):x.k==='matrix'?'matrix':x.k==='compat'?'compat':'tests'}" style="display:flex;gap:10px;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--ln);text-decoration:none;color:inherit"><span><b style="color:var(--fg)">${esc(x.t)}</b>${x.sum?`<br><small>${esc(x.sum)}</small>`:''}</span><small>${new Date(x.at).toLocaleDateString('ru')}</small></a>`).join(''):'Пока пусто. Начни с <a href="reading">разбора-фильма</a> или <a href="rentgen?go=1">Рентгена</a> — всё сохранится сюда.'};
+ draw(window.RALOG?RALOG.local():[]);if(window.RALOG)RALOG.list().then(draw).catch(()=>{})}
+
 function avatar(file){if(!file)return;const img=new Image(),rd=new FileReader();rd.onload=()=>{img.onload=()=>{const c=document.createElement('canvas'),s=256;c.width=c.height=s;const g=c.getContext('2d'),m=Math.min(img.width,img.height);g.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,s,s);U.profile.avatar=c.toDataURL('image/jpeg',.82);save();render()};img.src=rd.result};rd.readAsDataURL(file)}
 
 function vNeedDs(){$('#tabsW').innerHTML='';const p=U.profile=U.profile||{};

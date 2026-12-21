@@ -307,7 +307,7 @@ body.vert .qt{font-size:clamp(28px,4.6vh,44px)}
 <div class="toast" id="toast"></div>
 
 <script src="packs.js"></script>
-<script src="ra-api.js"></script><script src="ra-shell.js"></script><script src="ra-emblem.js"></script><script src="ra-tests.js"></script><script src="ra-code.js"></script><script>RAShell('tests', { bar: false })</script>
+<script src="ra-api.js"></script><script src="ra-shell.js"></script><script src="ra-emblem.js"></script><script src="ra-tests.js"></script><script src="ra-log.js"></script><script src="ra-code.js"></script><script>RAShell('tests', { bar: false })</script>
 <script>
 (() => {
 'use strict';
@@ -933,7 +933,7 @@ async function result() {
   const blk = [];
   const f0 = F[top[0]], who = ST.role === 'host' ? 'гостя' : 'тебя';
   const fs = faceStats(), arch = pickArch(v), TR = traits(v, fs), mins = Math.max(1, Math.round(ST.ans.reduce((s2, a) => s2 + (a.dur || 0), 0) / 60000)), words = ST.ans.reduce((s2, a) => s2 + ((a.voice || '') + ' ' + (a.text || '') + ' ' + (a.extra || '')).trim().split(/\s+/).filter(Boolean).length, 0);
-  ST.arch = arch; if (window.RAT && ST.role !== 'host') RAT.mark(ST.pack ? ST.pack.id : 'rentgen', ST.mode === 'face' ? 'video' : ST.input);
+  ST.arch = arch; if (window.RAT && ST.role !== 'host') RAT.mark(ST.pack ? ST.pack.id : 'rentgen', ST.mode === 'face' ? 'video' : ST.input); try { if (window.RALOG && ST.role !== 'host') { const pid = ST.pack ? ST.pack.id : 'rentgen', A = arch && (arch.name || arch.n || arch.t) || ''; RALOG.add({ k: 'test', key: 'test:' + pid + ':' + new Date().toISOString().slice(0, 10), t: (ST.pack && ST.pack.id !== 'rentgen' ? 'Тест «' + ST.pack.n + '»' : 'Рентген Ра') + (A ? ' · ' + A : ''), ds: ST.ds || '', tags: [A].filter(Boolean) }); } } catch (e) {}
   blk.push({ k: 'событие', t: 'Рентген пройден', say: `Поздравляю. Рентген пройден. ${ST.role === 'host' ? 'Архетип гостя' : 'Твой архетип'} — ${arch.n}.`,
     h: `<div class="hero2"><div class="h2l"><div class="k">РаДар · Рентген Ра · ${new Date().toLocaleDateString('ru-RU')}</div><h2 class="big">${ST.role === 'host' ? 'Гость прошёл' : 'Ты прошёл'}<br><em>рентген.</em></h2>
       <div class="stats4"><div><b class="num" data-cu="${Q.length}">0</b><span>вопросов</span></div><div><b class="num" data-cu="12">0</b><span>граней</span></div><div><b class="num" data-cu="${mins}" data-suf=" мин">0</b><span>честности</span></div>${fs ? `<div><b class="num" data-cu="${fs.ev}">0</b><span>реакций лица</span></div>` : `<div><b class="num" data-cu="${words}">0</b><span>слов</span></div>`}</div>
