@@ -211,6 +211,23 @@ button.skl{font-family:inherit;color:inherit;border:0}
 .bsph{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:8px;margin-top:12px}.bsph div{border:1px solid var(--ln);border-radius:16px;padding:12px;background:var(--bg)}.bsph b{display:block;font-size:13px;color:var(--acT);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
 .bday{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:10px;margin-top:12px}@media(max-width:700px){.bday{grid-template-columns:minmax(0,1fr)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pv2 .pvc{height:170px;overflow:hidden;background:radial-gradient(90% 140% at 10% 0%,var(--bc),transparent 60%),radial-gradient(80% 120% at 100% 100%,color-mix(in srgb,var(--bc) 45%,#FF6A55),transparent 60%),var(--bg2)}
+.pvo{position:absolute;width:340px;height:340px;border-radius:50%;border:1px dashed color-mix(in srgb,var(--fg) 30%,transparent);left:-60px;top:-120px;animation:pvR 40s linear infinite}.pvo.b{width:220px;height:220px;left:auto;right:-40px;top:20px;animation-duration:26s;animation-direction:reverse}@keyframes pvR{to{transform:rotate(360deg)}}
+.pvcode{position:absolute;right:18px;bottom:14px;font:700 14px var(--num);letter-spacing:.1em;padding:6px 12px;border-radius:999px;background:rgba(7,8,10,.45);color:#F1EEE6;backdrop-filter:blur(8px)}
+.pv2 .pvb{padding:0 22px 24px}.pvtop{display:flex;align-items:flex-end;gap:18px;margin-top:-52px;flex-wrap:wrap}
+.pv2 .pvav{position:relative;left:auto;bottom:auto;width:112px;height:112px;border:4px solid var(--bg);box-shadow:0 0 0 3px var(--ac),0 10px 30px rgba(0,0,0,.35);font-size:40px;flex:none}
+.pvup{position:absolute;right:-2px;bottom:-2px;width:34px;height:34px;border-radius:50%;background:var(--ac);color:#07080A;display:grid;place-items:center;font:800 20px var(--ui);cursor:pointer;border:3px solid var(--bg)}
+.pvst{display:flex;gap:4px;flex:1;justify-content:space-around;min-width:240px;padding-bottom:6px}.pvst div{text-align:center}.pvst b{display:block;font:800 22px var(--num)}.pvst span{font-size:12.5px;color:var(--mu)}
+.pvbadge{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--ac);color:#07080A;font-size:14px}
+.pvhl{display:flex;gap:14px;overflow-x:auto;padding:14px 2px 4px}.pvhl .hl{display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;color:inherit;flex:none}.pvhl .hl span{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:26px;background:var(--bg2);box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--bc);transition:transform .2s}.pvhl .hl:hover span{transform:scale(1.06)}.pvhl .hl small{font-size:12px;font-weight:700;max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bizgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px;margin-top:14px}
+.pvbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 14px}@media(max-width:620px){.pvbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-left:-4px;padding:2px 4px}.pvbar::-webkit-scrollbar{display:none}.pvbar>*{flex:none}.pvbar .sp{display:none}.pvfill .ring{display:none}}
+.seg2{position:relative;display:inline-grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:999px;background:var(--cd);border:1px solid var(--ln)}.seg2 i{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:var(--fg);transition:transform .35s cubic-bezier(.3,1.3,.5,1)}.seg2.r i{transform:translateX(100%)}.seg2 button{position:relative;z-index:1;min-height:38px;padding:0 14px;border:0;background:none;color:var(--mu);font:800 13.5px var(--ui);cursor:pointer;white-space:nowrap}.seg2 button.on{color:var(--bg)}
+.pvfill{display:flex;gap:14px;align-items:center;padding:12px 16px;border-radius:20px;border:1px solid color-mix(in srgb,var(--ac) 40%,transparent);background:color-mix(in srgb,var(--ac) 7%,transparent);margin-bottom:12px}.pvfill b{display:block}.pvfill .mu{font-size:13.5px}
+.pvnote{padding:10px 14px;border-radius:14px;background:var(--cd);border:1px dashed var(--ln);font-size:14px;color:var(--mu);margin-bottom:12px}
+.bizhero{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;padding:clamp(18px,3vw,30px);border-radius:28px;border:1px solid color-mix(in srgb,var(--ac) 45%,transparent);background:radial-gradient(80% 140% at 100% 0%,color-mix(in srgb,var(--ac) 18%,transparent),transparent 60%),var(--cd)}
+.bizempty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:200px;border-radius:24px;border:2px dashed color-mix(in srgb,var(--ac) 50%,transparent);background:none;color:inherit;cursor:pointer;font-family:var(--ui);padding:20px;transition:background .2s}.bizempty:hover{background:color-mix(in srgb,var(--ac) 6%,transparent)}.bizempty span{font-size:40px;color:var(--ac)}.bizempty b{font-size:18px}.bizempty small{color:var(--mu);max-width:30ch;text-align:center}
+.ctabs{scrollbar-width:none}.ctabs::-webkit-scrollbar{display:none}.ctabs button{display:inline-flex;align-items:center;gap:7px}.ctabs button svg{width:17px;height:17px;flex:none}
 </style>
 </head>
 <body>
@@ -220,15 +237,15 @@ button.skl{font-family:inherit;color:inherit;border:0}
 <div id="tabsW"></div>
 <main class="w" id="app" aria-live="polite"></main>
 <footer class="foot"><div class="w row"><span>РаДар · цифровая психология · Александр Ра</span><span class="sp"></span><a href="./">Главная</a><a href="rentgen">Рентген</a><a href="https://t.me/radar_cena" target="_blank" rel="noopener">Telegram</a></div></footer>
-<script src="ra-api.js?v=20261223b"></script><script src="ra-shell.js?v=20261223b"></script><script src="ra-emblem.js?v=20261223b"></script><script>RAShell('cab')</script>
-<script src="cabinet/radar-core.js?v=20261223b"></script>
-<script src="cabinet/data.js?v=20261223b"></script>
-<script src="ra-code.js?v=20261223b"></script>
-<script src="cabinet/store.js?v=20261223b"></script>
-<script src="cabinet/qrcode.js?v=20261223b"></script>
-<script src="cabinet/icons.js?v=20261223b"></script>
-<script src="cabinet/match.js?v=20261223b"></script>
-<script src="cabinet/radar3d.js?v=20261223b"></script>
-<script src="ra-log.js?v=20261223b"></script><script src="ra-tree.js?v=20261223b"></script><script src="cabinet/app.js?v=20261223b"></script>
+<script src="ra-api.js?v=20261223c"></script><script src="ra-shell.js?v=20261223c"></script><script src="ra-emblem.js?v=20261223c"></script><script>RAShell('cab')</script>
+<script src="cabinet/radar-core.js?v=20261223c"></script>
+<script src="cabinet/data.js?v=20261223c"></script>
+<script src="ra-code.js?v=20261223c"></script>
+<script src="cabinet/store.js?v=20261223c"></script>
+<script src="cabinet/qrcode.js?v=20261223c"></script>
+<script src="cabinet/icons.js?v=20261223c"></script>
+<script src="cabinet/match.js?v=20261223c"></script>
+<script src="cabinet/radar3d.js?v=20261223c"></script>
+<script src="ra-log.js?v=20261223c"></script><script src="ra-tree.js?v=20261223c"></script><script src="cabinet/app.js?v=20261223c"></script>
 </body>
 </html>

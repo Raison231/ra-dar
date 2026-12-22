@@ -88,6 +88,7 @@ input{font:600 18px var(--num);}#cn{font-family:var(--ui)}input{color:inherit;mi
    <a class="btn pri dtest" href="rentgen?go=1">Пройти Рентген Ра →</a>
    <p class="hint">10 вопросов · 12 граней · 16 архетипов. Текстом, голосом или по видео — 3 минуты.</p>
   </div>
+  <a class="rgx2" href="rentgen?go=1"><span class="nw">NEW</span><span id="rgxArt"></span><span><b>Рентген Ра</b><small>10 вопросов · 12 граней · 16 архетипов · 3 минуты</small></span><em>→</em></a>
   <div class="trust"><span>✓ без регистрации</span><span>✓ результат сразу</span><span>✓ сохранится в профиль, если захочешь</span></div>
  </div>
  <div class="radar"><canvas id="rc" aria-label="Радар четырёх чисел"></canvas></div>
@@ -114,6 +115,7 @@ B.forEach(function(b,k){b.onclick=function(){B.forEach(function(x){x.classList.t
 var kd=document.getElementById('kdq');kd.oninput=function(){var v=kd.value.replace(/\D/g,'').slice(0,8);kd.value=v.length>4?v.slice(0,2)+'.'+v.slice(2,4)+'.'+v.slice(4):v.length>2?v.slice(0,2)+'.'+v.slice(2):v};
 document.getElementById('kq').onsubmit=function(e){e.preventDefault();if(!/^\d{2}\.\d{2}\.\d{4}$/.test(kd.value.trim())){document.getElementById('kqe').textContent='Нужна дата в формате ДД.ММ.ГГГГ';return}location.href='key?d='+encodeURIComponent(kd.value.trim())+'&r='+document.getElementById('kr').value};})();
 </script>
+<section class="pathw" id="path"></section>
 <section class="strip"><div class="w"><div><b>4</b><span>числа личности по дате рождения</span></div><div><b>3000+</b><span>отзывов, по данным автора</span></div><div><b>20</b><span>тем для модулей: отношения, бизнес, дети, миссия</span></div><div><b>478</b><span>точек лица в модуле считывания</span></div></div></section>
 <style>
 .rgx{display:inline-flex;align-items:center;gap:10px;margin-top:14px;padding:10px 16px 10px 10px;border-radius:999px;border:1px solid var(--ln);text-decoration:none;font-weight:700;font-size:15px}.rgx span{background:var(--ac);color:var(--on);font:800 11px var(--num);padding:4px 8px;border-radius:999px}.rgx:hover{border-color:var(--ac)}
@@ -124,19 +126,43 @@ document.getElementById('kq').onsubmit=function(e){e.preventDefault();if(!/^\d{2
 .tool .chips{display:flex;flex-wrap:wrap;gap:6px}.tool .chips span{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;border:1px solid var(--ln)}
 .tool svg.deco{position:absolute;right:-30px;top:-30px;width:220px;height:220px;opacity:.5;pointer-events:none}
 </style>
-<section class="tools" id="tools"><div class="w">
- <div class="k">Инструменты Александра Ра</div>
- <div class="g" style="margin-top:14px">
-  <a class="tool big" href="rentgen?go=1"><svg class="deco" viewBox="0 0 100 100" fill="none" stroke="#FFB21A" stroke-width="1.2"><circle cx="50" cy="50" r="46" stroke-dasharray="2 5"/><polygon points="50,10 70,22 88,40 80,62 66,84 50,74 32,86 18,62 12,40 28,24"/></svg>
-   <div class="k">Тренажёр · для эфиров</div><h3>Рентген Ра</h3>
-   <p>10 вопросов, которые кажутся случайными, а на деле просвечивают 12 граней: страхи, самосаботаж, где ты скинул ответственность и где тащишь чужую, деньги, границы, прошлое. Ответ голосом, на видео или текстом — можно со считыванием лица.</p>
-   <div class="chips"><span>12 граней</span><span>голос · видео · текст</span><span>считывание лица</span><span>режим эфира 9:16</span></div>
-   <span class="go">Пройти рентген →</span></a>
-  <a class="tool" href="tracker"><div class="k">Календарь привычек</div><h3>Трекер 21 день</h3><p>Авторская таблица Ра: тело, финансы, аффирмации, знакомства, эфиры. Заполняй каждый день и смотри серию.</p><span class="go">Открыть трекер →</span></a>
-  <a class="tool" href="ra"><div class="k">Автор</div><h3>Александр Ра</h3><p>Страница автора: все тесты, инструменты, лента прохождений и подписка.</p><span class="go">Открыть страницу →</span></a>
-  <a class="tool" href="cabinet"><div class="k">Личный кабинет</div><h3>Твой архетип</h3><p>Бесплатный разбор по дате рождения, 84 психотипа, челленджи 3 · 7 · 21 день, профиль с бизнесом и поиск людей.</p><span class="go">Узнать архетип →</span></a>
+<section class="atools" id="tools"><div class="w">
+ <div class="k">Инструменты Александра Ра</div><h2 class="ath">Тренажёры, которые работают каждый день</h2>
+ <div class="ag">
+  <a class="at big" href="rentgen?go=1"><div class="atv" id="rgArt"></div>
+   <div class="att"><div class="k">Тренажёр · для эфиров · NEW</div><h3>Рентген Ра</h3>
+   <p>10 вопросов, которые кажутся случайными, а на деле просвечивают 12 граней: страхи, самосаботаж, ответственность, деньги, границы, прошлое. Текстом, голосом или по видео — со считыванием лица.</p>
+   <div class="chips"><span>12 граней</span><span>16 архетипов</span><span>голос · видео · текст</span><span>режим эфира 9:16</span></div>
+   <span class="go">Пройти Рентген →</span></div></a>
+  <a class="at" href="tracker" data-art="tracker"><div class="k">Календарь привычек</div><h3>Трекер 21 день</h3><p>Авторская таблица Ра: тело, финансы, аффирмации, знакомства, эфиры. Крестик — сделал.</p><span class="go">Открыть трекер →</span></a>
+  <a class="at" href="key" data-art="key"><div class="k">Новое · про других</div><h3>Ключ к человеку</h3><p>Дата партнёра, клиента или начальника — и ты знаешь, как с ним говорить и чего не делать.</p><span class="go">Получить ключ →</span></a>
+  <a class="at" href="ra" data-art="system"><div class="k">Автор</div><h3>Александр Ра</h3><p>Страница автора: все тесты, инструменты, лента прохождений и подписка.</p><span class="go">Открыть страницу →</span></a>
+  <a class="at" href="cabinet" data-art="cab"><div class="k">Личный кабинет</div><h3>Твой профиль</h3><p>Психотип, челленджи 3 · 7 · 21, бизнес и кейсы, дерево взаимосвязей.</p><span class="go">Открыть кабинет →</span></a>
+  <a class="at" href="club" data-art="club"><div class="k">По подписке</div><h3>Клуб РаДар</h3><p>Полная версия системы, закрытые тесты, эфиры и разборы участников.</p><span class="go">Вступить →</span></a>
  </div>
 </div></section>
+<style>
+.atools{padding:clamp(40px,6vw,80px) 0 0}.ath{font-size:clamp(30px,4.4vw,52px);margin:8px 0 18px;max-width:20ch}
+.ag{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}@media(max-width:900px){.ag{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.ag{grid-template-columns:minmax(0,1fr)}}
+.at{position:relative;display:flex;flex-direction:column;gap:8px;padding:22px;border-radius:28px;border:1px solid var(--ln);background:var(--cd);text-decoration:none;color:inherit;overflow:hidden;min-height:210px;transition:border-color .25s,transform .25s}
+.at:hover{border-color:var(--ac);transform:translateY(-3px)}.at h3{font-size:clamp(22px,2.6vw,30px);margin:2px 0}.at p{margin:0;color:var(--mu);font-size:15px;max-width:40ch}.at .go{margin-top:auto;font-weight:800;color:var(--acT)}
+.at>.mi{position:absolute;top:14px;right:14px;width:58px;height:58px;opacity:.9;transition:transform .35s}.at:hover>.mi{transform:scale(1.12) rotate(-4deg)}
+.at.big{grid-column:span 2;grid-row:span 2;padding:0;background:radial-gradient(90% 80% at 70% 20%,color-mix(in srgb,var(--ac) 20%,transparent),transparent 65%),var(--cd)}
+@media(max-width:560px){.at.big{grid-column:auto;grid-row:auto}}
+.at.big .atv{flex:1;min-height:260px;display:grid;place-items:center;padding:20px 20px 0}.at.big .atv svg{width:min(420px,90%);height:auto}
+.at.big .att{padding:0 24px 24px;display:flex;flex-direction:column;gap:8px}.at.big h3{font-size:clamp(32px,4.6vw,54px)}
+.at .chips{display:flex;gap:6px;flex-wrap:wrap}.at .chips span{padding:6px 11px;border-radius:999px;border:1px solid var(--ln);font-size:13px;font-weight:700}
+#acc{display:none!important}
+.rgx2{display:flex;align-items:center;gap:12px;margin-top:16px;padding:10px 18px 10px 10px;border-radius:22px;border:1px solid color-mix(in srgb,var(--ac) 55%,transparent);background:linear-gradient(110deg,color-mix(in srgb,var(--ac) 16%,transparent),transparent 70%);text-decoration:none;color:inherit;max-width:520px;transition:transform .25s,border-color .25s;position:relative;overflow:hidden}
+.rgx2:hover{transform:translateY(-2px);border-color:var(--ac)}.rgx2 svg{width:54px;height:54px;flex:none}.rgx2 b{display:block;font-size:16px}.rgx2 small{color:var(--mu);font-size:13px}.rgx2 em{font-style:normal;margin-left:auto;font:800 18px var(--ui);color:var(--acT)}
+.rgx2 .nw{position:absolute;top:8px;right:10px;font:800 10px var(--ui);letter-spacing:.1em;padding:3px 7px;border-radius:999px;background:var(--ac);color:var(--on,#07080A);animation:nwP 2s infinite}@keyframes nwP{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--ac) 0%,transparent),0 0 18px var(--ac)}}
+</style>
+<script>
+(function(){function go(){if(!window.raModArt)return setTimeout(go,60);var A=document.getElementById('rgArt');if(A){A.innerHTML=raModArt('rentgen','#FFB21A');}
+document.querySelectorAll('.at[data-art]').forEach(function(a){var m=raModule(a.dataset.art)||{c:'#FFB21A'};a.insertAdjacentHTML('afterbegin',raModArt(a.dataset.art,m.c,'mi'))});
+var r=document.getElementById('rgxArt');if(r)r.innerHTML=raModArt('rentgen','#FFB21A');}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();})();
+</script>
 
 
 <style>
@@ -294,7 +320,7 @@ function go(){if(!window.raModule){return setTimeout(go,60)}
 <style>
 .sys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--ln);border:1px solid var(--ln);border-radius:28px;overflow:hidden}
 @media(max-width:900px){.sys{grid-template-columns:minmax(0,1fr)}}
-.sys article{background:var(--bg);padding:24px;min-height:200px}.sys .i{font:700 14px var(--num);color:var(--acT)}.sys h3{font-size:24px;margin:30px 0 8px}.sys p{margin:0;color:var(--mu);font-size:15px}
+.sys article{background:var(--bg);padding:24px;min-height:200px;position:relative;transition:background .3s}.sys article:hover{background:color-mix(in srgb,var(--ac) 5%,var(--bg))}.sys .sa{display:block;width:120px;height:90px;margin:4px 0 -14px}.sys .i{font:700 14px var(--num);color:var(--acT)}.sys h3{font-size:24px;margin:22px 0 8px}.sys p{margin:0;color:var(--mu);font-size:15px}
 </style>
 
 <style>
@@ -303,6 +329,25 @@ function go(){if(!window.raModule){return setTimeout(go,60)}
 .fgo .d{display:flex;gap:6px;justify-content:center;margin-top:18px;font:700 min(60px,8vw)/1 var(--num)}.fgo .d span{display:inline-grid;place-items:center;width:1.05em;height:1.3em;border-radius:.18em;border:1px solid rgba(244,241,235,.12);background:rgba(244,241,235,.04);opacity:0;transform:translateY(-30px);transition:all .6s cubic-bezier(.3,1.4,.5,1)}.fgo .d span.p{width:.4em;border:0;background:none}.fgo.on .d span{opacity:1;transform:none}
 .fgo p{color:rgba(244,241,235,.6);margin-top:16px;opacity:0;transition:opacity .6s 1s}.fgo.on p{opacity:1}
 .fgo .ring{position:absolute;width:min(520px,120vw);aspect-ratio:1;border-radius:50%;border:1px dashed rgba(232,194,122,.25);animation:fgr 18s linear infinite}@keyframes fgr{to{transform:rotate(360deg)}}
+.modw{border:1px solid var(--ln);border-radius:32px;padding:clamp(14px,2.4vw,28px);background:radial-gradient(70% 50% at 100% 0%,color-mix(in srgb,var(--pc) 7%,transparent),transparent 70%),var(--cd);display:flex;flex-direction:column}
+.modw>.mhd{order:-1;display:flex;gap:10px;align-items:center;margin-bottom:6px}
+.mtg{flex:1;display:flex;gap:14px;align-items:center;padding:6px;border:0;background:none;color:inherit;text-align:left;cursor:pointer;border-radius:20px;transition:background .2s}.mtg:hover{background:color-mix(in srgb,var(--pc) 7%,transparent)}
+.mtg svg.ma{width:58px;height:58px;flex:none}.mtg .t{flex:1;min-width:0}.mtg small{display:block;font:800 11px var(--ui);letter-spacing:.14em;text-transform:uppercase;color:var(--pc)}.mtg b{display:block;font-size:clamp(15px,1.6vw,18px);margin-top:4px}
+.mtg .chev{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--ln);flex:none;transition:transform .35s}.mtg .chev svg{width:18px;height:18px}
+.mopen{white-space:nowrap;padding:10px 16px;border-radius:999px;border:1px solid color-mix(in srgb,var(--pc) 50%,transparent);color:var(--pc);font:800 14px var(--ui);text-decoration:none;transition:background .2s}.mopen:hover{background:color-mix(in srgb,var(--pc) 12%,transparent)}.mopen span{display:inline-block;transition:transform .2s}.mopen:hover span{transform:translateX(3px)}
+@media(max-width:620px){.mopen{display:none}}
+.mbody{display:grid;grid-template-rows:1fr;transition:grid-template-rows .5s cubic-bezier(.2,.9,.2,1),opacity .4s}.mbin{overflow:hidden;min-height:0}
+.mclosed .mbody{grid-template-rows:0fr;opacity:0}.mclosed .mtg .chev{transform:rotate(-90deg)}
+section.sec.mclosed,section.club.mclosed{padding-top:14px}.mclosed .modw>.mhd{margin-bottom:0}
+html[data-focus] .mhd{display:none}
+.pathw{padding:clamp(20px,3vw,36px) 0 6px}
+.pth{border:1px solid var(--ln);border-radius:28px;padding:18px;background:var(--cd)}.pthh{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.pthh>div:first-child{flex:1 1 260px}.pthh b{display:block;font-size:18px;margin-top:4px}
+.pbar{flex:1 1 200px;height:8px;border-radius:6px;background:var(--ln);overflow:hidden}.pbar i{display:block;height:100%;background:linear-gradient(90deg,#FF6A55,var(--ac));border-radius:6px}
+.psteps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}@media(max-width:860px){.psteps{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}.pst{flex:0 0 46%;scroll-snap-align:start}}
+.pst{position:relative;display:flex;flex-direction:column;gap:4px;padding:14px;border-radius:20px;border:1px solid var(--ln);text-decoration:none;color:inherit;transition:transform .2s,border-color .2s}.pst:hover{transform:translateY(-2px);border-color:var(--pc)}
+.pst svg{width:46px;height:46px}.pst b{font-size:15px}.pst small{font-size:12.5px;color:var(--mu)}.pst .pn{position:absolute;top:10px;right:12px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:800 12px var(--ui);border:1px solid var(--ln)}
+.pst.ok .pn{background:#8EE3B4;color:#07080A;border:0}.pst.nx{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 8%,transparent)}.pst.nx .pn{background:var(--ac);color:#07080A;border:0}
+.pst em{font-style:normal;font:800 11px var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--acT);margin-top:4px}
 .modban{display:flex;gap:14px;align-items:center;padding:12px 14px 12px 12px;margin:0 0 18px;border-radius:22px;border:1px solid var(--ln);background:radial-gradient(80% 140% at 0% 50%,color-mix(in srgb,var(--pc) 16%,transparent),transparent 70%),var(--cd);text-decoration:none;color:inherit}
 .modban svg{width:64px;height:64px;flex:none}.modban .t{flex:1}.modban small{display:block;font:800 11px var(--ui);letter-spacing:.14em;text-transform:uppercase;color:var(--pc)}.modban b{display:block;font-size:16px;margin-top:3px}.modban .go{font:800 14px var(--ui);color:var(--pc);white-space:nowrap}
 @media(max-width:520px){.modban .go{display:none}.modban:after{content:"→";font-size:20px;color:var(--pc)}}
@@ -322,7 +367,20 @@ html[data-focus] .modban,html[data-focus] #club{display:none!important}
 window.raFilmGo=function(ds,nm){var o=document.createElement('div');o.className='fgo';o.innerHTML='<div class="ring"></div><div><h2>'+(nm?'Привет, '+String(nm).replace(/[<>&"]/g,'')+'.':'Добро пожаловать.')+'</h2><div class="d">'+ds.split('').map(function(c,i){return c==='.'?'<span class="p">.</span>':'<span style="transition-delay:'+(.4+i*.07).toFixed(2)+'s">'+c+'</span>'}).join('')+'</div><p>Раскладываю твою дату рождения…</p></div>';document.body.append(o);requestAnimationFrame(function(){requestAnimationFrame(function(){o.classList.add('on')})});setTimeout(function(){if(window.RAFilm){RAFilm.start(ds,nm,true);setTimeout(function(){o.classList.remove('on');setTimeout(function(){o.remove()},500)},350)}else location.href='./?m=film&d='+encodeURIComponent(ds)+(nm?'&n='+encodeURIComponent(nm):'')},1900)};
 (function(){var ORDER=[['reading','top','Разбор по дате рождения'],['matrix','calc'],['compat','pair'],['scan','scan'],['cab','cabinet'],['tracker','tracker'],['club','club'],['system','system'],['products','products'],['community','community']];
 function go(){if(!window.raModule)return setTimeout(go,60);if(document.documentElement.getAttribute('data-focus'))return;var n=0;
- ORDER.forEach(function(x){var sec=document.getElementById(x[1]),m=raModule(x[0]);if(!sec||!m||x[1]==='top')return;n++;var w=sec.querySelector('.w');if(!w)return;var a=document.createElement('a');a.className='modban';a.href=m.h;a.style.setProperty('--pc',m.c);a.innerHTML=raModArt(x[0],m.c)+'<div class="t"><small>Модуль '+String(n).padStart(2,'0')+' · '+m.n+'</small><b>'+m.d+'</b></div><span class="go">Открыть модуль →</span>';w.insertBefore(a,w.firstChild)});
+ var ST={};try{ST=JSON.parse(localStorage.getItem('ra-mods')||'{}')}catch(e){}var OPEN={calc:1,pair:1,scan:1};
+ ORDER.forEach(function(x){var sec=document.getElementById(x[1]),m=raModule(x[0]);if(!sec||!m||x[1]==='top')return;n++;var w=sec.querySelector('.w');if(!w)return;
+  var body=document.createElement('div');body.className='mbody';var inner=document.createElement('div');inner.className='mbin';while(w.firstChild)inner.appendChild(w.firstChild);body.appendChild(inner);
+  var hd=document.createElement('div');hd.className='mhd';hd.style.setProperty('--pc',m.c);
+  hd.innerHTML='<button class="mtg" type="button" aria-expanded="true">'+raModArt(x[0],m.c)+'<span class="t"><small>Модуль '+String(n).padStart(2,'0')+' · '+m.n+'</small><b>'+m.d+'</b></span><i class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></i></button><a class="mopen" href="'+m.h+'">Открыть страницу <span>→</span></a>';
+  w.classList.add('modw');w.style.setProperty('--pc',m.c);w.appendChild(hd);w.appendChild(body);
+  var open=x[1] in ST?ST[x[1]]:!!OPEN[x[1]];var set=function(o){sec.classList.toggle('mclosed',!o);hd.querySelector('.mtg').setAttribute('aria-expanded',o?'true':'false')};set(open);
+  hd.querySelector('.mtg').onclick=function(){var o=sec.classList.contains('mclosed');set(o);ST[x[1]]=o;try{localStorage.setItem('ra-mods',JSON.stringify(ST))}catch(e){}if(o)setTimeout(function(){sec.scrollIntoView({behavior:'smooth',block:'start'})},120)}});
+ /* путь по системе: с чего начать и что дальше */
+ var L=[];try{L=JSON.parse(localStorage.getItem('ra-log')||'[]')}catch(e){}var has=function(k){return L.some(function(i){return k.indexOf(i.k)>=0})},auth=!!(window.RA&&RA.tok&&RA.tok());
+ var P=[['reading','Разбор по дате','4 числа, персонаж, 3 уровня',has(['reading','matrix']),'#top'],['rentgen','Рентген Ра','10 вопросов · 12 граней',has(['test']),'rentgen?go=1'],['key','Ключ к человеку','как говорить с другими',has(['key']),'key'],['cab','Профиль','всё сохранится в одном месте',auth,'cabinet'],['club','Клуб РаДар','полная версия системы',false,'club']];
+ var done=P.filter(function(p){return p[3]}).length,nx=P.findIndex(function(p){return !p[3]});
+ var pw=document.getElementById('path');if(pw){pw.innerHTML='<div class="w"><div class="pth"><div class="pthh"><div><div class="k">Твой путь по РаДару</div><b>'+(done?'Пройдено '+done+' из '+P.length+' — продолжай':'Начни с даты рождения — дальше РаДар поведёт сам')+'</b></div><div class="pbar"><i style="width:'+(done/P.length*100)+'%"></i></div></div><div class="psteps">'+P.map(function(p,i){var m=raModule(p[0])||{c:'#FFB21A'};return '<a class="pst '+(p[3]?'ok':'')+(i===nx?' nx':'')+'" href="'+p[4]+'" style="--pc:'+m.c+'"><span class="pn">'+(p[3]?'✓':i+1)+'</span>'+raModArt(p[0],m.c)+'<b>'+p[1]+'</b><small>'+p[2]+'</small>'+(i===nx?'<em>начни здесь</em>':'')+'</a>'}).join('')+'</div></div></div>';
+  var a0=pw.querySelector('a[href="#top"]');if(a0)a0.onclick=function(e){e.preventDefault();scrollTo({top:0,behavior:'smooth'});setTimeout(function(){var q=document.getElementById('qn');if(q)q.focus()},500)}}
  var ca=document.getElementById('clubArt');if(ca)ca.innerHTML=raModArt('club','#E8C27A');}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();})();
 </script>
@@ -338,6 +396,16 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  </div>
 </div></section>
 
+<script>
+(function(){var C='#FFB21A',A=[
+'<g fill="none" stroke="'+C+'"><polygon points="60,8 104,45 60,82 16,45" stroke-dasharray="200" stroke-dashoffset="200"><animate attributeName="stroke-dashoffset" values="200;0;0;200" dur="6s" repeatCount="indefinite"/></polygon>'+[[60,8],[104,45],[60,82],[16,45]].map(function(p,i){return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="5" fill="'+C+'"><animate attributeName="r" values="3;7;3" dur="3s" begin="'+(i*.5)+'s" repeatCount="indefinite"/></circle>'}).join('')+'<text x="60" y="50" text-anchor="middle" font-family="JetBrains Mono" font-weight="700" font-size="16" fill="'+C+'">4</text></g>',
+'<g fill="none" stroke="'+C+'"><path d="M10 45Q60 0 110 45Q60 90 10 45z" stroke-width="2"/><circle cx="60" cy="45" r="15"><animate attributeName="cx" values="48;72;48" dur="4s" repeatCount="indefinite"/></circle><circle cx="60" cy="45" r="6" fill="'+C+'"><animate attributeName="cx" values="48;72;48" dur="4s" repeatCount="indefinite"/></circle><path d="M10 45Q60 0 110 45" stroke-opacity=".5"><animate attributeName="d" values="M10 45Q60 0 110 45;M10 45Q60 45 110 45;M10 45Q60 0 110 45" keyTimes="0;.05;.1" dur="5s" repeatCount="indefinite"/></path></g>',
+'<g fill="none" stroke="'+C+'" stroke-linecap="round"><path d="M70 6Q40 8 38 34L30 48 38 52Q36 64 44 70L42 84" stroke-width="2"/>'+[[52,24],[44,44],[56,62]].map(function(p,i){return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3" fill="'+C+'"><animate attributeName="opacity" values=".2;1;.2" dur="2s" begin="'+(i*.4)+'s" repeatCount="indefinite"/></circle>'}).join('')+'<line x1="80" y1="10" x2="80" y2="80" stroke-opacity=".7"><animate attributeName="x1" values="30;100;30" dur="3s" repeatCount="indefinite"/><animate attributeName="x2" values="30;100;30" dur="3s" repeatCount="indefinite"/></line></g>',
+'<g fill="none" stroke="'+C+'">'+[[40,30],[80,30],[40,62],[80,62]].map(function(p,i){return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="16" fill="'+C+'" fill-opacity=".1"><animate attributeName="fill-opacity" values=".05;.5;.05" dur="4s" begin="'+i+'s" repeatCount="indefinite"/></circle>'}).join('')+'<circle cx="60" cy="46" r="40" stroke-dasharray="2 6"><animateTransform attributeName="transform" type="rotate" from="0 60 46" to="360 60 46" dur="20s" repeatCount="indefinite"/></circle></g>',
+'<g fill="none" stroke="'+C+'" stroke-width="1.8">'+[0,1,2].map(function(i){return '<rect x="40" y="12" width="40" height="62" rx="7" fill="#0C0D10" transform="rotate('+(-14+i*14)+' 60 70)"><animateTransform attributeName="transform" type="rotate" values="'+(-14+i*14)+' 60 70;'+(-24+i*24)+' 60 70;'+(-14+i*14)+' 60 70" dur="4s" repeatCount="indefinite"/></rect>'}).join('')+'<circle cx="60" cy="40" r="7" fill="'+C+'"/></g>',
+'<g fill="none" stroke="'+C+'" stroke-width="1.8"><rect x="22" y="24" width="38" height="38" rx="8" transform="rotate(-12 41 43)"><animateTransform attributeName="transform" type="rotate" values="-12 41 43;348 41 43" dur="6s" repeatCount="indefinite"/></rect><circle cx="35" cy="37" r="3" fill="'+C+'"/><circle cx="47" cy="49" r="3" fill="'+C+'"/>'+[0,1,2].map(function(i){return '<ellipse cx="86" cy="'+(62-i*10)+'" rx="16" ry="5" fill="#0C0D10"><animate attributeName="cy" values="'+(80-i*10)+';'+(62-i*10)+';'+(62-i*10)+'" dur="3s" begin="'+(i*.3)+'s" repeatCount="indefinite"/></ellipse>'}).join('')+'</g>'];
+document.querySelectorAll('#system .sys article').forEach(function(a,i){if(A[i])a.insertAdjacentHTML('afterbegin','<svg class="sa" viewBox="0 0 120 90">'+A[i]+'</svg>')});})();
+</script>
 <style>
 .prod{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 @media(max-width:980px){.prod{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.prod{grid-template-columns:minmax(0,1fr)}}
@@ -719,7 +787,7 @@ requestAnimationFrame(sdraw);
 .acc .in b{font-size:17px}.acc .in span{color:var(--mu);font-size:14px}.acc .sp{flex:1}.acc .bt{display:flex;gap:8px;flex-wrap:wrap}
 .acc a.b,.acc button.b{display:inline-flex;align-items:center;min-height:42px;padding:0 16px;border-radius:999px;border:1px solid var(--ln);background:none;color:inherit;font:800 14px var(--ui);cursor:pointer;text-decoration:none}.acc .b.p{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 </style>
-<script src="ra-api.js?v=20261223b"></script><script src="ra-shell.js?v=20261223b"></script><script src="ra-emblem.js?v=20261223b"></script>
+<script src="ra-api.js?v=20261223c"></script><script src="ra-shell.js?v=20261223c"></script><script src="ra-emblem.js?v=20261223c"></script>
 <script>
 RAShell('home');
 (async()=>{const el=document.getElementById('acc'),e=raEsc;const draw=u=>{el.innerHTML=u?`<div class="in">${RAEmblem(u.arch||'Пилот',46)}<div><b>Привет, ${e(u.name||u.login)}</b><br><span>${u.tests?`Тестов: ${u.tests}`:'Пройди первый тест — откроется твой архетип'}${u.arch?' · '+e(u.arch):''}</span></div><span class="sp"></span><div class="bt"><a class="b p" href="account">Мой профиль</a><a class="b" href="${RAShell.href.cab}">Кабинет</a><a class="b" href="tests">Тесты</a></div></div>`
@@ -727,7 +795,7 @@ RAShell('home');
  const r=document.getElementById('aR'),l=document.getElementById('aL');if(r)r.onclick=()=>RAShell.auth('reg');if(l)l.onclick=()=>RAShell.auth('login');};
  const s=RA.session();draw(s&&s.user);if(s)draw(await RA.profile());})();
 </script>
-<script src="ra-modules.js?v=20261223b"></script><script src="ra-log.js?v=20261223b"></script><script src="ra-code.js?v=20261223b"></script><script src="ra-deep.js?v=20261223b"></script><script src="ra-film.js?v=20261223b"></script>
+<script src="ra-modules.js?v=20261223c"></script><script src="ra-log.js?v=20261223c"></script><script src="ra-code.js?v=20261223c"></script><script src="ra-deep.js?v=20261223c"></script><script src="ra-film.js?v=20261223c"></script>
 <script>
 (function () { var f = document.documentElement.getAttribute('data-focus'), m = document.documentElement.getAttribute('data-mod'); if (!f) return;
   var sec = document.getElementById(f), md = window.raModule && raModule(m); if (!sec || !md) return; document.title = md.n + ' · РаДар';

@@ -134,7 +134,9 @@ function newUser(){const o=calc(F),a=D.archOf(o,F.g),role=R.ROLE20[o.R]||[''];
 
 
 /* ================= КАБИНЕТ ================= */
-const TABS=[['profile','Профиль'],['links','Связи'],['rooms','Комнаты'],['ch','Челленджи'],['facets','Грани'],['tests','Тесты']];
+const TABS=[['profile','Профиль'],['biz','Бизнес'],['edit','О себе'],['links','Связи'],['rooms','Комнаты'],['ch','Челленджи'],['facets','Грани'],['tests','Тесты']];
+const TABI={profile:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',biz:'<rect x="3" y="7" width="18" height="13" rx="3"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>',links:'<circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8.6 10.7l6.8-3.4M8.6 13.3l6.8 3.4"/>',rooms:'<path d="M4 5h16v11H8l-4 4z"/>',ch:'<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 13l2 2 4-4"/>',facets:'<polygon points="12,3 21,9 18,20 6,20 3,9"/>',tests:'<ellipse cx="12" cy="12" rx="9" ry="5"/><circle cx="12" cy="12" r="2"/>'};
+{const qt=QS.get('tab');if(qt&&TABS.some(t=>t[0]===qt)){TAB=qt;LS.set('rc-tab',TAB)}}
 const ICONS=['💼','💻','🏠','💈','🎨','📈','🍽️','✈️','🧠','💪','📚','🎬','🛠️','💎','🌿','🚀','📸','🎧'];
 const COLORS=['#FFB21A','#FF7A9A','#7CE0B0','#9FB7FF','#E8A2FF','#FF9F6A','#7FD8FF','#F1EEE6'];
 const PRIVK={city:'Город',about:'О себе',tg:'Telegram',ig:'Instagram',avatar:'Фото',biz:'Бизнес',cases:'Кейсы',headline:'Чем занимаешься',offer:'Что даю',look:'Кого ищу',ds:'Дата рождения'};
@@ -147,14 +149,43 @@ function head(P){const p=U.profile,sk=skillsOf(U,P),cp=completeness(U);
  ${ring(cp,104,'профиль')}</section>`}
 function vCab(){const P=person(U);if(!P)return vNeedDs();migrate();
  if(U.profile.arch!==P.a.name){U.profile.arch=P.a.name;save()}
- $('#tabsW').innerHTML=`<div class="w"><nav class="tabs" aria-label="Кабинет">${TABS.map(t=>`<button data-tab="${t[0]}" class="${TAB===t[0]?'on':''}">${t[1]}${t[0]==='links'?'<span class="core">ядро</span>':''}</button>`).join('')}</nav></div>`;
+ if(!TABS.some(t=>t[0]===TAB))TAB='profile';
+ $('#tabsW').innerHTML=`<div class="w"><nav class="tabs ctabs" aria-label="Кабинет">${TABS.map(t=>`<button data-tab="${t[0]}" class="${TAB===t[0]?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${TABI[t[0]]||''}</svg><span>${t[1]}</span>${t[0]==='links'?'<span class="core">ядро</span>':''}${t[0]==='biz'&&!(U.profile.biz||[]).length?'<span class="core">+</span>':''}</button>`).join('')}</nav></div>`;
+ {const on=$('#tabsW .on');if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest',inline:'center'})}
  $('#tabsW').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{TAB=b.dataset.tab;LS.set('rc-tab',TAB);TQ=null;render();scrollTo({top:0})});
- app.innerHTML=head(P)+`<div id="tc" style="margin-top:22px"></div>`;
- $('#avf').onchange=e=>avatar(e.target.files[0]);
- ({profile:tProfile,links:tLinks,rooms:tRooms,ch:tCh,facets:tFacets,tests:tTests})[TAB in {profile:1,links:1,rooms:1,ch:1,facets:1,tests:1}?TAB:'profile'](P,$('#tc'));if(!(TAB in {links:1,rooms:1,ch:1,facets:1,tests:1}))addTree(P)}
+ app.innerHTML=(TAB==='profile'?'':head(P))+`<div id="tc" style="margin-top:${TAB==='profile'?0:22}px"></div>`;
+ if($('#avf'))$('#avf').onchange=e=>avatar(e.target.files[0]);
+ ({profile:tShow,biz:tBiz,edit:tProfile,links:tLinks,rooms:tRooms,ch:tCh,facets:tFacets,tests:tTests})[TAB](P,$('#tc'));if(TAB==='profile')addTree(P)}
+/* профиль-витрина: как в соцсетях, личный и публичный режимы */
+let PVMODE='me';
+function tShow(P,el){const p=U.profile,cp=completeness(U),miss=CPF.filter(([,f])=>!f(p)).map(x=>x[0]);
+ const data=PVMODE==='others'?{login:U.login,profile:visibleProfile(p),tests:U.tests,endorse:{},ch:chArr(U).map(a=>({len:a.len,ok:Object.values(a.marks||{}).filter(x=>x===1).length}))}:{login:U.login,profile:p,tests:U.tests,endorse:{},ch:chArr(U).map(a=>({len:a.len,ok:Object.values(a.marks||{}).filter(x=>x===1).length}))};
+ el.innerHTML=`<div class="fade"><div class="pvbar"><div class="seg2 ${PVMODE==='others'?'r':''}"><i></i><button data-pm="me" class="${PVMODE==='me'?'on':''}">Мой профиль</button><button data-pm="others" class="${PVMODE==='others'?'on':''}">Как видят другие</button></div><span class="sp"></span>
+  <button class="btn sm pri" id="sAddBiz">+ Бизнес</button><button class="btn sm" id="sAddCase">+ Кейс</button><button class="btn sm" id="sEdit">Редактировать</button><button class="btn sm" id="sQR">QR-визитка</button></div>
+  <div id="pvBox">${pview(data,{self:true,actions:false,own:true})}</div>
+  ${cp<1?`<div class="pvfill" style="margin-top:12px"><div>${ring(cp,64,'')}</div><div style="flex:1"><b>Профиль заполнен на ${pct(cp)}%</b><span class="mu">${miss.length?'Добавь: '+miss.slice(0,4).map(esc).join(', ')+'. Полный профиль открывает больше людей в Связях.':''}</span></div><button class="btn sm" id="sFill">Заполнить</button></div>`:''}
+  ${PVMODE==='others'?`<div class="pvnote">Так тебя видят в поиске и при знакомстве. Скрытые поля — в «О себе».${p.anon?' Включён анонимный режим.':''}</div>`:''}
+<div id="log"></div></div>`;
+ el.querySelectorAll('[data-pm]').forEach(b=>b.onclick=()=>{PVMODE=b.dataset.pm;render()});
+ $('#sAddBiz').onclick=()=>editBiz();$('#sAddCase').onclick=editCase;$('#sQR').onclick=cardModal;
+ const goEdit=()=>{TAB='edit';LS.set('rc-tab',TAB);render();scrollTo({top:0})};$('#sEdit').onclick=goEdit;if($('#sFill'))$('#sFill').onclick=goEdit;
+ bindPview($('#pvBox'),data,null);
+ const av=$('#pvBox .pvav');if(av&&PVMODE==='me'){av.insertAdjacentHTML('beforeend','<label class="pvup" title="Сменить фото">+<input type="file" accept="image/*" id="avf" hidden></label>');$('#avf').onchange=e=>avatar(e.target.files[0])}
+ if(location.hash==='#log')setTimeout(()=>{const t=document.querySelector('#rtLog');if(t){t.closest('details').open=true;t.scrollIntoView({behavior:'smooth'})}},600)}
+/* бизнес и кейсы — отдельный раздел, на виду */
+function tBiz(P,el){const p=U.profile,pv=p.priv||{},o=P.o;
+ el.innerHTML=`<div class="fade"><div class="bizhero"><div style="flex:1 1 280px"><div class="k">Бизнес и услуги</div><h2 style="font-size:clamp(26px,3.6vw,38px);margin:6px 0">${(p.biz||[]).length?'Твоя витрина: '+p.biz.length+' '+((p.biz.length===1)?'бизнес':'бизнеса'):'Покажи, чем ты занимаешься'}</h2><p class="mu" style="margin:0">Бизнесы и услуги видны в твоём профиле и в поиске «Связей». Люди могут заказать услугу или оставить заявку прямо из профиля.${pv.biz?' Сейчас раздел скрыт от других.':''}</p></div>
+  <div class="row"><button class="btn pri" id="addBiz">+ Добавить бизнес</button><button class="btn" id="addCase">+ Кейс</button></div></div>
+  <div class="bizgrid">${(p.biz||[]).map((b,i)=>bizBlock(b,i,'edit')).join('')||`<button class="bizempty" id="addBiz2"><span>＋</span><b>Первый бизнес</b><small>Название, сфера, цвет, иконка, сильные стороны и услуги с ценами</small></button>`}</div>
+  <div class="row" style="margin:26px 0 10px"><div class="k">Кейсы и проекты</div><span class="sp"></span><button class="btn sm" id="addCase2">+ Кейс</button></div>
+  <div class="g2">${(p.cases||[]).map((c,i)=>`<div class="case"><button class="mxs" data-del="cases:${i}" aria-label="Удалить" style="float:right">×</button><b>${esc(c.title)}</b>${c.desc?`<p class="mu" style="margin:6px 0 0">${esc(c.desc)}</p>`:''}${c.link?`<a class="lnk" href="${esc(url(c.link))}" target="_blank" rel="noopener nofollow">${esc(c.link.replace(/^https?:\/\//,''))} ↗</a>`:''}</div>`).join('')||'<p class="mu" style="margin:0">Покажи, что уже сделал: проект, результат, ссылка.</p>'}</div>
+  <div class="ins" style="margin-top:18px"><b>Инсайт:</b> людям с действием ${o.R} проще продавать так: ${esc(R.SELL20[o.R]||'')}.</div></div>`;
+ [$('#addBiz'),$('#addBiz2')].forEach(b=>b&&(b.onclick=()=>editBiz()));[$('#addCase'),$('#addCase2')].forEach(b=>b&&(b.onclick=editCase));
+ el.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const [k,i]=b.dataset.del.split(':');if(!confirm('Удалить?'))return;p[k].splice(+i,1);save();render()});
+ el.querySelectorAll('[data-ebiz]').forEach(b=>b.onclick=()=>editBiz(+b.dataset.ebiz))}
 function addTree(P){const tc=$('#tc');if(!tc||!window.RATree)return;const box=document.createElement('section');box.className='card fade';box.style.cssText='margin-bottom:16px;padding:18px';
  box.innerHTML=`<div class="row" style="align-items:baseline;gap:10px;flex-wrap:wrap"><h2 style="font-size:24px;margin:0">Дерево взаимосвязей</h2><span class="mu" style="font-size:14px">растёт с каждым тестом и разбором</span></div><div id="rtBox" style="margin-top:12px"></div><details style="margin-top:12px"><summary style="cursor:pointer;font-weight:800">История разборов и тестов</summary><div id="rtLog" class="mu" style="margin-top:8px">Загружаю…</div></details>`;
- tc.prepend(box);
+ tc.append(box);
  const tests=Object.entries(U.tests||{}).map(([id,r])=>{const t=(D.TESTS||[]).find(x=>x.id===id)||{};return{name:t.name||t.n||id,skills:(r&&r.skills)||[],arch:r&&r.arch}});
  const draw=log=>{RATree.mount($('#rtBox'),RATree.build({name:(U.profile.name||'').split(' ')[0],ds:U.profile.ds,tests,log}));
   $('#rtLog').innerHTML=log.length?log.slice(0,30).map(x=>`<a href="${x.k==='reading'?'reading?d='+encodeURIComponent(x.ds||''):x.k==='matrix'?'matrix':x.k==='compat'?'compat':'tests'}" style="display:flex;gap:10px;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--ln);text-decoration:none;color:inherit"><span><b style="color:var(--fg)">${esc(x.t)}</b>${x.sum?`<br><small>${esc(x.sum)}</small>`:''}</span><small>${new Date(x.at).toLocaleDateString('ru')}</small></a>`).join(''):'Пока пусто. Начни с <a href="reading">разбора-фильма</a> или <a href="rentgen?go=1">Рентгена</a> — всё сохранится сюда.'};
@@ -212,14 +243,18 @@ function pview(u,opt={}){const p=u.profile,o=numOf(p),a=o?D.archOf(o,p.g):null,s
   <div class="g2" style="margin-top:10px"><div class="ins" style="margin:0"><b>На чём строить:</b> ${esc(x.rt[0]||x.rel[1])}</div><div class="ins" style="margin:0"><b>Как вы спорите:</b> ты ${esc(x.argue[0]||'')}; он(а) ${esc(x.argue[1]||'')}</div></div></div>`}
  const sk=[...(a?a.base.light.t:[]),...Object.values(u.tests||{}).flatMap(t=>t.skills||[])];
  const en=u.endorse||{};
- return `<div class="pv"><div class="pvc" style="--bc:${esc(cov)}"><div class="pvav" style="${p.avatar?`background-image:url('${esc(p.avatar)}')`:''}">${p.avatar?'':ini(p.name)}</div></div>
- <div class="pvb"><div class="row"><h2 style="font-size:clamp(28px,4vw,40px)">${esc(p.name)}</h2>${u._demo?'<span class="demo">пример</span>':''}${p.anon?'<span class="chip">анонимно</span>':''}</div>
- <div class="mu" style="font-weight:700;margin-top:4px">${a?esc(a.sym+' '+a.name)+(a.master?' · '+esc(a.masterName):''):''}${p.city?' · '+esc(p.city):''}</div>
+ const nb=(p.biz||[]).length,nc=(p.cases||[]).length,ns=new Set(sk).size,nt=Object.keys(u.tests||{}).length;
+ return `<div class="pv pv2"><div class="pvc" style="--bc:${esc(cov)}"><i class="pvo"></i><i class="pvo b"></i>${o?`<div class="pvcode">${o.v.join(' · ')}</div>`:''}</div>
+ <div class="pvb"><div class="pvtop"><div class="pvav" style="${p.avatar?`background-image:url('${esc(p.avatar)}')`:''}">${p.avatar?'':ini(p.name)}</div>
+  <div class="pvst"><div><b>${nb}</b><span>бизнес</span></div><div><b>${nc}</b><span>кейсы</span></div><div><b>${ns}</b><span>навыки</span></div><div><b>${nt}</b><span>тесты</span></div></div></div>
+ <div class="row" style="margin-top:12px"><h2 style="font-size:clamp(26px,4vw,38px)">${esc(p.name)}</h2>${a?`<span class="pvbadge" title="${esc(a.name)}">${esc(a.sym)}</span>`:''}${u._demo?'<span class="demo">пример</span>':''}${p.anon?'<span class="chip">анонимно</span>':''}</div>
+ <div class="mu" style="font-weight:700;margin-top:4px">${a?esc(a.name)+(a.master?' · '+esc(a.masterName):''):''}${p.city?' · '+esc(p.city):''}</div>
+ ${nb?`<div class="pvhl">${p.biz.map((b,i)=>`<a href="#pvbiz${i}" class="hl" style="--bc:${esc(b.color||AC)}"><span>${esc(b.icon||'💼')}</span><small>${esc((b.name||'').slice(0,12))}</small></a>`).join('')}</div>`:''}
  ${p.headline?`<p style="font-weight:800;font-size:20px;margin:12px 0 4px">${esc(p.headline)}</p>`:''}${p.about?`<p class="mu" style="margin:4px 0 0;white-space:pre-line">${esc(p.about)}</p>`:''}
  ${o?`<div class="n4" style="margin:14px 0">${['сознание','действие','реализация','суть'].map((n,i)=>`<div><b>${o.v[i]}</b><span>${n}</span></div>`).join('')}</div>`:''}
  ${mt}
  ${opt.actions!==false&&!self?`<div class="row" style="margin:14px 0"><button class="btn pri" data-act="write">Написать</button><button class="btn" data-act="savelink">${U&&U.links&&U.links[u.login]?'✓ В связях':'+ В связи'}</button><button class="btn" data-act="invite">Позвать в челлендж</button>${p.tg?`<a class="btn" href="https://t.me/${esc(p.tg.replace(/^@/,''))}" target="_blank" rel="noopener">Telegram</a>`:''}${p.ig?`<a class="btn" href="https://instagram.com/${esc(p.ig.replace(/^@/,''))}" target="_blank" rel="noopener">Instagram</a>`:''}</div>`:''}
- ${(p.biz||[]).length?`<div class="k" style="margin-top:18px">Бизнес и услуги</div><div style="display:grid;gap:10px;margin-top:8px">${p.biz.map((b,i)=>bizBlock(b,i,self?'preview':'view')).join('')}</div>`:''}
+ ${(p.biz||[]).length?`<div class="k" style="margin-top:22px">Бизнес и услуги</div><div class="bizgrid" style="margin-top:8px">${p.biz.map((b,i)=>`<div id="pvbiz${i}">${bizBlock(b,i,self?'preview':'view')}</div>`).join('')}</div>`:''}
  ${(p.cases||[]).length?`<div class="k" style="margin-top:18px">Кейсы</div><div class="g2" style="margin-top:8px">${p.cases.map(c=>`<div class="case"><b>${esc(c.title)}</b>${c.desc?`<p class="mu" style="margin:6px 0 0">${esc(c.desc)}</p>`:''}${c.link?`<a class="lnk" href="${esc(url(c.link))}" target="_blank" rel="noopener nofollow">${esc(c.link.replace(/^https?:\/\//,''))} ↗</a>`:''}</div>`).join('')}</div>`:''}
  ${sk.length?`<div class="k" style="margin-top:18px">Навыки${self?'':' · подтверди +1'}</div><div class="chips" style="margin-top:8px">${[...new Set(sk)].map(s=>`<button class="skl ${self||u._demo?'':'en'}" data-en="${esc(s)}">${esc(s)}${en[s]?` <i>+${en[s]}</i>`:''}</button>`).join('')}</div>`:''}
  ${(p.look||[]).length||p.offer?`<div class="g2" style="margin-top:18px">${(p.look||[]).length?`<div><div class="k">Ищет</div><div class="chips" style="margin-top:8px">${p.look.map(l=>`<span class="chip">${esc(l)}</span>`).join('')}</div></div>`:''}${p.offer?`<div><div class="k">Может дать</div><p style="margin:8px 0 0;font-weight:700">${esc(p.offer)}</p></div>`:''}</div>`:''}
@@ -275,17 +310,15 @@ function tProfile(P,el){const p=U.profile,o=P.o,pv=p.priv;const cp=completeness(
   <label class="f">Фото и дата рождения</label><div class="row">${lk('avatar')}<span class="mu" style="font-size:13px">фото</span>${lk('ds')}<span class="mu" style="font-size:13px">дата (числа для мэтчинга видны всегда)</span></div>
   <label class="row" style="margin-top:16px;font-weight:700;cursor:pointer"><input type="checkbox" id="pp" ${p.public!==false?'checked':''} style="width:22px;min-height:22px"> Показывать профиль в Связях</label>
  </div>
- <div style="display:grid;gap:14px">
-  <div class="card"><div class="row"><div class="k">Бизнес и услуги ${lk('biz')}</div><span class="sp"></span><button class="btn sm pri" id="addBiz">+ Бизнес</button></div>
-   <div style="display:grid;gap:10px;margin-top:12px">${(p.biz||[]).map((b,i)=>bizBlock(b,i,'edit')).join('')||'<p class="mu" style="margin:0">Добавь своё дело: цвет, иконка, сильные стороны и услуги с ценами. Люди смогут заказать прямо из твоего профиля.</p>'}</div></div>
-  <div class="card"><div class="row"><div class="k">Кейсы и проекты ${lk('cases')}</div><span class="sp"></span><button class="btn sm" id="addCase">+ Кейс</button></div>
-   <div style="display:grid;gap:10px;margin-top:12px">${(p.cases||[]).map((c,i)=>`<div class="case"><button class="mxs" data-del="cases:${i}" aria-label="Удалить" style="float:right">×</button><b>${esc(c.title)}</b>${c.desc?`<p class="mu" style="margin:6px 0 0">${esc(c.desc)}</p>`:''}${c.link?`<a class="lnk" href="${esc(url(c.link))}" target="_blank" rel="noopener nofollow">${esc(c.link.replace(/^https?:\/\//,''))} ↗</a>`:''}</div>`).join('')||'<p class="mu" style="margin:0">Покажи, что уже сделал: проект, результат, ссылка.</p>'}</div></div>
- </div></div>
+ <div style="display:grid;gap:14px;align-content:start">
+  <div class="card"><div class="k">Видимость разделов</div><p class="mu" style="margin:6px 0 12px;font-size:14px">Что видят люди в твоём профиле и в поиске.</p><div class="row" style="gap:8px">${lk('biz')}<span class="mu" style="font-size:13px">бизнес</span>${lk('cases')}<span class="mu" style="font-size:13px">кейсы</span></div></div>
+  <div class="card"><div class="k">Бизнес и кейсы</div><p class="mu" style="margin:6px 0 12px;font-size:14px">${(p.biz||[]).length} бизнес · ${(p.cases||[]).length} кейсов</p><button class="btn sm pri" id="goBiz">Открыть раздел «Бизнес» →</button></div>
+ </div> </div></div>
  <div class="ins"><b>Инсайт профиля:</b> людям с действием ${o.R} проще продавать так: ${esc(R.SELL20[o.R]||'')}. Напиши это в строке «чем занимаешься».</div></div>`;
  const bind=(id,k)=>{const i=$('#'+id);i.oninput=()=>{p[k]=i.value;save()};i.onchange=()=>render()};
  [['pn','name'],['ph','headline'],['pc','city'],['pa','about'],['pt','tg'],['pi','ig'],['po','offer']].forEach(x=>bind(...x));
  $('#pp').onchange=e=>{p.public=e.target.checked;save();render()};$('#anon').onchange=e=>{p.anon=e.target.checked;save();render();toast(p.anon?'Анонимный режим включён':'Профиль снова открыт')};
- $('#asO').onclick=asOthers;$('#vc').onclick=cardModal;$('#addBiz').onclick=()=>editBiz();$('#addCase').onclick=editCase;
+ $('#asO').onclick=()=>{PVMODE='others';TAB='profile';LS.set('rc-tab',TAB);render();scrollTo({top:0})};$('#vc').onclick=cardModal;$('#goBiz').onclick=()=>{TAB='biz';LS.set('rc-tab',TAB);render();scrollTo({top:0})};
  el.querySelectorAll('[data-lock]').forEach(b=>b.onclick=e=>{e.preventDefault();const k=b.dataset.lock;pv[k]=!pv[k];if(!pv[k])delete pv[k];save();render()});
  el.querySelectorAll('[data-look]').forEach(b=>b.onclick=()=>{const L=new Set(p.look||[]);L.has(b.dataset.look)?L.delete(b.dataset.look):L.add(b.dataset.look);p.look=[...L];save();render()});
  el.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const [k,i]=b.dataset.del.split(':');if(!confirm('Удалить?'))return;p[k].splice(+i,1);save();render()});

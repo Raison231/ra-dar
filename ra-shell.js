@@ -76,9 +76,19 @@
 .rs-go{width:100%;min-height:54px;border-radius:999px;border:0;background:#F4F1EB;color:#0E0D11;font:800 16px Manrope,system-ui,sans-serif;cursor:pointer;margin-top:6px}.rs-go:disabled{opacity:.5}
 .rs-lnk{display:block;margin:12px auto 0;background:none;border:0;color:rgba(244,241,235,.6);font:700 14px Manrope,system-ui,sans-serif;text-decoration:underline;cursor:pointer}
 .rs-er{color:#FF6A55;font:700 13.5px Manrope,system-ui,sans-serif;min-height:1.3em;margin-top:4px}
-.rs-m{position:absolute;right:12px;top:calc(62px + env(safe-area-inset-top));width:260px;background:#141217;color:#F4F1EB;border:1px solid rgba(244,241,235,.1);border-radius:20px;padding:8px;box-shadow:0 20px 60px rgba(0,0,0,.5);animation:rsU .22s;z-index:121}
-.rs-m a,.rs-m button{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;border-radius:12px;border:0;background:none;color:inherit;font:700 14.5px Manrope,system-ui,sans-serif;text-decoration:none;cursor:pointer;text-align:left}.rs-m a:hover,.rs-m button:hover{background:rgba(244,241,235,.06)}.rs-m hr{border:0;border-top:1px solid rgba(244,241,235,.08);margin:6px 4px}
-.rs-mh{display:flex;gap:10px;align-items:center;padding:8px 10px 10px}.rs-mh b{display:block;font-size:15px}.rs-mh small{color:rgba(244,241,235,.55)}
+.rs-m{position:fixed;right:max(12px,calc((100vw - 1180px)/2));top:calc(66px + env(safe-area-inset-top));width:320px;max-width:calc(100vw - 24px);background:rgba(20,18,23,.96);color:#F4F1EB;border:1px solid rgba(255,178,26,.18);border-radius:24px;padding:10px;box-shadow:0 30px 80px rgba(0,0,0,.55);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);z-index:121;transform-origin:top right;animation:rsMi .28s cubic-bezier(.2,.9,.2,1);font-family:Manrope,system-ui,sans-serif}
+.rs-m.out{animation:rsMo .18s forwards}@keyframes rsMi{from{opacity:0;transform:translateY(-8px) scale(.96)}}@keyframes rsMo{to{opacity:0;transform:translateY(-6px) scale(.97)}}
+.rs-m svg{width:20px;height:20px;flex:none;transition:transform .25s}
+.rs-mh{display:flex;gap:12px;align-items:center;padding:10px;border-radius:18px;text-decoration:none;color:inherit;background:radial-gradient(120% 140% at 0% 0%,rgba(255,178,26,.16),transparent 60%);transition:background .2s}.rs-mh:hover{background:radial-gradient(120% 140% at 0% 0%,rgba(255,178,26,.26),transparent 60%)}
+.rs-mh .rs-av{box-shadow:0 0 0 2px #FFB21A,0 0 0 4px rgba(255,178,26,.25)}.rs-mh b{display:block;font-size:16px}.rs-mh small{color:rgba(244,241,235,.55)}.rs-mh>div{flex:1;min-width:0}.rs-mgo{opacity:.5}.rs-mh:hover .rs-mgo svg{transform:translateX(3px)}
+.rs-mq{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}.rs-mq a{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:16px;background:rgba(244,241,235,.04);border:1px solid rgba(244,241,235,.06);color:inherit;text-decoration:none;font:800 13.5px Manrope,system-ui;transition:all .22s}
+.rs-mq a svg{color:#FFB21A}.rs-mq a:hover{background:rgba(255,178,26,.1);border-color:rgba(255,178,26,.35);transform:translateY(-2px)}.rs-mq a:hover svg{transform:scale(1.12)}
+.rs-ml a,.rs-mf button{position:relative;display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;border-radius:14px;border:0;background:none;color:inherit;font:700 14.5px Manrope,system-ui,sans-serif;text-decoration:none;cursor:pointer;text-align:left;transition:background .2s,padding .2s}
+.rs-ml a svg,.rs-mf svg{opacity:.75}.rs-ml a:hover,.rs-mf button:hover{background:rgba(244,241,235,.06);padding-left:16px}.rs-ml a:hover svg{opacity:1;color:#FFB21A}
+.rs-mf{border-top:1px solid rgba(244,241,235,.08);margin-top:6px;padding-top:6px}
+.rs-mf .th i{position:relative;width:20px;height:20px;display:block}.rs-mf .th i svg{position:absolute;inset:0;transition:transform .4s,opacity .3s}.rs-mf .th i svg:last-child{opacity:0;transform:rotate(-90deg) scale(.5)}.rs-mf .th.l i svg:first-child{opacity:0;transform:rotate(90deg) scale(.5)}.rs-mf .th.l i svg:last-child{opacity:1;transform:none}
+.rs-mf .th em{margin-left:auto;width:36px;height:22px;border-radius:999px;background:rgba(244,241,235,.15);position:relative;transition:background .3s}.rs-mf .th em:after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#F4F1EB;transition:transform .3s cubic-bezier(.3,1.4,.5,1)}.rs-mf .th.l em{background:#FFB21A}.rs-mf .th.l em:after{transform:translateX(14px)}
+:root[data-theme=light] .rs-m{background:rgba(250,248,243,.97);color:#121116;border-color:rgba(18,17,22,.1)}:root[data-theme=light] .rs-mq a{background:rgba(18,17,22,.04);border-color:rgba(18,17,22,.06)}:root[data-theme=light] .rs-mh small{color:rgba(18,17,22,.55)}:root[data-theme=light] .rs-ml a:hover,:root[data-theme=light] .rs-mf button:hover{background:rgba(18,17,22,.05)}
 .rs-n{display:block;padding:12px 14px;border-radius:16px;background:rgba(244,241,235,.04);border:1px solid rgba(244,241,235,.07);margin:8px 0;color:inherit;text-decoration:none}.rs-n i{font-style:normal;font:800 10px system-ui;background:#FF4B3E;color:#fff;padding:2px 6px;border-radius:6px;margin-right:6px}.rs-n span,.rs-n small{display:block;opacity:.62;font-size:13px;margin-top:2px}
 .rs-st{display:inline-flex;align-items:center;gap:5px;font:800 11px/1 system-ui,sans-serif;padding:5px 9px;border-radius:999px;color:var(--sc);background:color-mix(in srgb,var(--sc) 14%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sc) 45%,transparent);white-space:nowrap}`;
   const css = () => { if (document.getElementById('rs-css')) return; const s = document.createElement('style'); s.id = 'rs-css'; s.textContent = CSS; document.head.append(s); };
@@ -114,15 +124,33 @@
 
   /* меню профиля */
   function menu(e) {
-    e.stopPropagation(); const old = document.querySelector('.rs-m'); if (old) return old.remove();
-    const u = RA.session().user, m = document.createElement('div'); m.className = 'rs-m';
-    m.innerHTML = `<div class="rs-mh">${ava(u, 44)}<div><b>${esc(u.name || u.login)}</b><small>@${esc(u.login)}</small></div></div><hr>
-      <a href="${HREF.me}">◉ Мой профиль</a><a href="${HREF.cab}">◎ Личный кабинет</a><a href="${HREF.me}#tests">▦ Мои тесты</a><a href="${HREF.people}">☍ Люди и подписки</a><a href="${HREF.me}#set">⚙ Настройки</a><hr>
-      <button id="rsTh">◐ Сменить тему</button><button id="rsOut">↩ Выйти</button>`;
+    e.stopPropagation(); const old = document.querySelector('.rs-m'); if (old) { old.classList.add('out'); return setTimeout(() => old.remove(), 180); }
+    const u = RA.session().user, m = document.createElement('div'); m.className = 'rs-m'; m.setAttribute('role', 'menu');
+    const C = HREF.cab, I = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+    const IC = {
+      prof: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+      biz: '<rect x="3" y="7" width="18" height="13" rx="3"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>',
+      read: '<path d="M4 5h16v14H4z"/><path d="M10 9l5 3-5 3z" fill="currentColor"/>',
+      link: '<circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8.6 10.7l6.8-3.4M8.6 13.3l6.8 3.4"/>',
+      cab: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+      test: '<ellipse cx="12" cy="12" rx="9" ry="5"/><circle cx="12" cy="12" r="2" fill="currentColor"/>',
+      key: '<circle cx="8" cy="12" r="4"/><path d="M12 12h9M17 12v3M20 12v2"/>',
+      club: '<path d="M4 17l-1-9 5 4 4-7 4 7 5-4-1 9z"/><path d="M4 20h16"/>',
+      sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+      moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+      out: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/>'
+    };
+    const light = document.documentElement.dataset.theme === 'light';
+    m.innerHTML = `<a class="rs-mh" href="${C}?tab=profile">${ava(u, 52)}<div><b>${esc(u.name || u.login)}</b><small>@${esc(u.login)}</small></div><span class="rs-mgo">${I('<path d="M9 6l6 6-6 6"/>')}</span></a>
+      <div class="rs-mq">${[['prof', 'Мой профиль', 'profile'], ['biz', 'Бизнес', 'biz'], ['read', 'Разборы', 'profile#log'], ['link', 'Связи', 'links']].map(x => `<a href="${C}?tab=${x[2]}" class="q">${I(IC[x[0]])}<span>${x[1]}</span></a>`).join('')}</div>
+      <div class="rs-ml">${[['cab', 'Кабинет', C], ['test', 'Тесты', HREF.tests], ['key', 'Ключ к человеку', MIRROR ? 'https://ra-dar.club/key' : 'key'], ['club', 'Клуб РаДар', MIRROR ? 'https://ra-dar.club/club' : 'club']].map(x => `<a href="${x[2]}">${I(IC[x[0]])}<span>${x[1]}</span></a>`).join('')}</div>
+      <div class="rs-mf"><button id="rsTh" class="th ${light ? 'l' : ''}"><i>${I(IC.moon)}${I(IC.sun)}</i><span>${light ? 'Светлая тема' : 'Тёмная тема'}</span><em></em></button><button id="rsOut">${I(IC.out)}<span>Выйти</span></button></div>`;
     document.body.append(m);
-    m.querySelector('#rsTh').onclick = () => { const r = document.documentElement; r.dataset.theme = r.dataset.theme === 'light' ? 'dark' : 'light'; try { localStorage.setItem('ra-theme', JSON.stringify(r.dataset.theme)); localStorage.setItem('radar-theme', JSON.stringify(r.dataset.theme)); } catch (x) {} };
-    m.querySelector('#rsOut').onclick = () => { RA.logout(); location.reload(); };
-    setTimeout(() => document.addEventListener('click', function f(ev) { if (!m.contains(ev.target)) { m.remove(); document.removeEventListener('click', f); } }), 0);
+    m.querySelector('#rsTh').onclick = ev => { ev.stopPropagation(); const r = document.documentElement; r.dataset.theme = r.dataset.theme === 'light' ? 'dark' : 'light'; try { localStorage.setItem('ra-theme', JSON.stringify(r.dataset.theme)); localStorage.setItem('radar-theme', JSON.stringify(r.dataset.theme)); } catch (x) {} const b = ev.currentTarget, L = r.dataset.theme === 'light'; b.classList.toggle('l', L); b.querySelector('span').textContent = L ? 'Светлая тема' : 'Тёмная тема'; };
+    m.querySelector('#rsOut').onclick = () => { RA.logout(); try { localStorage.removeItem('rc-token'); localStorage.removeItem('rc-cache'); } catch (x) {} location.reload(); };
+    const close = () => { m.classList.add('out'); setTimeout(() => m.remove(), 180); };
+    setTimeout(() => document.addEventListener('click', function f(ev) { if (!m.contains(ev.target)) { close(); document.removeEventListener('click', f); } }), 0);
+    m.addEventListener('keydown', ev => { if (ev.key === 'Escape') close(); });
   }
 
   /* уведомления: личные (лайки, подписки) + новое на платформе */
