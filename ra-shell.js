@@ -89,6 +89,20 @@
 .rs-mf .th i{position:relative;width:20px;height:20px;display:block}.rs-mf .th i svg{position:absolute;inset:0;transition:transform .4s,opacity .3s}.rs-mf .th i svg:last-child{opacity:0;transform:rotate(-90deg) scale(.5)}.rs-mf .th.l i svg:first-child{opacity:0;transform:rotate(90deg) scale(.5)}.rs-mf .th.l i svg:last-child{opacity:1;transform:none}
 .rs-mf .th em{margin-left:auto;width:36px;height:22px;border-radius:999px;background:rgba(244,241,235,.15);position:relative;transition:background .3s}.rs-mf .th em:after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#F4F1EB;transition:transform .3s cubic-bezier(.3,1.4,.5,1)}.rs-mf .th.l em{background:#FFB21A}.rs-mf .th.l em:after{transform:translateX(14px)}
 :root[data-theme=light] .rs-m{background:rgba(250,248,243,.97);color:#121116;border-color:rgba(18,17,22,.1)}:root[data-theme=light] .rs-mq a{background:rgba(18,17,22,.04);border-color:rgba(18,17,22,.06)}:root[data-theme=light] .rs-mh small{color:rgba(18,17,22,.55)}:root[data-theme=light] .rs-ml a:hover,:root[data-theme=light] .rs-mf button:hover{background:rgba(18,17,22,.05)}
+.rs-side{display:none}
+@media(min-width:1200px){body.rs-hs{padding-left:76px;transition:padding-left .4s cubic-bezier(.2,.9,.2,1)}body.rs-hs.rs-so{padding-left:264px}
+body.rs-hs .rs-side{display:block;position:fixed;left:0;top:0;bottom:0;width:76px;z-index:90;padding:calc(76px + env(safe-area-inset-top)) 10px 20px;background:rgba(10,9,12,.72);border-right:1px solid rgba(244,241,235,.07);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);overflow-y:auto;overflow-x:hidden;scrollbar-width:none;transition:width .4s cubic-bezier(.2,.9,.2,1);font-family:Manrope,system-ui,sans-serif;color:#F4F1EB}
+body.rs-hs.rs-so .rs-side{width:264px}.rs-side::-webkit-scrollbar{display:none}
+.rs-side nav{display:grid;gap:14px}.rs-sg{display:grid;gap:2px}.rs-sg small{font:800 10px Manrope,system-ui;letter-spacing:.14em;text-transform:uppercase;color:rgba(244,241,235,.38);padding:0 10px 4px;white-space:nowrap;opacity:0;height:0;overflow:hidden;transition:opacity .3s}
+.rs-so .rs-sg small{opacity:1;height:auto}
+.rs-side a{position:relative;display:flex;align-items:center;gap:12px;padding:7px;border-radius:16px;text-decoration:none;color:inherit;transition:background .2s}
+.rs-side a:hover{background:color-mix(in srgb,var(--pc) 10%,transparent)}.rs-side a.on{background:color-mix(in srgb,var(--pc) 16%,transparent)}.rs-side a.on:before{content:"";position:absolute;left:-10px;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--pc)}
+.rs-side svg.si{width:42px;height:42px;flex:none;padding:5px;border-radius:13px;background:rgba(244,241,235,.04);transition:transform .25s}.rs-side a:hover svg.si{transform:scale(1.08)}
+.rs-side a span{min-width:0;opacity:0;transform:translateX(-8px);transition:opacity .25s,transform .3s;white-space:nowrap}.rs-so .rs-side a span{opacity:1;transform:none;transition-delay:.08s}
+.rs-side a b{display:block;font-size:14px}.rs-side a em{display:block;font-style:normal;font-size:12px;color:rgba(244,241,235,.5);overflow:hidden;text-overflow:ellipsis}
+.rs-sb{position:absolute;top:calc(18px + 58px);right:10px;width:30px;height:30px;border-radius:50%;border:1px solid rgba(244,241,235,.14);background:#141217;color:#F4F1EB;display:grid;place-items:center;cursor:pointer;z-index:2;transition:transform .4s}.rs-sb svg{width:16px;height:16px}
+body.rs-hs:not(.rs-so) .rs-sb{transform:rotate(180deg);right:23px}body.rs-hs:not(.rs-so) .rs-side nav{margin-top:30px}body.rs-hs.rs-so .rs-side nav{margin-top:30px}
+:root[data-theme=light] body.rs-hs .rs-side{background:rgba(250,248,243,.85);color:#121116;border-color:rgba(18,17,22,.08)}:root[data-theme=light] .rs-side a em{color:rgba(18,17,22,.55)}:root[data-theme=light] .rs-sg small{color:rgba(18,17,22,.4)}:root[data-theme=light] .rs-sb{background:#fff;color:#121116}}
 .rs-n{display:block;padding:12px 14px;border-radius:16px;background:rgba(244,241,235,.04);border:1px solid rgba(244,241,235,.07);margin:8px 0;color:inherit;text-decoration:none}.rs-n i{font-style:normal;font:800 10px system-ui;background:#FF4B3E;color:#fff;padding:2px 6px;border-radius:6px;margin-right:6px}.rs-n span,.rs-n small{display:block;opacity:.62;font-size:13px;margin-top:2px}
 .rs-st{display:inline-flex;align-items:center;gap:5px;font:800 11px/1 system-ui,sans-serif;padding:5px 9px;border-radius:999px;color:var(--sc);background:color-mix(in srgb,var(--sc) 14%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sc) 45%,transparent);white-space:nowrap}`;
   const css = () => { if (document.getElementById('rs-css')) return; const s = document.createElement('style'); s.id = 'rs-css'; s.textContent = CSS; document.head.append(s); };
@@ -117,10 +131,34 @@
         <a class="${A('me')}" href="${HREF.me}">${u ? ava(u) : ico('people')}${u ? 'Профиль' : 'Войти'}</a>`;
       document.body.classList.add('rs-pad');
     }
-    countBell();
+    countBell(); side(u);
     if (u && !u.login && !RAShell._fix) { RAShell._fix = 1; RA.profile().then(() => RAShell(ACTIVE, OPTS)); }
   }
   RAShell.href = HREF; RAShell.ava = ava; RAShell.ico = ico;
+
+
+  /* левая панель на широких экранах: разделы платформы по порядку, раскрывается с описаниями */
+  function side(u) {
+    if (OPTS.side === false) return;
+    let el = document.getElementById('rsSide');
+    const W = () => innerWidth >= 1200;
+    if (!el) { el = document.createElement('aside'); el.id = 'rsSide'; el.className = 'rs-side'; document.body.append(el); addEventListener('resize', () => document.body.classList.toggle('rs-hs', W())); }
+    let open; try { open = JSON.parse(localStorage.getItem('ra-side') || 'null'); } catch (e) {} if (open == null) open = innerWidth >= 1440;
+    const ext = h => MIRROR ? 'https://ra-dar.club/' + h : h, C = HREF.cab;
+    const G = [['Начать', [['home', 'Главная', 'Карта системы и твой путь', HREF.home, 'home'], ['reading', 'Разбор по дате', 'Матрица, персонаж, 3 уровня', ext('reading'), 'reading'], ['rentgen', 'Рентген Ра', '10 вопросов · 12 граней', ext('rentgen?go=1'), 'rentgen'], ['key', 'Ключ к человеку', 'Как говорить с другими', ext('key'), 'key']]],
+      ['Инструменты', [['matrix', 'Матрица', 'Числа и 12 граней', HREF.matrix, 'matrix'], ['compat', 'Совместимость', 'Две даты — тип союза', ext('compat'), 'compat'], ['scan', 'Считывание лица', 'Эмоции камерой', ext('scan/'), 'scan'], ['tracker', 'Трекер 21 день', 'Привычки по дням', ext('tracker'), 'tracker'], ['tests', 'Все тесты', '13 тестов на торе', HREF.tests, 'tests']]],
+      ['Люди', [['people', 'Связи', 'Мэтчинг по коду', HREF.people, 'people'], ['system', 'Александр Ра', 'Автор системы', HREF.ra, 'ra'], ['club', 'Клуб РаДар', 'Полная версия', ext('club'), 'club']]]];
+    if (u) G.push(['Мой РаДар', [['cab', 'Профиль', 'Витрина и дерево связей', C + '?tab=profile', 'cab'], ['products', 'Бизнес', 'Услуги и кейсы', C + '?tab=biz', 'biz'], ['tracker', 'Челленджи', '3 · 7 · 21 день', C + '?tab=ch', 'ch']]]);
+    const pth = location.pathname + location.search, act = /rentgen/.test(pth) ? 'rentgen' : /reading|m=film/.test(pth) ? 'reading' : /\/key/.test(pth) ? 'key' : /club/.test(pth) ? 'club' : /compat|m=compat/.test(pth) ? 'compat' : /tracker|m=tracker/.test(pth) ? 'tracker' : /scan/.test(pth) ? 'scan' : /matrix|m=matrix/.test(pth) ? 'matrix' : /tab=biz/.test(pth) ? 'biz' : /tab=ch/.test(pth) ? 'ch' : /cabinet/.test(pth) ? 'cab' : (ACTIVE === 'home' || /\/$|index/.test(location.pathname)) && !ACTIVE.match(/tests|people|ra/) ? 'home' : ACTIVE;
+    const art = (id, c) => window.raModArt ? raModArt(id, c, 'si') : `<svg class="si" viewBox="0 0 120 120"><circle cx="60" cy="60" r="34" fill="none" stroke="${c}" stroke-width="6"/></svg>`;
+    const col = id => (window.raModule && raModule(id) && raModule(id).c) || '#FFB21A';
+    el.innerHTML = `<button class="rs-sb" id="rsSb" aria-label="Свернуть меню"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <nav>${G.map(([g, L]) => `<div class="rs-sg"><small>${g}</small>${L.map(x => `<a href="${x[3]}" class="${act === x[4] ? 'on' : ''}" style="--pc:${col(x[0])}" title="${x[1]}">${art(x[0], col(x[0]))}<span><b>${x[1]}</b><em>${x[2]}</em></span></a>`).join('')}</div>`).join('')}</nav>`;
+    const set = o => { open = o; document.body.classList.toggle('rs-so', o); try { localStorage.setItem('ra-side', JSON.stringify(o)); } catch (e) {} };
+    document.body.classList.toggle('rs-hs', W()); set(open);
+    el.querySelector('#rsSb').onclick = () => set(!open);
+    if (!window.raModArt && !side._w) { side._w = 1; setTimeout(() => { side._w = 0; if (window.raModArt) side(u); }, 700); }
+  }
 
   /* меню профиля */
   function menu(e) {

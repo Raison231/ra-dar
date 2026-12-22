@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0E0D11">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="ra-ui.css?v=20261223c">
+<link rel="stylesheet" href="ra-ui.css?v=20261223e">
 <style>
 main{padding-bottom:50px}
 .cover{position:relative;height:clamp(170px,28vw,300px);border-radius:0 0 36px 36px;overflow:hidden;margin:0 -18px;isolation:isolate;color:var(--gold);
@@ -53,12 +53,24 @@ main{padding-bottom:50px}
 .tl.big{grid-column:1/-1;min-height:180px;flex-direction:row;align-items:center;gap:18px}@media(max-width:640px){.tl.big{flex-direction:column;align-items:flex-start}}
 .pp{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}
 @media(max-width:560px){.cta{grid-template-columns:1fr 1fr}.cta .tgb{grid-column:span 2}.hd .ava{width:112px;height:112px}}
+.hi .c{background:var(--ln)!important;padding:2px!important}.hi.lv .c{background:conic-gradient(from 200deg,#FF4B3E,var(--gold),#FF4B3E)!important}.hi:hover .c{background:color-mix(in srgb,var(--gold) 60%,transparent)!important}
+.hi .c span .rat-wrap{display:block;width:78%;height:78%;position:relative}.hi .c span svg{width:100%!important;height:100%!important}.hi em{display:block;font-style:normal;margin-top:6px;line-height:1.25}
+.livebar{padding:10px 14px!important;border-color:var(--ln)!important;background:var(--cd)!important}.livebar b{font-size:14.5px}
+@media(min-width:1100px){main.wrap{max-width:1280px!important;display:grid;grid-template-columns:340px minmax(0,1fr);gap:0 28px;align-items:start}
+ main.wrap>.cover{grid-column:1/-1;height:190px}
+ .pside{position:sticky;top:80px;padding-bottom:20px}.pside .hd{margin-top:-74px}.pside .hd .ava{width:120px;height:120px}
+ .pside .nm h1{font-size:34px}.pside .nm p{font-size:14.5px}.pside .stt{grid-template-columns:repeat(2,minmax(0,1fr));margin:16px 0}.pside .stt b{font-size:22px}
+ .pside .cta{grid-template-columns:1fr 1fr}.pside .cta .tgb{grid-column:span 2}.pside .cta .btn{min-height:46px;font-size:14px}
+ .pside .hl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 6px;overflow:visible;padding-top:16px}.pside .hi{width:auto;font-size:11px}.pside .hi .c{width:58px;height:58px;margin:0 auto}
+ .pmain{padding-top:16px}.pmain .tb{margin:0;top:64px;border-radius:0 0 18px 18px}
+}
 </style>
 </head>
 <body>
 <header id="nav"></header>
 <main class="wrap">
  <div class="cover"><svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-opacity=".16"><circle cx="330" cy="40" r="40"/><circle cx="330" cy="40" r="80"/><circle cx="330" cy="40" r="120"/><circle cx="330" cy="40" r="160"/><circle cx="330" cy="40" r="200"/></g><path d="M330 40L330 -120A160 160 0 0 1 468 -40z" fill="currentColor" fill-opacity=".07"><animateTransform attributeName="transform" type="rotate" from="0 330 40" to="360 330 40" dur="18s" repeatCount="indefinite"/></path><g fill="currentColor"><circle cx="250" cy="70" r="2"><animate attributeName="opacity" values="0;1;0" dur="3s" repeatCount="indefinite"/></circle><circle cx="370" cy="120" r="2.4"><animate attributeName="opacity" values="0;1;0" dur="4s" begin="1s" repeatCount="indefinite"/></circle><circle cx="300" cy="150" r="1.6"><animate attributeName="opacity" values="0;1;0" dur="3.5s" begin="2s" repeatCount="indefinite"/></circle></g></svg></div>
+ <aside class="pside">
  <div class="hd"><span class="ava au" id="ava"><span>Ра</span></span></div>
  <div class="nm"><h1><span id="nm">Александр Ра</span><svg class="vf" viewBox="0 0 24 24" aria-label="Подтверждён"><path d="M12 1.5l2.6 2.1 3.3-.4 1 3.2 3 1.5-.9 3.2 1.7 2.9-2.6 2.1-.1 3.4-3.3.6-1.7 2.9-3-1.4-3 1.4-1.7-2.9-3.3-.6-.1-3.4L.4 14l1.7-2.9-.9-3.2 3-1.5 1-3.2 3.3.4z" fill="#E8C27A"/><path d="M7.5 12.3l3 3 6-6.3" fill="none" stroke="#0E0D11" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></h1>
   <div style="margin-top:10px"><span class="ra-st" style="--sc:#E8C27A">✦ Автор системы «РаДар»</span></div>
@@ -67,10 +79,13 @@ main{padding-bottom:50px}
  <div class="cta"><button class="btn pri" id="fol">Подписаться</button><a class="btn" href="tests">Пройти тест</a><a class="btn tgb" id="tg" target="_blank" rel="noopener">✈︎ Telegram</a></div>
  <div id="liveB"></div>
  <div class="hl" id="hl"></div>
+ </aside>
+ <section class="pmain">
  <nav class="tb" id="tb"></nav>
  <div id="tab"></div>
+ </section>
 </main>
-<script src="packs.js?v=20261223c"></script><script src="ra-api.js?v=20261223c"></script><script src="ra-shell.js?v=20261223c"></script><script src="ra-emblem.js?v=20261223c"></script><script src="ra-tests.js?v=20261223c"></script><script src="ra-modules.js?v=20261223c"></script>
+<script src="packs.js?v=20261223e"></script><script src="ra-api.js?v=20261223e"></script><script src="ra-shell.js?v=20261223e"></script><script src="ra-emblem.js?v=20261223e"></script><script src="ra-tests.js?v=20261223e"></script><script src="ra-modules.js?v=20261223e"></script>
 <script>
 (() => {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], esc = raEsc, toast = raToast;
@@ -142,7 +157,7 @@ function fill() {
   $('#tg').href = tg();
   const live = PUB && PUB.state && packs.find(p => p.id === PUB.state.activePack);
   $('#liveB').innerHTML = live ? `<a class="livebar" href="test?p=${esc(live.id)}"><i></i><div><b>В эфире: ${esc(live.em || '')} ${esc(live.n)}</b><div class="mu" style="font-size:13px">Пройди — карточка появится в трансляции</div></div></a>` : '';
-  $('#hl').innerHTML = packs.map(p => `<a class="hi" href="test?p=${esc(p.id)}"><div class="c">${RA.isNew(p) ? '<b>NEW</b>' : ''}<span>${esc(p.em || '✦')}</span></div>${esc(p.n)}</a>`).join('');
+  $('#hl').innerHTML = packs.map(p => `<a class="hi${live && live.id === p.id ? ' lv' : ''}" href="test?p=${esc(p.id)}" title="${esc(p.n)}"><div class="c"><span>${window.RAT && RAT.art ? RAT.art(p) : esc(p.em || '✦')}</span></div><em>${esc(p.n)}</em></a>`).join('');
   const f = followed(); $('#fol').textContent = f ? '✓ Вы подписаны' : 'Подписаться'; $('#fol').classList.toggle('on', f);
 }
 $('#fol').onclick = async () => {

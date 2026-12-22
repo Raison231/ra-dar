@@ -10,7 +10,7 @@
   const A = (attr, vals, dur, extra) => `<animate attributeName="${attr}" values="${vals}" dur="${dur}s" repeatCount="indefinite"${extra || ''}/>`;
   const R = (from, to, dur, cx = 100, cy = 100) => `<animateTransform attributeName="transform" type="rotate" from="${from} ${cx} ${cy}" to="${to} ${cx} ${cy}" dur="${dur}s" repeatCount="indefinite"/>`;
   const ART = {
-    rentgen: c => W(c, `<g fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="2.4" stroke-linecap="round"><ellipse cx="100" cy="46" rx="16" ry="19"/><path d="M100 66v76"/>${[0, 1, 2, 3, 4].map(i => `<path d="M100 ${80 + i * 13}c-${30 - i * 2} -4 -${38 - i * 3} 6 -${40 - i * 3} 14M100 ${80 + i * 13}c${30 - i * 2} -4 ${38 - i * 3} 6 ${40 - i * 3} 14"/>`).join('')}<path d="M78 150l22 14 22-14"/></g>
+    rentgen: c => window.raModArt ? window.raModArt('rentgen', c, 'rat-art') : W(c, `<g fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="2.4" stroke-linecap="round"><ellipse cx="100" cy="46" rx="16" ry="19"/><path d="M100 66v76"/>${[0, 1, 2, 3, 4].map(i => `<path d="M100 ${80 + i * 13}c-${30 - i * 2} -4 -${38 - i * 3} 6 -${40 - i * 3} 14M100 ${80 + i * 13}c${30 - i * 2} -4 ${38 - i * 3} 6 ${40 - i * 3} 14"/>`).join('')}<path d="M78 150l22 14 22-14"/></g>
       <g>${[...Array(9)].map((_, i) => `<circle cx="${28 + i * 18}" cy="182" r="1.6" fill="currentColor" opacity=".35"/>`).join('')}</g>
       <g><rect x="18" y="0" width="164" height="16" fill="${c}" opacity=".22">${A('y', '18;168;18', 4)}</rect><rect x="18" y="0" width="164" height="2.5" fill="${c}">${A('y', '25;175;25', 4)}</rect></g>
       <circle cx="100" cy="104" r="5" fill="${c}">${A('r', '4;8;4', 1.6)}${A('opacity', '1;.4;1', 1.6)}</circle>`),

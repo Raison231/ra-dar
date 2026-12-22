@@ -75,6 +75,7 @@ input{font:600 18px var(--num);}#cn{font-family:var(--ui)}input{color:inherit;mi
   <div class="k">Система «РаДар» · Александр Ра</div>
   <h1 style="margin-top:14px">Читай людей <em>по цифрам и лицу.</em></h1>
   <p class="l">Цифровая психология Александра Ра: по дате рождения, тестам и лицу. Начни бесплатно — без регистрации.</p>
+  <div class="dlab">С чего начнём?</div>
   <div class="door" id="door" role="tablist"><i></i><button type="button" class="on" data-d="me" role="tab">Про меня</button><button type="button" data-d="other" role="tab">Про другого</button><button type="button" data-d="test" role="tab">Тест</button></div>
   <div class="dp" data-p="me">
    <form class="qf" id="qf"><input id="qn" placeholder="Твоё имя" autocomplete="given-name" aria-label="Имя" style="font-family:var(--ui)"><input id="qd" inputmode="numeric" placeholder="ДД.ММ.ГГГГ" maxlength="10" aria-label="Дата рождения"><button class="btn pri" type="submit">Построить матрицу →</button></form>
@@ -91,7 +92,8 @@ input{font:600 18px var(--num);}#cn{font-family:var(--ui)}input{color:inherit;mi
   <a class="rgx2" href="rentgen?go=1"><span class="nw">NEW</span><span id="rgxArt"></span><span><b>Рентген Ра</b><small>10 вопросов · 12 граней · 16 архетипов · 3 минуты</small></span><em>→</em></a>
   <div class="trust"><span>✓ без регистрации</span><span>✓ результат сразу</span><span>✓ сохранится в профиль, если захочешь</span></div>
  </div>
- <div class="radar"><canvas id="rc" aria-label="Радар четырёх чисел"></canvas></div>
+ <div class="radar" aria-hidden="true"><canvas id="rc" aria-label="Радар четырёх чисел"></canvas></div>
+  <div class="hdemo" id="hdemo"><div class="hdh"><span class="dot"></span><span id="hdl">РаДар раскладывает дату…</span></div><div class="hdi" id="hdi"><div class="mx" id="hdmx"></div></div></div>
 </div></section>
 
 <style>
@@ -114,6 +116,31 @@ input{font:600 18px var(--num);}#cn{font-family:var(--ui)}input{color:inherit;mi
 B.forEach(function(b,k){b.onclick=function(){B.forEach(function(x){x.classList.toggle('on',x===b)});I.style.transform='translateX('+(k*100)+'%)';document.querySelectorAll('.dp').forEach(function(p){p.hidden=p.dataset.p!==b.dataset.d});var f=document.querySelector('.dp[data-p="'+b.dataset.d+'"] input');if(f&&matchMedia('(min-width:720px)').matches)f.focus()}});
 var kd=document.getElementById('kdq');kd.oninput=function(){var v=kd.value.replace(/\D/g,'').slice(0,8);kd.value=v.length>4?v.slice(0,2)+'.'+v.slice(2,4)+'.'+v.slice(4):v.length>2?v.slice(0,2)+'.'+v.slice(2):v};
 document.getElementById('kq').onsubmit=function(e){e.preventDefault();if(!/^\d{2}\.\d{2}\.\d{4}$/.test(kd.value.trim())){document.getElementById('kqe').textContent='Нужна дата в формате ДД.ММ.ГГГГ';return}location.href='key?d='+encodeURIComponent(kd.value.trim())+'&r='+document.getElementById('kr').value};})();
+</script>
+<style>
+.hero .radar{display:none}
+.hero .w{align-items:start}
+.hdemo{position:relative;border-radius:28px;border:1px solid var(--ln);background:radial-gradient(80% 60% at 50% 0%,color-mix(in srgb,var(--ac) 10%,transparent),transparent 70%),var(--cd);padding:12px;overflow:hidden;margin-top:clamp(0px,2vw,30px)}
+.hdh{display:flex;align-items:center;gap:8px;font:700 13px var(--ui);color:var(--mu);padding:2px 6px 10px}.hdh .dot{width:8px;height:8px;border-radius:50%;background:var(--ac);box-shadow:0 0 10px var(--ac);animation:hdP 1.6s infinite}@keyframes hdP{50%{opacity:.3}}
+.hdi{position:relative;overflow:hidden;transition:opacity .6s,filter .6s,transform .6s}.hdi.split{opacity:0;filter:blur(10px);transform:scale(.97)}
+.hdi .mx{position:absolute;left:0;top:0;width:1100px;transform-origin:0 0;margin:0;border:0;background:none;padding:0}
+.hdi .mx .cap{display:none}
+.dlab{font:800 12px var(--ui);letter-spacing:.14em;text-transform:uppercase;color:var(--mu);margin:18px 0 0}
+.door{margin-top:8px!important}.door i{background:var(--fg)!important}.door button.on{color:var(--bg)!important}
+@media(max-width:920px){.hero .w{display:flex;flex-direction:column;gap:0}.hero .w>div:first-child{display:contents}
+ .hero .w>div:first-child>.k{order:1}.hero .w>div:first-child>h1{order:2}.hdemo{order:3;margin:16px 0 4px;padding:8px;border-radius:22px}.hero .w>div:first-child>*:not(.k):not(h1){order:4}}
+</style>
+<script>
+(function(){var D=[['Анна','14.07.1985'],['Давид','29.11.1992'],['Ника','11.11.2011'],['Тимур','22.02.1977'],['Ева','05.05.1995']],i=0,run=false,vis=true;
+var hdi=document.getElementById('hdi'),mx=document.getElementById('hdmx'),lab=document.getElementById('hdl');if(!hdi)return;
+function fit(){var s=hdi.clientWidth/1100;mx.style.transform='scale('+s+')';hdi.style.height=Math.round(620*s+ (mx.querySelector('.ph')&&mx.querySelector('.ph').offsetParent?0:0))+'px'}
+addEventListener('resize',fit);
+function next(){if(!vis){run=false;return}run=true;if(!window.RAENG)return setTimeout(next,200);var d=D[i++%D.length],o=RAENG.rd(d[1]);if(!o)return next();
+ hdi.classList.remove('split');fit();lab.textContent=d[0]+' · '+d[1]+' — РаДар раскладывает дату';var dur=RAENG.buildMatrix(mx,o,d[0],'wide')||5000;fit();
+ setTimeout(function(){lab.textContent=d[0]+' · код '+o.L+'·'+o.R+'·'+o.B+'·'+o.top;},dur);
+ setTimeout(function(){hdi.classList.add('split');setTimeout(next,700)},dur+3800)}
+var io=new IntersectionObserver(function(e){vis=e[0].isIntersecting;if(vis&&!run)next()},{threshold:.1});io.observe(document.getElementById('hdemo'));
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){}})();
 </script>
 <section class="pathw" id="path"></section>
 <section class="strip"><div class="w"><div><b>4</b><span>числа личности по дате рождения</span></div><div><b>3000+</b><span>отзывов, по данным автора</span></div><div><b>20</b><span>тем для модулей: отношения, бизнес, дети, миссия</span></div><div><b>478</b><span>точек лица в модуле считывания</span></div></div></section>
@@ -562,8 +589,8 @@ function rd(ds){const m=/^(\d{2})\.(\d{2})\.(\d{4})$/.exec(ds||'');if(!m)return 
 const SVGNS='http://www.w3.org/2000/svg';
 function el(tag,attrs,parent,txt){const e=document.createElementNS(SVGNS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(txt!=null)e.textContent=txt;if(parent)parent.appendChild(e);return e}
 let TOK=0;
-function buildMatrix(box,o,name){
- const tok=++TOK,wide=box.clientWidth>=720,RMo=RM;
+function buildMatrix(box,o,name,force){
+ const tok=box._t=(box._t||0)+1,wide=force==='wide'||box.clientWidth>=720,RMo=RM;
  const VW=wide?1100:600,VH=wide?620:1080;
  box.innerHTML=`<div class="ph" id="mxPh">спираль даты…</div><svg viewBox="0 0 ${VW} ${VH}" role="img" aria-label="Матрица РаДар для ${esc(o.ds)}"></svg><div class="cap"><span><b>${esc(name||'Матрица')}</b> · ${esc(o.ds)}</span><span>сознание ${o.L} · действие ${o.R} · реализация ${o.B} · суть ${o.top}</span></div>`;
  const svg=box.querySelector('svg'),ph=box.querySelector('#mxPh');
@@ -573,7 +600,7 @@ function buildMatrix(box,o,name){
  const dd=o.digs.concat(o.r1);
  for(let i=0;i<N;i++){const r=el('line',{stroke:'currentColor','stroke-opacity':.25,'stroke-width':1.5},dna),a=el('circle',{r:wide?7:6,fill:'#FFB21A'},dna),b=el('circle',{r:wide?7:6,fill:'currentColor','fill-opacity':.7},dna);let t=null;if(i%2===0){t=el('text',{class:'tx','font-size':wide?15:13},dna,dd[(i/2)%dd.length])}nodes.push([r,a,b,t])}
  const hel=(ph0)=>{nodes.forEach(([r,a,b,t],i)=>{const x=40+i*dx,ph=ph0+i*.55,y1=cy+Math.sin(ph)*(wide?90:110),y2=cy-Math.sin(ph)*(wide?90:110);a.setAttribute('cx',x);a.setAttribute('cy',y1);b.setAttribute('cx',x);b.setAttribute('cy',y2);r.setAttribute('x1',x);r.setAttribute('x2',x);r.setAttribute('y1',y1);r.setAttribute('y2',y2);if(t){t.setAttribute('x',x);t.setAttribute('y',Math.min(y1,y2)-18)}})};
- let t0=performance.now();const spin=t=>{if(tok!==TOK)return;hel((t-t0)/320);if(t-t0<1500&&!RMo)requestAnimationFrame(spin)};hel(0);if(!RMo)requestAnimationFrame(spin);
+ let t0=performance.now();const spin=t=>{if(tok!==box._t)return;hel((t-t0)/320);if(t-t0<1500&&!RMo)requestAnimationFrame(spin)};hel(0);if(!RMo)requestAnimationFrame(spin);
  // геометрия
  const g=el('g',{},svg),V={},ang={top:-90,rt:-30,rb:30,bot:90,lb:150,lt:210};for(const k in ang){const a=ang[k]*Math.PI/180;V[k]=[cx+Math.cos(a)*HR,cy+Math.sin(a)*HR]}
  const lines=[];const L_=(x1,y1,x2,y2,cls='ln')=>{const l=el('line',{x1,y1,x2,y2,class:cls+' draw'},g);const len=Math.hypot(x2-x1,y2-y1);l.style.setProperty('--l',len);lines.push(l);return l};
@@ -619,7 +646,7 @@ function buildMatrix(box,o,name){
  [gIT,gTop,gIB,gBot,gLT,gLB,gRT,gRB].forEach(x=>x.classList.add('pop'));
  seq.push([t+300,()=>{ph.textContent='матрица построена ✓';dna.remove()}]);
  if(RMo){seq.forEach(([,f])=>f());return 0}
- seq.forEach(([tt,f])=>setTimeout(()=>{if(tok===TOK)f()},tt));
+ seq.forEach(([tt,f])=>setTimeout(()=>{if(tok===box._t)f()},tt));
  return t+300}
 /* ---------- распаковка ---------- */
 /* ---------- глубина и рекомендации ---------- */
@@ -787,7 +814,7 @@ requestAnimationFrame(sdraw);
 .acc .in b{font-size:17px}.acc .in span{color:var(--mu);font-size:14px}.acc .sp{flex:1}.acc .bt{display:flex;gap:8px;flex-wrap:wrap}
 .acc a.b,.acc button.b{display:inline-flex;align-items:center;min-height:42px;padding:0 16px;border-radius:999px;border:1px solid var(--ln);background:none;color:inherit;font:800 14px var(--ui);cursor:pointer;text-decoration:none}.acc .b.p{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 </style>
-<script src="ra-api.js?v=20261223c"></script><script src="ra-shell.js?v=20261223c"></script><script src="ra-emblem.js?v=20261223c"></script>
+<script src="ra-api.js?v=20261223e"></script><script src="ra-shell.js?v=20261223e"></script><script src="ra-emblem.js?v=20261223e"></script>
 <script>
 RAShell('home');
 (async()=>{const el=document.getElementById('acc'),e=raEsc;const draw=u=>{el.innerHTML=u?`<div class="in">${RAEmblem(u.arch||'Пилот',46)}<div><b>Привет, ${e(u.name||u.login)}</b><br><span>${u.tests?`Тестов: ${u.tests}`:'Пройди первый тест — откроется твой архетип'}${u.arch?' · '+e(u.arch):''}</span></div><span class="sp"></span><div class="bt"><a class="b p" href="account">Мой профиль</a><a class="b" href="${RAShell.href.cab}">Кабинет</a><a class="b" href="tests">Тесты</a></div></div>`
@@ -795,7 +822,7 @@ RAShell('home');
  const r=document.getElementById('aR'),l=document.getElementById('aL');if(r)r.onclick=()=>RAShell.auth('reg');if(l)l.onclick=()=>RAShell.auth('login');};
  const s=RA.session();draw(s&&s.user);if(s)draw(await RA.profile());})();
 </script>
-<script src="ra-modules.js?v=20261223c"></script><script src="ra-log.js?v=20261223c"></script><script src="ra-code.js?v=20261223c"></script><script src="ra-deep.js?v=20261223c"></script><script src="ra-film.js?v=20261223c"></script>
+<script src="ra-modules.js?v=20261223e"></script><script src="ra-log.js?v=20261223e"></script><script src="ra-code.js?v=20261223e"></script><script src="ra-deep.js?v=20261223e"></script><script src="ra-film.js?v=20261223e"></script>
 <script>
 (function () { var f = document.documentElement.getAttribute('data-focus'), m = document.documentElement.getAttribute('data-mod'); if (!f) return;
   var sec = document.getElementById(f), md = window.raModule && raModule(m); if (!sec || !md) return; document.title = md.n + ' · РаДар';
