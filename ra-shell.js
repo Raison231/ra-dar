@@ -131,7 +131,7 @@ body.rs-hs:not(.rs-so) .rs-sb{transform:rotate(180deg);right:23px}body.rs-hs:not
         <a class="${A('me')}" href="${HREF.me}">${u ? ava(u) : ico('people')}${u ? 'Профиль' : 'Войти'}</a>`;
       document.body.classList.add('rs-pad');
     }
-    countBell(); side(u);
+    countBell();
     if (u && !u.login && !RAShell._fix) { RAShell._fix = 1; RA.profile().then(() => RAShell(ACTIVE, OPTS)); }
   }
   RAShell.href = HREF; RAShell.ava = ava; RAShell.ico = ico;
