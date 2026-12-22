@@ -26,7 +26,7 @@ textarea{min-height:200px;font-weight:500;line-height:1.5}
  <p class="note">Пока выключен — в кабинетах он виден закрытым с подписью «Откроется, когда Александр Ра включит его». Включи — и люди смогут в него вступить.</p>
  <div id="f"><p class="note">Загружаю…</p></div>
 </div>
-<script src="ra-api.js?v=20261223f"></script>
+<script src="ra-api.js?v=20261224a"></script>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let TOK='';try{TOK=JSON.parse(localStorage.getItem('ra-admin-token')||'""')}catch(e){}
@@ -38,8 +38,11 @@ let TOK='';try{TOK=JSON.parse(localStorage.getItem('ra-admin-token')||'""')}catc
  <label>Сколько дней</label><input id="d" type="number" min="1" max="40" value="${ra.days||7}">
  <label>Описание</label><input id="s" value="${esc(ra.desc||'')}" placeholder="Для кого и зачем этот челлендж">
  <label>Задания · по одному в строке (в день выдаются по три, по кругу)</label><textarea id="tk" placeholder="Встань на рассвете и встреть солнце без телефона&#10;Позвони человеку, которому давно должен «спасибо»&#10;Запиши 3 решения, которые откладывал">${esc((ra.tasks||[]).join('\n'))}</textarea>
+ <h2 style="margin-top:28px">Контакты для записи на разбор</h2><p class="note">В финале разбора человек нажимает «Написать Александру» — откроется Telegram или WhatsApp с готовым сообщением: имя, дата, код и что он прошёл.</p>
+ <label>Telegram · username Александра</label><input id="ctg" value="${esc((c.contact||{}).tg||'')}" placeholder="например: alexander_ra">
+ <label>WhatsApp · номер с кодом страны</label><input id="cwa" value="${esc((c.contact||{}).wa||'')}" placeholder="например: 995555123456">
  <p class="err" id="e"></p><button class="btn" id="go">Сохранить</button>`;
  $('#go').onclick=async()=>{const tasks=$('#tk').value.split('\n').map(x=>x.trim()).filter(Boolean);if($('#on').checked&&!tasks.length){$('#e').textContent='Добавь хотя бы одно задание';return}
-  try{await RA.call('PUT','/api/admin/cab-config',{ra:{on:$('#on').checked,title:$('#t').value,days:+$('#d').value,desc:$('#s').value,tasks}},TOK);$('#e').style.color='#7CE0B0';$('#e').textContent='Сохранено ✓'}catch(e){$('#e').style.color='';$('#e').textContent=e.message}}})();
+  try{await RA.call('PUT','/api/admin/cab-config',{ra:{on:$('#on').checked,title:$('#t').value,days:+$('#d').value,desc:$('#s').value,tasks},contact:{tg:$('#ctg').value,wa:$('#cwa').value}},TOK);$('#e').style.color='#7CE0B0';$('#e').textContent='Сохранено ✓'}catch(e){$('#e').style.color='';$('#e').textContent=e.message}}})();
 </script>
 </body></html>

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Аналитика разборов · Кабинет Ра</title>
+<meta name="robots" content="noindex"><meta name="theme-color" content="#07080A">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#07080A;--fg:#F1EEE6;--mu:rgba(241,238,230,.58);--ln:rgba(241,238,230,.11);--cd:rgba(241,238,230,.045);--ac:#FFB21A;--ok:#7CE0B0;--ui:Manrope,system-ui,sans-serif;--num:'JetBrains Mono',ui-monospace,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 var(--ui);-webkit-font-smoothing:antialiased}
+a{color:var(--ac)}.w{width:min(1240px,calc(100% - 28px));margin:0 auto}
+header{position:sticky;top:0;z-index:9;background:rgba(7,8,10,.86);backdrop-filter:blur(14px);border-bottom:1px solid var(--ln)}
+header .w{display:flex;align-items:center;gap:12px;min-height:58px}header b{font-size:17px}header .sp{flex:1}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--ln);background:none;color:inherit;font:800 13px var(--ui);cursor:pointer;text-decoration:none}.btn.pri{background:var(--ac);color:#07080A;border-color:var(--ac)}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.05;margin:26px 0 6px;letter-spacing:-.03em}h2{font-size:20px;margin:0 0 12px}
+.note{color:var(--mu);margin:0}.k{font:800 11px var(--ui);letter-spacing:.14em;text-transform:uppercase;color:var(--ac)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:20px 0}.tabs button{border:1px solid var(--ln);background:none;color:var(--mu);border-radius:999px;padding:9px 15px;font:800 13.5px var(--ui);cursor:pointer}.tabs button.on{background:var(--fg);color:#07080A;border-color:var(--fg)}
+.card{border:1px solid var(--ln);background:var(--cd);border-radius:20px;padding:18px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.kpi>div{border:1px solid var(--ln);border-radius:16px;padding:14px;background:var(--cd)}.kpi b{display:block;font:700 30px/1 var(--num);letter-spacing:-.04em}.kpi span{font-size:12.5px;color:var(--mu)}
+.g2{display:grid;grid-template-columns:1.2fr 1fr;gap:14px;margin-top:14px}@media(max-width:860px){.g2{grid-template-columns:1fr}}
+.fun{display:grid;gap:9px}.fun>div{display:grid;grid-template-columns:150px 1fr 70px;gap:10px;align-items:center;font-size:13.5px}.fun i{display:block;height:26px;border-radius:8px;background:linear-gradient(90deg,#FF6A55,var(--ac));min-width:3px;transition:width 1s}.fun em{font:700 13px var(--num);font-style:normal;text-align:right}
+.bars{display:grid;gap:6px}.bars>div{display:grid;grid-template-columns:28px 1fr 40px;gap:8px;align-items:center;font-size:13px}.bars b{font:700 15px var(--num);color:var(--ac)}.bars i{height:12px;border-radius:6px;background:rgba(255,178,26,.55)}.bars em{font-style:normal;color:var(--mu);font:600 12px var(--num);text-align:right}
+.ins{display:grid;gap:8px;margin:0;padding:0;list-style:none}.ins li{padding:11px 13px;border-radius:14px;background:rgba(255,178,26,.06);border:1px solid rgba(255,178,26,.18);font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}th{text-align:left;font:800 11px var(--ui);letter-spacing:.1em;text-transform:uppercase;color:var(--mu);padding:10px 8px;border-bottom:1px solid var(--ln);white-space:nowrap;cursor:pointer}td{padding:10px 8px;border-bottom:1px solid var(--ln);vertical-align:middle}
+.tw{overflow-x:auto;border:1px solid var(--ln);border-radius:18px}.pb{width:120px;height:8px;border-radius:5px;background:rgba(241,238,230,.1);overflow:hidden}.pb i{display:block;height:100%;background:var(--ac)}
+.wv{display:inline-block;padding:3px 9px;border-radius:999px;font:800 11.5px var(--ui);background:rgba(241,238,230,.08)}.wv.l2{background:rgba(124,224,176,.15);color:var(--ok)}.wv.l3{background:rgba(120,160,255,.16);color:#9DB8FF}.wv.l4{background:rgba(255,178,26,.18);color:var(--ac)}
+.mono{font-family:var(--num)}.mu{color:var(--mu)}
+input.s{width:100%;max-width:340px;min-height:40px;border-radius:12px;border:1px solid var(--ln);background:var(--cd);color:inherit;padding:0 12px;font:600 14px var(--ui)}
+.mt{display:grid;gap:10px}.mt .m{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;padding:14px;border-radius:16px;border:1px solid var(--ln);background:var(--cd)}
+.mt .p b{display:block}.mt .p span{font-size:12.5px;color:var(--mu)}.mt .sc{font:800 22px var(--num);color:var(--ac);text-align:center}.mt .why{grid-column:1/-1;font-size:13px;color:var(--mu)}.mt .why b{color:var(--fg)}
+#gr{width:100%;height:auto;display:block;border-radius:20px;border:1px solid var(--ln);background:radial-gradient(60% 60% at 50% 50%,rgba(255,178,26,.06),transparent)}
+.lg{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;font-size:12.5px;color:var(--mu)}.lg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.empty{padding:30px;text-align:center;color:var(--mu)}
+</style></head><body>
+<header><div class="w"><a href="ra-pult-x7q2m" class="btn">← Кабинет Ра</a><b>Аналитика разборов</b><span class="sp"></span><button class="btn" id="rf">Обновить</button></div></header>
+<main class="w" id="app"><p class="note" style="margin-top:30px">Загружаю…</p></main>
+<script src="ra-api.js?v=20261224a"></script><script src="ra-code.js?v=20261224a"></script>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let TOK='';try{TOK=JSON.parse(localStorage.getItem('ra-admin-token')||'""')}catch(e){}
+const dr=n=>{n=Math.abs(+n||0);while(n>9)n=String(n).split('').reduce((a,b)=>a+ +b,0);return n};
+const COL=['#9A9AA5','#FF6A55','#7CE0B0','#FFB21A','#9DB8FF','#E58CFF','#5BD3E8','#F0E27A','#FF9A3C','#C9A6FF'];
+const ago=t=>{if(!t)return'—';const m=(Date.now()-t)/6e4;return m<1?'сейчас':m<60?Math.round(m)+' мин':m<1440?Math.round(m/60)+' ч':Math.round(m/1440)+' дн'};
+const LV={1:'Волна 1 · бесплатно',2:'Волна 2 · глубина',3:'Волна 3 · вне времени',4:'Волна 4 · к Александру'};
+let D=null,TAB='over',Q='',SORT='updated';
+async function load(){if(!TOK){$('#app').innerHTML='<p class="note" style="margin-top:30px">Сначала войди в <a href="ra-pult-x7q2m">кабинет Ра</a>.</p>';return}
+ try{D=await RA.call('GET','/api/admin/radar',null,TOK,15000)}catch(e){$('#app').innerHTML='<p class="note" style="margin-top:30px">Не получилось загрузить: '+esc(e.message)+(e.status===401?' — войди в <a href="ra-pult-x7q2m">кабинет Ра</a> заново.':'')+'</p>';return}
+ prep();render()}
+function codeOf(ds){try{const c=RACODE.code(ds);return c?c.pos.map(p=>p.v):null}catch(e){return null}}
+function prep(){
+ D.runs.forEach(r=>{r.P=(r.info&&r.info.P)||codeOf(r.ds)||[];r.real=dr(r.P[2]);r.pct=r.total?Math.round(r.seen/r.total*100):0;r.who=r.login?'@'+r.login:(r.name||'гость');r.reg=!!r.uid});
+ D.people.forEach(p=>{p.P=p.ds?codeOf(p.ds):null;p.real=p.P?dr(p.P[2]):null;p.run=D.runs.filter(r=>r.uid===p.uid).sort((a,b)=>b.seen-a.seen)[0]||null});
+}
+function render(){
+ const R=D.runs,n=R.length,reg=R.filter(r=>r.reg).length,l2=R.filter(r=>r.lvl>=2).length,l3=R.filter(r=>r.lvl>=3).length,l4=R.filter(r=>r.lvl>=4).length,ct=R.filter(r=>r.info&&r.info.contact).length;
+ const avg=n?Math.round(R.reduce((a,r)=>a+r.seen,0)/n):0,today=R.filter(r=>Date.now()-r.started<864e5).length;
+ $('#app').innerHTML=`<div class="k" style="margin-top:26px">кабинет Александра Ра</div><h1>Кто прошёл разбор и докуда</h1><p class="note">Каждый, кто запускает разбор по дате, пеленгуется здесь: сколько модулей увидел, до какой волны дошёл, какой у него код. Гости — анонимно, после регистрации разбор привязывается к профилю.</p>
+ <div class="tabs">${[['over','Обзор'],['runs','Все разборы · '+n],['match','Мэтчинг · '+D.people.length],['graph','Граф связей']].map(t=>`<button data-t="${t[0]}" class="${TAB===t[0]?'on':''}">${t[1]}</button>`).join('')}</div><div id="tb"></div>`;
+ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{TAB=b.dataset.t;render()});
+ const tb=$('#tb');
+ if(TAB==='over'){
+  const steps=[['Начали разбор',n],['Дошли до входа',R.filter(r=>(r.mx>=15||r.lvl>=2)).length],['Зарегистрировались',reg],['Волна 2',l2],['Волна 3',l3],['Волна 4 · к тебе',l4]],mx=Math.max(1,n);
+  const byReal=Array.from({length:10},(_,d)=>R.filter(r=>r.real===d).length),mR=Math.max(1,...byReal);
+  const drop={};R.filter(r=>r.lvl<4&&r.info&&r.info.last).forEach(r=>drop[r.info.last]=(drop[r.info.last]||0)+1);const dropT=Object.entries(drop).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const pers={};R.forEach(r=>{const p=r.info&&r.info.persona;if(p)pers[p]=(pers[p]||0)+1});const persT=Object.entries(pers).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  tb.innerHTML=`<div class="kpi"><div><b>${n}</b><span>разборов всего</span></div><div><b>${today}</b><span>за последние сутки</span></div><div><b>${reg}</b><span>привязаны к профилю</span></div><div><b>${avg}</b><span>модулей в среднем</span></div><div><b>${l4}</b><span>дошли до записи к тебе</span></div><div><b>${D.people.length}</b><span>профилей в базе</span></div></div>
+  <div class="g2"><div class="card"><h2>Воронка разбора</h2><div class="fun">${steps.map(s=>`<div><span>${s[0]}</span><i style="width:${s[1]/mx*100}%"></i><em>${s[1]} · ${Math.round(s[1]/mx*100)}%</em></div>`).join('')}</div></div>
+  <div class="card"><h2>Закономерности</h2><ul class="ins">${insights(R,byReal).map(t=>`<li>${t}</li>`).join('')||'<li>Пока мало данных — закономерности появятся после первых 10–20 разборов.</li>'}</ul></div></div>
+  <div class="g2"><div class="card"><h2>Число реализации у тех, кто проходит</h2><div class="bars">${byReal.map((c,d)=>d?`<div><b>${d}</b><i style="width:${c/mR*100}%;background:${COL[d]}"></i><em>${c}</em></div>`:'').join('')}</div></div>
+  <div class="card"><h2>Где останавливаются</h2>${dropT.length?`<div class="bars">${dropT.map(x=>`<div style="grid-template-columns:1fr 40px"><span>${esc(x[0])}</span><em>${x[1]}</em></div>`).join('')}</div>`:'<p class="note">Пока нет данных.</p>'}
+  <h2 style="margin-top:18px">Частые персонажи</h2>${persT.length?`<div class="bars">${persT.map(x=>`<div style="grid-template-columns:1fr 40px"><span>${esc(x[0])}</span><em>${x[1]}</em></div>`).join('')}</div>`:'<p class="note">Пока нет данных.</p>'}</div></div>`;
+ }
+ if(TAB==='runs'){
+  tb.innerHTML=`<input class="s" id="q" placeholder="Поиск: имя, логин, дата, код" value="${esc(Q)}"><div class="tw" style="margin-top:12px"><table><thead><tr><th data-s="who">Кто</th><th data-s="ds">Дата · код</th><th>Персонаж</th><th data-s="seen">Прошёл</th><th data-s="lvl">Волна</th><th>Где сейчас</th><th data-s="updated">Когда</th></tr></thead><tbody id="rb"></tbody></table></div>`;
+  const draw=()=>{const q=Q.toLowerCase(),L=D.runs.filter(r=>!q||[r.who,r.name,r.ds,r.code,r.info&&r.info.persona].join(' ').toLowerCase().includes(q)).sort((a,b)=>SORT==='who'||SORT==='ds'?String(a[SORT]).localeCompare(String(b[SORT])):(b[SORT]||0)-(a[SORT]||0));
+   $('#rb').innerHTML=L.map(r=>`<tr><td><b>${esc(r.name||'—')}</b><br><span class="mu">${r.login?`<a href="u?l=${esc(r.login)}">@${esc(r.login)}</a>`:'гость'}</span></td><td class="mono">${esc(r.ds)}<br><span class="mu">${esc(r.code||'')}</span></td><td>${esc(r.info&&r.info.persona||'')}</td><td><div class="pb"><i style="width:${r.pct}%"></i></div><span class="mu mono">${r.seen}/${r.total} · макс ${r.mx}</span></td><td><span class="wv l${r.lvl}">${LV[r.lvl]||r.lvl}</span></td><td class="mu">${esc(r.info&&r.info.last||'')}</td><td class="mu">${ago(r.updated)}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">Пока никто не прошёл разбор.</td></tr>'};
+  draw();$('#q').oninput=e=>{Q=e.target.value;draw()};tb.querySelectorAll('th[data-s]').forEach(th=>th.onclick=()=>{SORT=th.dataset.s;draw()});
+ }
+ if(TAB==='match'){const M=matches();
+  tb.innerHTML=`<p class="note">Мэтчинг считается автоматически по коду даты, бизнесам, анкетам и тестам. Каждый новый профиль сразу попадает в подбор. Это подсказки для знакомства — решение за тобой.</p>
+  <div class="mt" style="margin-top:14px">${M.slice(0,40).map(m=>`<div class="m"><div class="p"><b>${esc(m.a.name||m.a.login)}</b><span>@${esc(m.a.login)} · ${esc(m.a.ds||'без даты')}${m.a.biz.length?' · '+esc(m.a.biz.map(b=>b.name).join(', ')):''}</span></div><div class="sc">${m.s}</div><div class="p" style="text-align:right"><b>${esc(m.b.name||m.b.login)}</b><span>@${esc(m.b.login)} · ${esc(m.b.ds||'без даты')}${m.b.biz.length?' · '+esc(m.b.biz.map(b=>b.name).join(', ')):''}</span></div><div class="why">${m.why.join(' · ')}</div></div>`).join('')||'<div class="empty">Нужно хотя бы два профиля с датой рождения.</div>'}</div>`;
+ }
+ if(TAB==='graph'){tb.innerHTML=`<p class="note">Каждая точка — человек. Цвет — число реализации, размер — насколько глубоко он прошёл разбор. Линии — сильные совпадения из мэтчинга.</p><svg id="gr" viewBox="0 0 1000 700"></svg><div class="lg">${COL.map((c,d)=>d?`<span><i style="background:${c}"></i>${d}</span>`:'').join('')}</div>`;graph()}
+}
+function insights(R,byReal){const o=[],n=R.length;if(n<3)return o;
+ const top=byReal.map((c,d)=>[d,c]).filter(x=>x[0]).sort((a,b)=>b[1]-a[1])[0];if(top[1])o.push(`Чаще всего разбор проходят люди с числом реализации <b>${top[0]}</b> — ${Math.round(top[1]/n*100)}% всех.`);
+ const deep=Array.from({length:10},(_,d)=>{const L=R.filter(r=>r.real===d);return[d,L.length,L.length?L.filter(r=>r.lvl>=3).length/L.length:0]}).filter(x=>x[1]>=2).sort((a,b)=>b[2]-a[2])[0];if(deep&&deep[2])o.push(`Глубже всех идут «${deep[0]}-ки»: ${Math.round(deep[2]*100)}% из них доходят до третьей волны.`);
+ const g=R.filter(r=>(r.mx>=15||r.lvl>=2)&&!r.reg).length;if(g)o.push(`<b>${g}</b> ${g===1?'человек дошёл':'человек дошли'} до входа, но не зарегистрировались — тёплая аудитория для поста или эфира.`);
+ const l4=R.filter(r=>r.lvl>=4).length;if(l4)o.push(`<b>${l4}</b> дошли до четвёртой волны — это кандидаты на личную консультацию.`);
+ const hr={};R.forEach(r=>{const h=new Date(r.started).getHours();hr[h]=(hr[h]||0)+1});const bh=Object.entries(hr).sort((a,b)=>b[1]-a[1])[0];if(bh)o.push(`Пик запусков — около <b>${bh[0]}:00</b>. В это время лучше выходить с контентом.`);
+ return o}
+function matches(){const P=D.people.filter(p=>p.P),out=[];const W=s=>new Set(String(s||'').toLowerCase().split(/[^a-zа-яё0-9]+/).filter(x=>x.length>3));
+ for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const a=P[i],b=P[j],why=[];let s=0;const ra=a.P.map(dr),rb=b.P.map(dr);
+  if(ra[2]===rb[2]){s+=18;why.push(`<b>двойники по реализации ${ra[2]}</b> — понимают друг друга без слов`)}
+  const tri=x=>[1,4,7].includes(x)?0:[2,5,8].includes(x)?1:2;if(ra[2]!==rb[2]&&tri(ra[2])!==tri(rb[2])){s+=14;why.push(`<b>${ra[2]} и ${rb[2]}</b> — из разных потоков, закрывают слабые места друг друга`)}
+  if(ra[1]===rb[0]||rb[1]===ra[0]){s+=12;why.push('<b>резонанс</b>: действие одного = сознание другого')}
+  if(ra[3]===rb[3]){s+=10;why.push(`общая суть <b>${ra[3]}</b> — одна задача в жизни`)}
+  const sh=ra.filter(x=>rb.includes(x)).length;s+=sh*3;
+  const oa=W(a.offer+' '+a.headline),ob=W(b.offer+' '+b.headline),ov=[...oa].filter(x=>ob.has(x));if(ov.length){s+=8;why.push('похожие запросы: '+esc(ov.slice(0,3).join(', ')))}
+  if(a.biz.length&&!b.biz.length||b.biz.length&&!a.biz.length){s+=6;why.push('у одного есть бизнес — второму может быть интересно')}
+  if(a.biz.length&&b.biz.length){s+=9;why.push('оба с бизнесом — потенциальное партнёрство')}
+  const ta=new Set(a.tests),tc=b.tests.filter(x=>ta.has(x)).length;if(tc){s+=tc*2;why.push(`общие тесты: ${tc}`)}
+  if(a.run&&b.run&&a.run.lvl>=3&&b.run.lvl>=3){s+=6;why.push('оба глубоко прошли разбор')}
+  if(s>=14)out.push({a,b,s,why})}
+ return out.sort((x,y)=>y.s-x.s)}
+function graph(){const svg=$('#gr'),P=D.people.filter(p=>p.P),R=D.runs.filter(r=>!r.uid&&r.P.length);const N=[...P.map(p=>({id:'u'+p.uid,t:p.name||p.login,d:p.real,v:p.run?p.run.lvl:1,reg:1})),...R.slice(0,120).map(r=>({id:r.k,t:r.name||'гость',d:r.real,v:r.lvl,reg:0}))];
+ if(!N.length){svg.outerHTML='<div class="empty card">Граф появится после первых разборов.</div>';return}
+ const cx=500,cy=350;N.forEach(n=>{const g=n.d||0,a=(g/9)*Math.PI*2-Math.PI/2,k=N.filter(m=>m.d===g).indexOf(n),rr=150+((k*47)%140);n.x=cx+Math.cos(a+(k%7-3)*.07)*rr*(g?1:.2);n.y=cy+Math.sin(a+(k%7-3)*.07)*rr*.8*(g?1:.2)});
+ const by=Object.fromEntries(N.map(n=>[n.id,n])),E=matches().slice(0,80).map(m=>[by['u'+m.a.uid],by['u'+m.b.uid],m.s]).filter(e=>e[0]&&e[1]);
+ svg.innerHTML=`${Array.from({length:9},(_,i)=>{const a=((i+1)/9)*Math.PI*2-Math.PI/2;return`<text x="${cx+Math.cos(a)*320}" y="${cy+Math.sin(a)*270}" fill="${COL[i+1]}" font-family="JetBrains Mono" font-size="20" font-weight="700" text-anchor="middle" opacity=".6">${i+1}</text>`}).join('')}
+ ${E.map(e=>`<line x1="${e[0].x}" y1="${e[0].y}" x2="${e[1].x}" y2="${e[1].y}" stroke="#FFB21A" stroke-opacity="${Math.min(.7,e[2]/80)}" stroke-width="${1+e[2]/30}"/>`).join('')}
+ ${N.map(n=>`<g><circle cx="${n.x}" cy="${n.y}" r="${4+n.v*2.5}" fill="${COL[n.d||0]}" fill-opacity="${n.reg?.95:.35}" stroke="${n.reg?'#fff':'none'}" stroke-opacity=".5"><title>${esc(n.t)} · реализация ${n.d} · волна ${n.v}</title></circle>${n.reg?`<text x="${n.x}" y="${n.y-10-n.v*2.5}" fill="#F1EEE6" font-size="12" font-family="Manrope" text-anchor="middle" opacity=".8">${esc(String(n.t).slice(0,14))}</text>`:''}</g>`).join('')}`}
+$('#rf').onclick=load;load();
+</script></body></html>

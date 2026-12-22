@@ -167,12 +167,33 @@ CREATE INDEX IF NOT EXISTS cab_room_msgs_room ON cab_room_msgs(room, id);`);
     const arr = SIG.get(to) || []; arr.push({ from: loginOf(u.uid), room: p.id, data: b.data }); SIG.set(to, arr.slice(-200)); json(s, 200, { ok: true });
   });
 
+  /* ---------- прогресс разборов: кто докуда дошёл (для кабинета Ра) ---------- */
+  db.exec(`CREATE TABLE IF NOT EXISTS radar_runs (k TEXT PRIMARY KEY, uid INTEGER, anon TEXT, name TEXT, ds TEXT, code TEXT, seen INTEGER, mx INTEGER, total INTEGER, lvl INTEGER, started INTEGER, updated INTEGER, info TEXT)`);
+  route('POST', '/api/cab/progress', async (q, s) => {
+    const b = await body(q, 8e3), u = userOf(q), ds = clip(b.ds, 10);
+    if (!/^\d{2}\.\d{2}\.\d{4}$/.test(ds)) return json(s, 400, { error: 'ds' });
+    const anon = clip(b.anon, 40), k = (u ? 'u' + u.uid : 'a' + anon) + ':' + ds, now = Date.now(), old = db.prepare('SELECT * FROM radar_runs WHERE k=?').get(k);
+    const seen = Math.max(+b.seen || 0, old ? old.seen : 0), mx = Math.max(+b.max || 0, old ? old.mx : 0), lvl = Math.max(+b.lvl || 1, old ? old.lvl : 1);
+    db.prepare(`INSERT INTO radar_runs(k,uid,anon,name,ds,code,seen,mx,total,lvl,started,updated,info) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)
+      ON CONFLICT(k) DO UPDATE SET uid=COALESCE(excluded.uid,uid), name=excluded.name, code=excluded.code, seen=excluded.seen, mx=excluded.mx, total=excluded.total, lvl=excluded.lvl, updated=excluded.updated, info=excluded.info`)
+      .run(k, u ? u.uid : null, anon, clip(b.name, 60), ds, clip(b.code, 40), seen, mx, Math.min(+b.total || 0, 500), lvl, old ? old.started : now, now, clip(JSON.stringify(b.info || {}), 2000));
+    if (u && anon) { db.prepare("DELETE FROM radar_runs WHERE anon=? AND ds=? AND k LIKE 'a%'").run(anon, ds); db.prepare('UPDATE radar_runs SET uid=? WHERE anon=? AND uid IS NULL').run(u.uid, anon); }
+    json(s, 200, { ok: true });
+  });
+  route('GET', '/api/admin/radar', (q, s) => {
+    const runs = db.prepare(`SELECT r.*, us.login FROM radar_runs r LEFT JOIN users us ON us.id=r.uid ORDER BY r.updated DESC LIMIT 2000`).all().map(r => ({ ...r, info: (() => { try { return JSON.parse(r.info || '{}'); } catch (e) { return {}; } })() }));
+    const people = db.prepare('SELECT p.uid, p.data, us.login, us.name AS uname, us.at AS created FROM cab_profiles p JOIN users us ON us.id=p.uid').all().map(r => { let d = {}; try { d = JSON.parse(r.data); } catch (e) {} const pr = d.profile || {};
+      return { uid: r.uid, login: r.login, name: pr.name || r.uname, ds: pr.ds || '', g: pr.g || '', city: pr.city || '', headline: pr.headline || '', offer: pr.offer || '', look: pr.look || [], arch: pr.arch || '', biz: (pr.biz || []).map(b => ({ name: b.name, cat: b.cat })), cases: (pr.cases || []).length, tests: Object.keys(d.tests || {}), log: (d.log || []).length, logk: [...new Set((d.log || []).map(x => x.k))], links: Object.keys(d.links || {}).length, created: r.created, updated: d.updated || 0 }; });
+    json(s, 200, { runs, people, at: Date.now() });
+  }, { admin: true });
+
   /* ---------- настройки кабинета от Ра: эксклюзивный челлендж ---------- */
   const cfg = () => { const r = db.prepare("SELECT v FROM kv WHERE k='cab_config'").get(); return r ? JSON.parse(r.v) : { ra: { on: false, title: 'Эксклюзив Александра Ра', days: 7, desc: '', tasks: [] } }; };
   route('GET', '/api/cab/config', (q, s) => json(s, 200, cfg()));
   route('PUT', '/api/admin/cab-config', async (q, s) => {
     const b = await body(q, 6e4), c = cfg(), ra = b.ra || {};
-    c.ra = { on: !!ra.on, title: clip(ra.title || c.ra.title, 80), days: Math.max(1, Math.min(40, +ra.days || 7)), desc: clip(ra.desc, 600), tasks: (Array.isArray(ra.tasks) ? ra.tasks : []).slice(0, 60).map(t => clip(t, 160)).filter(Boolean) };
+    if (b.contact) c.contact = { tg: clip(String(b.contact.tg || '').replace(/^@|https?:\/\/t\.me\//g, ''), 40), wa: clip(String(b.contact.wa || '').replace(/\D/g, ''), 20) };
+    if (b.ra) c.ra = { on: !!ra.on, title: clip(ra.title || c.ra.title, 80), days: Math.max(1, Math.min(40, +ra.days || 7)), desc: clip(ra.desc, 600), tasks: (Array.isArray(ra.tasks) ? ra.tasks : []).slice(0, 60).map(t => clip(t, 160)).filter(Boolean) };
     db.prepare("INSERT INTO kv(k,v) VALUES('cab_config',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(JSON.stringify(c)); json(s, 200, c);
   }, { admin: true });
 };

@@ -144,10 +144,10 @@ svg.viz{width:100%;height:auto;display:block;overflow:visible;font-family:var(--
 </nav>
 </div>
 <div class="toast" id="toast"></div><div class="flash" id="flash"></div>
-<script src="packs.js?v=20261223f"></script>
-<script src="ra-api.js?v=20261223f"></script>
+<script src="packs.js?v=20261224a"></script>
+<script src="ra-api.js?v=20261224a"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
-<script src="ra-emblem.js?v=20261223f"></script>
+<script src="ra-emblem.js?v=20261224a"></script>
 <script>
 (() => {
 'use strict';
@@ -432,6 +432,7 @@ RENDER.more = () => {
     <button class="li" id="lkT"><i>🔗</i><span class="sp"><b>Ссылка на тест + QR</b><span>Для эфира, сторис и шапки профиля</span></span></button>
     <button class="li" id="lkO"><i>📺</i><span class="sp"><b>Оверлей для эфира</b><span>Вопрос и карточки зрителей поверх трансляции</span></span></button>
     <a class="li" href="ra" target="_blank"><i>👤</i><span class="sp"><b>Моя страница</b><span>Как её видят люди</span></span></a>
+    <a class="li" href="admin-radar"><i>◈</i><span class="sp"><b>Аналитика разборов и мэтчинг</b><span>Кто докуда дошёл, закономерности, кого с кем свести, граф связей</span></span></a>
     <a class="li" href="admin-cab"><i>✦</i><span class="sp"><b>Эксклюзивный челлендж</b><span>Включить свой челлендж в кабинетах людей</span></span></a>
     <button class="li" id="lkP"><i>✏️</i><span class="sp"><b>Профиль</b><span>Фото, имя, описание, ссылки</span></span></button>
     <button class="li" id="lkF"><i>⭐</i><span class="sp"><b>Подписчики</b><span>${(ST.stats && ST.stats.followers) || 0} человек</span></span></button>
@@ -471,6 +472,6 @@ try { const t = LS.get('ra-admin-theme', null); if (t) document.documentElement.
 if (TOK) boot(); else showLogin();
 })();
 </script>
-<script src="ra-pult-plus.js?v=20261223f"></script>
+<script src="ra-pult-plus.js?v=20261224a"></script>
 </body>
 </html>

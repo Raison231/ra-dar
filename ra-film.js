@@ -6,10 +6,28 @@
 (function () {
   const AC = '#FFB21A';
   const CSS = `
-html[data-film]{scroll-snap-type:y mandatory}
+html[data-film]{scroll-snap-type:y proximity;overscroll-behavior-y:none}
 #film{position:relative}
 #film .sc{position:relative;min-height:100svh;scroll-snap-align:start;display:flex;align-items:center;justify-content:center;padding:calc(80px + env(safe-area-inset-top)) 18px calc(118px + env(safe-area-inset-bottom));overflow:hidden;isolation:isolate}
-#film .sc.tall{align-items:flex-start}
+#film .sc.tall{align-items:flex-start;scroll-snap-align:none}
+#film .sc.lk{display:none}
+#film .osv{width:clamp(96px,22vw,140px);height:auto;filter:drop-shadow(0 0 24px rgba(255,178,26,.35))}
+#film .sw{position:absolute;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3;display:flex;flex-direction:column;align-items:center;gap:2px;font:800 10.5px/1.2 var(--ui);letter-spacing:.14em;text-transform:uppercase;color:rgba(241,238,230,.5);cursor:pointer;opacity:0;transition:opacity .6s 1.4s;text-align:center;max-width:80vw}
+#film .sc.on .sw{opacity:1}#film .sw em{font-style:normal;letter-spacing:0;text-transform:none;font-size:12.5px;color:rgba(241,238,230,.75);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:80vw}
+#film .sw svg{animation:fsw 1.6s ease-in-out infinite;color:${AC}}@keyframes fsw{0%,100%{transform:translateY(0);opacity:.5}50%{transform:translateY(7px);opacity:1}}
+#film .in>.sw{position:relative;left:auto;bottom:auto;transform:none;margin:22px auto 0;padding:14px 0 4px;width:min(560px,100%);max-width:none}#film .sc.tall .in>.sw{margin-top:34px;padding-top:18px;border-top:1px dashed rgba(255,178,26,.25)}
+#film .sc.tall .in{padding-bottom:4px}
+#film .chc{gap:14px}#film .chc .t1{max-width:16ch}
+#film .wv{position:relative;width:132px;height:132px;display:grid;place-items:center}#film .wv svg{position:absolute;inset:0;width:100%;height:100%}#film .wv b{font:800 32px/1 var(--num);color:${AC};margin-top:-14px}#film .wv small{position:absolute;bottom:34px;font:700 10px var(--ui);letter-spacing:.12em;text-transform:uppercase;color:var(--mu)}
+#film .wvc{stroke-dashoffset:330;transition:stroke-dashoffset 2.2s cubic-bezier(.2,.9,.2,1) .4s}#film .sc.on .wvc{stroke-dashoffset:0}
+#film .chl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:720px}#film .chl span{display:inline-flex;align-items:center;gap:8px;padding:8px 13px 8px 8px;border-radius:999px;background:rgba(241,238,230,.05);border:1px solid rgba(241,238,230,.12);font:700 13.5px var(--ui)}#film .chl i{font-style:normal;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:rgba(255,178,26,.14);color:${AC};font:800 11px var(--num)}
+#film .bk>*{opacity:0;transform:translateY(18px) scale(.985);transition:opacity .7s,transform .8s cubic-bezier(.2,.9,.2,1)}#film .sc.on .bk>*{opacity:1;transform:none}
+${Array.from({length:10},(_,i)=>`#film .sc.on .bk>*:nth-child(${i+1}){transition-delay:${(.1+i*.14).toFixed(2)}s}`).join('')}
+#film .ra4{display:grid;gap:10px}#film .ra4 .msg{padding:14px 16px;border-radius:16px;background:rgba(241,238,230,.05);border:1px solid rgba(241,238,230,.12);font:500 14px/1.5 var(--ui);white-space:pre-wrap;color:rgba(241,238,230,.85)}
+#film .ra4 .btn svg{flex:none}
+#fctl .snd{width:36px;padding:0;justify-content:center;opacity:.75}
+#fres{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%);z-index:46;display:flex;gap:8px;align-items:center;padding:8px 8px 8px 14px;border-radius:999px;background:rgba(14,13,17,.92);border:1px solid rgba(255,178,26,.3);font:700 13px var(--ui);white-space:nowrap;box-shadow:0 10px 30px rgba(0,0,0,.4)}#fres button{border:0;border-radius:999px;padding:7px 12px;font:800 12.5px var(--ui);cursor:pointer;background:${AC};color:#07080A}#fres button+button{background:none;color:var(--mu)}
+@media(max-width:640px){#film .sc{padding:calc(68px + env(safe-area-inset-top)) 14px calc(150px + env(safe-area-inset-bottom))}#film .sc.tall{padding-bottom:calc(112px + env(safe-area-inset-bottom))}#film .t1{font-size:clamp(30px,9vw,44px)}#film .chl span{font-size:12.5px}}
 #film .in{position:relative;z-index:2;width:min(1100px,100%);display:grid;gap:16px}
 #film .glow{position:absolute;inset:-20%;z-index:0;background:radial-gradient(45% 40% at 70% 35%,rgba(255,178,26,.16),transparent 70%),radial-gradient(40% 40% at 15% 85%,rgba(255,178,26,.07),transparent 70%);opacity:0;transition:opacity 1.4s}
 #film .sc.on .glow{opacity:1}
@@ -64,7 +82,7 @@ ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(i => `#film .sc.on .bk svg.viz>*:n
 #film .next a{display:flex;gap:12px;align-items:center;padding:14px;border-radius:20px;border:1px solid var(--ln);text-decoration:none;background:var(--cd)}#film .next a svg{width:54px;height:54px;flex:none}#film .next b{display:block}#film .next span{font-size:13px;color:var(--mu)}
 #film .hint2{font-size:13.5px;color:var(--mu)}
 #fctl{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:45;display:flex;flex-direction:column;gap:8px;width:min(560px,calc(100% - 20px));padding:10px 12px;border-radius:22px;background:rgba(14,13,17,.86);border:1px solid rgba(255,178,26,.22);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);font-family:var(--ui);color:#F1EEE6}
-#fctl .segs{display:flex;gap:3px}#fctl .segs i{flex:1;height:4px;border-radius:3px;background:rgba(241,238,230,.16);overflow:hidden;cursor:pointer;position:relative}#fctl .segs i b{position:absolute;inset:0;width:0;background:${AC};border-radius:3px}#fctl .segs i.done b{width:100%}
+#fctl .segs{display:flex;gap:3px}#fctl .segs i{flex:1;height:4px;border-radius:3px;background:rgba(241,238,230,.16);overflow:hidden;cursor:pointer;position:relative}#fctl .segs i b{position:absolute;inset:0;width:0;background:${AC};border-radius:3px}#fctl .segs i.done b{width:100%}#fctl .segs i.cp{flex:0 0 7px;background:rgba(255,178,26,.35)}#fctl .segs i.lk{opacity:.35}
 #fctl .ctr{display:flex;align-items:center;gap:4px}#fctl .lbl{flex:1;font:700 13px/1.2 var(--ui);color:rgba(241,238,230,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#fctl .lbl b{color:#F1EEE6}
 #fctl button{min-height:36px;padding:0 10px;border-radius:999px;border:0;background:none;color:inherit;font:800 13px var(--ui);cursor:pointer;display:inline-flex;gap:6px;align-items:center}#fctl button.on{background:${AC};color:#07080A}
 #fbar{position:fixed;left:0;top:0;height:3px;z-index:60;background:linear-gradient(90deg,#FF6A55,${AC});width:0;transition:width .4s}
@@ -117,12 +135,30 @@ ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(i => `#film .sc.on .bk svg.viz>*:n
       <div style="margin-top:10px"><div class="fk" style="margin-bottom:8px">сферы по сути</div><div class="sph">${Object.keys(SPH).map(k => `<div><b>${SPH[k]}</b>${esc(core.arch.sph[k])}</div>`).join('')}</div></div>`;
   }
   const extHTML = M => authed() ? `<div class="tb">${extBody(M)}</div>` : `<div class="lock" style="position:relative"><div class="tb">${extBody(M)}</div><div class="veil"><div class="vc">${lockSvg}<div class="lv">уровень 2 · бесплатно после входа</div><h2 class="t2">Пятая энергия и числа целого</h2><p style="margin:0;color:var(--mu)">Число целого, мост к миссии, тип кода и хвост спирали, скрытые помощники и зоны обучения. Разбор сохранится в профиле.</p><button class="btn pri" data-login>Войти и открыть</button><p class="hint2" style="margin:0">Нет аккаунта? Регистрация — 20 секунд.</p></div></div></div>`;
+  let CONTACT = { tg: '', wa: '' };
+  const myName = () => { try { const u = JSON.parse(localStorage.getItem('ra-user') || 'null'); return (u && (u.name || (u.user && u.user.name) || u.login)) || NM; } catch (e) { return NM; } };
+  function raMsg(M) {
+    const nm = myName(), P = M.P;
+    return `Приветствую, Александр!${nm ? ' Меня зовут ' + nm + '.' : ''}
+Я прошёл бесплатный разбор по вашей системе РаДар на ra-dar.club — раскрыто 66,7%: три уровня и ${LIST.filter(x => !x.card).length} модулей.
+
+Дата рождения: ${M.ds}
+Мой код: ${M.c.str}
+Числа: сознание ${P[0].v}, действие ${P[1].v}, реализация ${P[2].v}, суть ${P[3].v}
+Персонаж: ${M.persona.name}
+
+Хотел бы узнать о полноценном глобальном разборе и записаться на личную консультацию.`;
+  }
   function paidHTML(M) {
-    const items = [['Двойные и тройные числа', `полная цепочка каждой позиции (${M.P.map(p => p.ch.join('→')).join(' · ')}) — что даёт каждый фильтр`], ['Взаимосвязи 4 чисел', '6 пар: где числа поддерживают друг друга, а где конфликт и самосаботаж'], ['Карта денег', 'каналы дохода по коду: на чём ты зарабатываешь легко, а где сливаешь'], ['Карта отношений', 'какие коды тебе подходят — с подбором людей из «Связей»'], ['Личный год и 12 месяцев', 'прогноз по циклам: когда запускать, когда закрывать'], ['Хвост спирали по годам', 'шесть витков роста и где ты сейчас'], ['Кармические и мастер-числа', 'что значат 13, 14, 16, 19 и 11 · 22 · 33 именно в твоих позициях'], ['Мост к миссии · практика', 'пошаговые действия на 21 день под твой мост'], ['Код × Рентген', 'врождённые тормоза против выученных — что твоё, а что чужое'], ['Код × лицо', 'считывание по лицу сверяется с кодом: где маска, где ты'], ['Совместимость с командой', 'код команды как одного человека: роли и слабые места'], ['Голосовой разбор от Александра Ра', 'личный разбор и ответы на вопросы']];
-    return `<div class="fk a">уровень 4 · с Александром Ра</div><h2 class="t1 a d1">Что ещё скрыто в твоей дате</h2>
-      <p class="lead a d2">Три уровня — это карта. Четвёртый — живой маршрут с Александром Ра: что делать с каждым числом в деньгах, любви и деле, по месяцам.</p>
+    const items = [['Двойные и тройные числа', `полная цепочка каждой позиции (${M.P.map(p => p.ch.join('→')).join(' · ')}) — что даёт каждый фильтр`], ['Взаимосвязи 4 чисел', '6 пар: где числа поддерживают друг друга, а где конфликт и самосаботаж'], ['Карта денег', 'каналы дохода по коду: на чём ты зарабатываешь легко, а где сливаешь'], ['Карта отношений', 'какие коды тебе подходят — с подбором людей из «Связей»'], ['Личный год и 12 месяцев', 'прогноз по циклам: когда запускать, когда закрывать'], ['Живая консультация', 'ответы Александра Ра на твои вопросы — голосом, лично']];
+    const msg = raMsg(M), tx = encodeURIComponent(msg), tg = CONTACT.tg || 'radar_cena';
+    const tgSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M21.5 3.6 2.9 10.8c-1.3.5-1.3 1.2-.2 1.5l4.8 1.5 1.8 5.6c.2.6.1.9.8.9.5 0 .7-.2 1-.5l2.3-2.2 4.8 3.5c.9.5 1.5.2 1.7-.8l3.2-15c.3-1.3-.5-1.9-1.6-1.4zM8.6 13.4l9.6-6.1c.5-.3.9-.1.5.2l-8.2 7.4-.3 3.4-1.6-4.9z"/></svg>';
+    const waSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.4-.2z"/></svg>';
+    return `<div class="fk a">уровень 4 · с Александром Ра</div><h2 class="t1 a d1">Последняя треть — лично с автором</h2>
+      <p class="lead a d2">Три волны — это карта. Четвёртая — живой маршрут с Александром Ра: что делать с каждым числом в деньгах, любви и деле, по месяцам.</p>
       <div class="pay a d3">${items.map((x, i) => `<div><i>${String(i + 1).padStart(2, '0')}</i><span><b>${esc(x[0])}</b>${esc(x[1])}</span></div>`).join('')}</div>
-      <div class="price a d4"><div style="flex:1 1 240px"><b style="font-size:18px">Полный разбор кода ${esc(M.c.str)}</b><br><span style="color:var(--mu)">Письменный разбор + голосовой комментарий. Или всё сразу в Клубе РаДар.</span></div><a class="btn pri" href="https://t.me/radar_cena" target="_blank" rel="noopener">Хочу полный разбор</a><a class="btn" href="club">Клуб РаДар</a></div>`;
+      <div class="ra4 a d4"><div class="fk">сообщение уже готово — просто отправь</div><div class="msg">${esc(msg)}</div>
+        <div class="btns"><a class="btn pri" data-ra="tg" href="https://t.me/${esc(tg)}?text=${tx}" target="_blank" rel="noopener">${tgSvg} Написать в Telegram</a>${CONTACT.wa ? `<a class="btn pri" data-ra="wa" style="background:#25D366;border-color:#25D366" href="https://wa.me/${esc(CONTACT.wa)}?text=${tx}" target="_blank" rel="noopener">${waSvg} Написать в WhatsApp</a>` : ''}<button class="btn" data-copy>Скопировать текст</button><a class="btn" href="club">Клуб РаДар</a></div></div>`;
   }
   function endHTML(M) {
     const nx = [['rentgen', `rentgen?go=1&ds=${encodeURIComponent(M.ds)}`, 'Рентген с кодом', 'Проверь, где тормоза твои, а где выученные'], ['key', 'key', 'Ключ к человеку', 'Как говорить с партнёром, клиентом, начальником'], ['cab', 'cabinet', 'Дерево профиля', 'Силы, тени и инсайты в одной карте']];
@@ -131,33 +167,45 @@ ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(i => `#film .sc.on .bk svg.viz>*:n
     return `<div class="fk a">финал</div><h2 class="t1 a d1">Сохрани разбор и получи больше</h2><p class="lead a d2">Войди — разбор ляжет в профиль, откроется второй уровень с пятой энергией, а профиль начнёт расти с каждым тестом.</p><div class="btns a d2"><button class="btn pri" data-login>Войти и сохранить</button><a class="btn" href="./">На главную</a></div>${nextH}`;
   }
 
+  /* сцены разбиты на главы: глава открывается карточкой, после 1-й волны — вход в аккаунт */
+  const OPEN_SVG = `<svg class="osv a" viewBox="0 0 160 160" fill="none"><circle cx="80" cy="80" r="74" stroke="${AC}" stroke-opacity=".25" stroke-dasharray="2 7"><animateTransform attributeName="transform" type="rotate" from="0 80 80" to="360 80 80" dur="30s" repeatCount="indefinite"/></circle><polygon points="80,22 130,80 80,138 30,80" stroke="${AC}" stroke-width="1.6" stroke-dasharray="240" stroke-dashoffset="240"><animate attributeName="stroke-dashoffset" from="240" to="0" dur="2.4s" fill="freeze"/></polygon>${[[80, 22], [130, 80], [80, 138], [30, 80]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="7" fill="#0B0A0D" stroke="${AC}" stroke-width="2"><animate attributeName="r" values="0;7" dur=".5s" begin="${(.4 + i * .45).toFixed(2)}s" fill="freeze"/></circle>`).join('')}<circle cx="80" cy="80" r="22" fill="${AC}" fill-opacity=".14" stroke="${AC}"><animate attributeName="r" values="18;24;18" dur="3s" repeatCount="indefinite"/></circle><path d="M80 80L80 6A74 74 0 0 1 132 28Z" fill="${AC}" fill-opacity=".12"><animateTransform attributeName="transform" type="rotate" from="0 80 80" to="360 80 80" dur="5s" repeatCount="indefinite"/></path></svg>`;
   function scenes(M, o, NM) {
     const L = [], P = M.P, sA = P[1].v, ENG = window.RAENG;
-    L.push({ id: 'open', t: 'Приветствие', h: `<div class="in center"><h1 class="t1 a">${NM ? 'Привет, ' + esc(NM) + '.' : 'Добро пожаловать.'}</h1><div class="fk a d1">вот твоя дата рождения</div>
-      <div class="dt">${M.ds.split('').map((ch, i) => ch === '.' ? '<span class="p">.</span>' : `<span style="transition-delay:${(.3 + i * .08).toFixed(2)}s">${ch}</span>`).join('')}</div>
-      <h2 class="t2 a d4" style="max-width:22ch">Сейчас РаДар разложит её на авторскую модель: матрицу, четыре числа, шестиугольник и силу цифр.</h2>
-      <p class="lead a d5">Модули идут сами. Листай вверх и вниз когда хочешь — прогресс внизу.</p></div>` });
-    L.push({ id: 'sum', t: 'Как считается код', h: `<div class="in center"><div class="fk a">как считается код</div>
+    let ch = 0; const push = x => L.push(Object.assign({ ch }, x)), chap = (title, sub, extra) => { ch++; L.push(Object.assign({ id: 'ch' + ch, ch, card: true, t: title, sub }, extra || {})); };
+    push({ id: 'open', t: 'Приветствие', h: `<div class="in center">${OPEN_SVG}<h1 class="t1 a d1">${NM ? 'Привет, ' + esc(NM) + '.' : 'Добро пожаловать.'}</h1>
+      <div class="dt">${M.ds.split('').map((c, i) => c === '.' ? '<span class="p">.</span>' : `<span style="transition-delay:${(.5 + i * .08).toFixed(2)}s">${c}</span>`).join('')}</div>
+      <p class="lead a d4">РаДар раскладывает твою дату по авторскому методу Александра Ра. Сначала — матрица.</p></div>` });
+    push({ id: 'matrix', t: 'Матрица РаДар', cls: 'mxs', h: `<div class="in"><div class="mxw"><div class="fk a">авторская модель · матрица РаДар</div><h2 class="t2 a d1">${NM ? esc(NM) + ', твоя' : 'Твоя'} матрица строится</h2><div class="mx a d2" data-mx></div></div></div>` });
+    push({ id: 'sum', t: 'Как считается код', h: `<div class="in center"><div class="fk a">как считается код</div>
       <p class="sum a d1">${M.digits.map(d => `<b>${d}</b>`).join(' + ')} = <b>${sA}</b></p>
       <p class="lead a d2">Сознание — число дня (${o.r2[0]}). Действие — сумма всех цифр даты (${o.r2[1]}). Реализация — сознание + действие (${o.r2[2]}). Суть — всё вместе: ${o.T} → ${o.tI} → ${o.top}.</p>
       <div class="chain a d3">${[o.L, o.R, o.B, o.top].map((x, i) => `<b>${x}</b>${i < 3 ? '<i>·</i>' : ''}`).join('')}</div>
       <p class="hint2 a d4">сознание · действие · реализация · суть</p></div>` });
-    L.push({ id: 'matrix', t: 'Матрица РаДар', cls: 'mxs', h: `<div class="in"><div class="mxw"><div class="fk a">авторская модель · матрица РаДар</div><h2 class="t2 a d1">${NM ? esc(NM) + ', твоя' : 'Твоя'} матрица строится</h2><div class="mx a d2" data-mx></div></div></div>` });
-    const B = ENG.blocksOf(o, NM);
-    B.forEach((b, i) => {
-      L.push({ id: 'b' + i, t: b[1].split(' · ')[0], cls: 'tall', h: `<div class="in"><div class="bk"><div class="hd"><span class="ic">${String(i + 1).padStart(2, '0')}</span><div><small>${esc(b[1])}</small><b>${esc(b[2])}</b></div></div>${b[3]}</div></div>` });
-      if (/^суть/.test(b[1])) L.push(persona(M));
-    });
-    if (!L.some(x => x.id === 'persona')) L.splice(3 + 5, 0, persona(M));
+    const B = ENG.blocksOf(o, NM), blk = (b, i) => push({ id: 'b' + i, t: b[1].split(' · ')[0], cls: 'tall', h: `<div class="in"><div class="bk"><div class="hd"><span class="ic">${String(i + 1).padStart(2, '0')}</span><div><small>${esc(b[1])}</small><b>${esc(b[2])}</b></div></div>${b[3]}</div></div>` });
+    B.slice(0, 2).forEach(blk);
+    if (B.length > 2) { chap('Как ты устроен', 'Твои четыре числа и мастер-числа: какой ты внутри, как действуешь, во что воплощаешься и зачем пришёл.'); B.slice(2, 7).forEach((b, i) => { blk(b, i + 2); if (/^суть/.test(b[1])) push(persona(M)); }); }
+    if (B.length > 7) { chap('Деньги, дело и отношения', 'Шестиугольник, сила цифр, деньги, роль, отношения, энергия и твой год — где твоя сила работает в жизни.'); B.slice(7).forEach((b, i) => { blk(b, i + 7); if (/^суть/.test(b[1])) push(persona(M)); }); }
+    if (!L.some(x => x.id === 'persona')) push(persona(M));
     if (window.RADEEP) {
-      const D = RADEEP.mods(M, o); L.push({ id: 'l2', t: 'Уровень 2 · это 10% тебя', h: RADEEP.introHTML(D.length) });
-      D.forEach((m, i) => L.push({ id: 'd' + i, t: 'Озарение ' + (i + 1) + ' · ' + m.k.split(' · ')[0], cls: 'tall', h: `<div class="in" data-l2="${i}">${RADEEP.modHTML(m, D.length, !authed() && i >= 2)}</div>` }));
-      DEEP = D;
-      const D3 = RADEEP.mods3(M, o, NM); DEEP3 = D3; L.push({ id: 'l3', t: 'Уровень 3 · вне времени', h: RADEEP.intro3(D3.length) });
-      D3.forEach((m, i) => L.push({ id: 'v' + i, t: 'Вне времени ' + (i + 1) + ' · ' + m.k.split(' · ')[0], cls: 'tall', h: `<div class="in" data-l3="${i}">${RADEEP.mod3HTML(m, D3.length, !authed() && i >= 1)}</div>` }));
-    } else L.push({ id: 'ext', t: 'Уровень 2 · пятая энергия', cls: 'tall', h: `<div class="in"><div id="fext">${extHTML(M)}</div></div>` });
-    L.push({ id: 'paid', t: 'Уровень 4 · полный разбор', cls: 'tall', h: `<div class="in">${paidHTML(M)}</div>` });
-    L.push({ id: 'end', t: 'Финал', h: `<div class="in" id="fend">${endHTML(M)}</div>` });
+      const D = RADEEP.mods(M, o), D3 = RADEEP.mods3(M, o, NM); DEEP = D; DEEP3 = D3;
+      chap('Уровень 2 · глубина', 'Бесплатный разбор пройден. Дальше — 15 озарений: скрытая пятая сила, мост к миссии, твоё окно во времени, деньги, любовь и дерево навыков.', { gate: true, wave: 10 });
+      const g2 = [['Скрытые силы', [0, 1, 2, 3]], ['Время и витки жизни', [4, 5]], ['Сила и слабые места', [6, 7, 8, 9]], ['Применение в жизни', [10, 11, 12, 13, 14]]];
+      g2.forEach(([t, ix], gi) => { if (gi) chap(t, ix.map(i => D[i] && D[i].k.split(' · ')[0]).filter(Boolean).join(' · ')); ix.forEach(i => { if (D[i]) push({ id: 'd' + i, t: 'Озарение ' + (i + 1) + ' · ' + D[i].k.split(' · ')[0], cls: 'tall', h: `<div class="in" data-l2="${i}">${RADEEP.modHTML(D[i], D.length, false)}</div>` }); }); });
+      chap('Уровень 3 · вне времени', 'Ты прошёл 15 озарений. Дальше — углы, о которых не говорят: код имени, планета дня рождения, поворотные годы, антикод, часы силы.', { wave: 33 });
+      const n3 = D3.length, g3 = [['Новые углы', [0, 1, 2, 3]], ['Тело, ритм и время', [4, 5, 6]], ['Связь с инструментами', [7, 8, 9, 10]]];
+      g3.forEach(([t, ix], gi) => { const real = ix.filter(i => i < n3); if (!real.length) return; if (gi) chap(t, real.map(i => D3[i].k.split(' · ')[0]).join(' · ')); real.forEach(i => push({ id: 'v' + i, t: 'Вне времени ' + (i + 1) + ' · ' + D3[i].k.split(' · ')[0], cls: 'tall', h: `<div class="in" data-l3="${i}">${RADEEP.mod3HTML(D3[i], n3, false)}</div>` })); });
+    }
+    chap('Уровень 4 · с Александром Ра', 'Три волны позади. Последняя треть — живой разбор с автором системы, лично.', { wave: 66.7 });
+    push({ id: 'paid', t: 'Записаться к Александру', cls: 'tall', h: `<div class="in" id="fpaid">${paidHTML(M)}</div>` });
+    push({ id: 'end', t: 'Финал', h: `<div class="in" id="fend">${endHTML(M)}</div>` });
+    /* карточки глав */
+    L.forEach((x, i) => { if (!x.card) return; const items = L.filter(y => y.ch === x.ch && !y.card), more = items.slice(0, 7);
+      x.h = `<div class="in center chc">${x.wave ? `<div class="wv a"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" stroke="rgba(241,238,230,.12)" stroke-width="8" fill="none"/><circle cx="60" cy="60" r="52" stroke="${AC}" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="${(326.7 * x.wave / 100).toFixed(1)} 400" transform="rotate(-90 60 60)" class="wvc"/></svg><b>${String(x.wave).replace('.', ',')}%</b><small>раскрыто</small></div>` : ''}
+        <div class="fk a d1">глава ${x.ch + 1}</div><h2 class="t1 a d2">${x.wave === 10 ? 'Всё, что ты видел, — это 10% тебя.' : x.wave === 33 ? 'И это всего лишь 33%.' : x.wave === 66.7 ? 'Ты раскрыт на 66,7%.' : esc(x.t)}</h2>
+        <p class="lead a d3">${esc(x.sub || '')}</p>
+        ${more.length ? `<div class="chl a d4">${more.map((y, k) => `<span><i>${k + 1}</i>${esc(y.t.replace(/^(Озарение|Вне времени) \d+ · /, ''))}</span>`).join('')}${items.length > more.length ? `<span><i>+</i>ещё ${items.length - more.length}</span>` : ''}</div>` : ''}
+        <div class="btns a d5" style="justify-content:center"><button class="btn pri" data-open="${x.ch}">${x.gate && !authed() ? 'Войти и продолжить' : 'Открыть ' + items.length + ' ' + (items.length === 1 ? 'модуль' : items.length < 5 ? 'модуля' : 'модулей')} →</button></div>
+        ${x.gate && !authed() ? '<p class="hint2 a d5">Бесплатно, 20 секунд. Разбор продолжится с этого места и сохранится в профиль.</p>' : ''}</div>`; });
     return L;
   }
   function persona(M) {
@@ -178,65 +226,105 @@ ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(i => `#film .sc.on .bk svg.viz>*:n
     if (!$('#fbar')) { const b = document.createElement('div'); b.id = 'fbar'; document.body.append(b); }
     if (!$('#fctl')) {
       const c = document.createElement('div'); c.id = 'fctl';
-      c.innerHTML = `<div class="segs" id="fsegs"></div><div class="ctr"><span class="lbl" id="flbl"></span><button id="fPrev" aria-label="Назад"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button><button id="fPlay"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg><span>Дальше сами</span></button><button id="fNext" aria-label="Дальше"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button></div>`;
+      c.innerHTML = `<div class="segs" id="fsegs"></div><div class="ctr"><span class="lbl" id="flbl"></span><button class="snd" id="fSnd" aria-label="Звук"></button><button id="fPrev" aria-label="Назад"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button><button id="fPlay"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg><span>Дальше сами</span></button><button id="fNext" aria-label="Дальше"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button></div>`;
       document.body.append(c);
       $('#fPlay').onclick = () => { if (playing) pause(); else { if (cur >= LIST.length - 1) goTo(0); play(); } };
+      const sb = () => { $('#fSnd').innerHTML = MUTE ? '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5 6 9H3v6h3l5 4zM22 9l-6 6M16 9l6 6"/></svg>' : '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>'; }; sb();
+      $('#fSnd').onclick = () => { MUTE = !MUTE; try { localStorage.setItem('ra-film-snd', MUTE ? '0' : '1'); } catch (e) {} sb(); if (!MUTE) snd('in'); };
       $('#fPrev').onclick = () => goTo(cur - 1); $('#fNext').onclick = () => goTo(cur + 1);
       addEventListener('keydown', e => { if (!LIST.length || e.target.closest('input,textarea,select')) return; if (e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); goTo(cur + 1); } if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); goTo(cur - 1); } });
       addEventListener('touchstart', e => { if (playing && !e.target.closest('#fctl')) pause(); }, { passive: true });
       addEventListener('wheel', () => { if (playing) pause(); }, { passive: true });
     }
   }
-  const goTo = i => { i = Math.max(0, Math.min(LIST.length - 1, i)); const s = film().children[i]; if (s) s.scrollIntoView({ behavior: 'smooth' }); };
-  const durOf = i => { const s = film().children[i], id = LIST[i] && LIST[i].id; if (id === 'matrix') return Math.max(8000, (mxDur || 5000) + 3500); const w = s ? (s.innerText || '').split(/\s+/).length : 40; return Math.max(6500, Math.min(18000, 2500 + w * 160)); };
+  const goTo = i => { i = Math.max(0, Math.min(LIST.length - 1, i)); const s = film().children[i]; if (!s) return; if (s.classList.contains('lk')) { askGate(); return; } snd('go'); s.scrollIntoView({ behavior: 'smooth' }); };
+  const gateIdx = () => LIST.findIndex(x => x.gate);
+  const locked = i => { const g = gateIdx(); return !authed() && g >= 0 && i > g; };
+  const durOf = i => { const s = film().children[i], x = LIST[i] || {}; if (x.id === 'open') return 4200; if (x.id === 'matrix') return Math.max(8000, (mxDur || 5000) + 3500); if (x.card) return 7000; const w = s ? (s.innerText || '').split(/\s+/).length : 40; return Math.max(6500, Math.min(22000, 2500 + w * 170)); };
   function paint() {
-    const S = $('#fsegs').children; for (let i = 0; i < S.length; i++) { S[i].classList.toggle('done', seen.has(i) && i !== cur); S[i].firstChild.style.width = i === cur ? (playing ? Math.min(100, (performance.now() - t0) / dur * 100) : (seen.has(i) ? 100 : 0)) + '%' : ''; }
-    $('#flbl').innerHTML = `<b>Модуль ${cur + 1} из ${LIST.length}</b> · ${esc(LIST[cur] && LIST[cur].t || '')}`;
+    const S = $('#fsegs').children; for (let i = 0; i < S.length; i++) { S[i].classList.toggle('done', seen.has(i) && i !== cur); S[i].classList.toggle('lk', locked(i)); S[i].firstChild.style.width = i === cur ? (playing ? Math.min(100, (performance.now() - t0) / dur * 100) : (seen.has(i) ? 100 : 0)) + '%' : ''; }
+    const x = LIST[cur] || {}, mods = LIST.filter(y => !y.card), n = mods.indexOf(x) + 1;
+    $('#flbl').innerHTML = x.card ? `<b>Глава ${x.ch + 1}</b> · ${esc(x.t)}` : `<b>Модуль ${n} из ${mods.length}</b> · ${esc(x.t || '')}`;
     $('#fbar').style.width = ((cur + 1) / LIST.length * 100) + '%';
   }
-  function tick() { if (!playing) return; if (performance.now() - t0 >= dur) { seen.add(cur); if (cur >= LIST.length - 1) { pause(); return; } goTo(cur + 1); t0 = performance.now(); dur = durOf(cur + 1); } paint(); raf = requestAnimationFrame(tick); }
+  function tick() { if (!playing) return; if (performance.now() - t0 >= dur) { seen.add(cur); if (cur >= LIST.length - 1 || locked(cur + 1)) { pause(); return; } goTo(cur + 1); t0 = performance.now(); dur = durOf(cur + 1); } paint(); raf = requestAnimationFrame(tick); }
   function setBtn() { const b = $('#fPlay'); b.classList.toggle('on', playing); b.querySelector('span').textContent = playing ? 'Пауза' : 'Дальше сами'; b.querySelector('svg').innerHTML = playing ? '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>' : '<path d="M7 4l13 8-13 8z"/>'; }
   function play() { playing = true; t0 = performance.now(); dur = durOf(cur); setBtn(); cancelAnimationFrame(raf); tick(); }
   function pause() { playing = false; cancelAnimationFrame(raf); setBtn(); paint(); }
+  /* звук: тихие синтезированные «вдохи» при смене модуля, без файлов */
+  let AU = null, MUTE = false; try { MUTE = localStorage.getItem('ra-film-snd') === '0'; } catch (e) {}
+  function snd(kind) {
+    if (MUTE) return; try {
+      AU = AU || new (window.AudioContext || window.webkitAudioContext)(); if (AU.state === 'suspended') AU.resume();
+      const t = AU.currentTime, g = AU.createGain(), f = AU.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(kind === 'chap' ? 900 : 1600, t); g.connect(AU.destination); f.connect(g);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(kind === 'chap' ? .09 : .05, t + .06); g.gain.exponentialRampToValueAtTime(.0001, t + (kind === 'chap' ? 2.2 : 1.1));
+      (kind === 'chap' ? [220, 330, 440, 660] : kind === 'go' ? [392, 588] : [523, 784]).forEach((hz, k) => { const o = AU.createOscillator(); o.type = k ? 'sine' : 'triangle'; o.frequency.setValueAtTime(hz, t + k * .07); o.connect(f); o.start(t + k * .07); o.stop(t + 2.4); });
+    } catch (e) {}
+  }
+  /* прогресс: кто докуда дошёл — для кабинета Александра */
+  let maxI = 0, pT = 0, CONTACTED = '';
+  const anonId = () => { try { let a = localStorage.getItem('ra-anon'); if (!a) { a = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('ra-anon', a); } return a; } catch (e) { return ''; } };
+  function track(now) {
+    try { localStorage.setItem('ra-film-pos', JSON.stringify({ d: DS, i: cur, at: Date.now() })); } catch (e) {}
+    if (pT && !now) return; clearTimeout(pT); pT = setTimeout(() => { pT = 0; if (!window.RA || !RA.base) return; const mods = LIST.filter(y => !y.card), sv = [...seen].filter(i => LIST[i] && !LIST[i].card).length, x = LIST[maxI] || {};
+      const lvl = maxI > LIST.findIndex(y => y.wave === 66.7) ? 4 : maxI > LIST.findIndex(y => y.wave === 33) ? 3 : maxI > gateIdx() ? 2 : 1;
+      fetch(RA.base + '/api/cab/progress', { method: 'POST', keepalive: true, headers: Object.assign({ 'Content-Type': 'application/json' }, authed() ? { Authorization: 'Bearer ' + RA.tok() } : {}), body: JSON.stringify({ ds: DS, name: NM, anon: anonId(), code: M.c.str, seen: sv, max: mods.indexOf(x) + 1 || sv, total: mods.length, lvl, info: { persona: M.persona.name, P: M.P.map(p => p.v), last: x.t || '', ch: x.ch || 0, contact: CONTACTED || undefined } }) }).catch(() => {}); }, now ? 0 : 2000);
+  }
   function enter(i) {
-    const s = film().children[i]; if (!s) return; s.classList.add('on'); cur = i; seen.add(i);
-    if (LIST[i].id === 'matrix' && !built) { built = true; const box = s.querySelector('[data-mx]'); setTimeout(() => { try { mxDur = window.RAENG.buildMatrix(box, O, NM) || 0; } catch (e) { console.error(e); } if (playing && cur === i) { t0 = performance.now(); dur = durOf(i); } }, 500); }
-    if (playing) { t0 = performance.now(); dur = durOf(i); } paint();
+    const s = film().children[i]; if (!s) return; const first = !s.classList.contains('on'); s.classList.add('on'); cur = i; seen.add(i); if (i > maxI) maxI = i;
+    if (first && i) snd(LIST[i].card ? 'chap' : 'in');
+    if (LIST[i].id === 'matrix' && !built) { built = true; const box = s.querySelector('[data-mx]'); setTimeout(() => { try { mxDur = window.RAENG.buildMatrix(box, O, NM) || 0; } catch (e) { console.error(e); } if (playing && cur === i) { t0 = performance.now(); dur = durOf(i); } }, 300); }
+    if (playing) { t0 = performance.now(); dur = durOf(i); } paint(); track();
   }
   function observe() {
     if (io) io.disconnect();
     io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting || (e.intersectionRatio < .45 && e.intersectionRect.height < innerHeight * .45)) return; enter(+e.target.dataset.i); }), { threshold: [0, .1, .25, .45, .6] });
     film().querySelectorAll('.sc').forEach(s => io.observe(s));
   }
+  function askGate() { pause(); const g = gateIdx(); RAShell.auth('reg', unlock, { title: 'Продолжи разбор', sub: 'Бесплатный уровень пройден. Войди — откроются ещё ' + LIST.filter((x, i) => i > g && !x.card).length + ' модулей, разбор продолжится с этого места и сохранится в профиль.' }); }
+  function swipeHints() {
+    film().querySelectorAll('.sc').forEach((s, i) => { s.querySelectorAll('.sw').forEach(x => x.remove()); const n = LIST[i + 1]; if (!n || LIST[i].card) return;
+      const w = document.createElement('div'); w.className = 'sw'; w.innerHTML = locked(i + 1) ? `<span>дальше — после входа</span>` : `<span>${n.card ? 'свайпни · новая глава' : 'свайпни · следующий модуль'}</span><em>${esc(n.t)}</em><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>`;
+      w.onclick = () => goTo(i + 1); (s.querySelector(':scope>.in') || s).append(w); });
+  }
   function bind() {
-    film().querySelectorAll('[data-login]').forEach(b => b.onclick = () => { pause(); RAShell.auth('reg', unlock, { title: 'Открой второй уровень', sub: 'Разбор ляжет в профиль, а пятая энергия и числа целого откроются сразу.' }); });
+    film().querySelectorAll('[data-login]').forEach(b => b.onclick = () => { pause(); RAShell.auth('reg', unlock, { title: 'Сохрани разбор', sub: 'Разбор ляжет в профиль, а все уровни откроются сразу.' }); });
+    film().querySelectorAll('[data-open]').forEach(b => b.onclick = () => { const i = LIST.findIndex(x => x.card && x.ch === +b.dataset.open); if (LIST[i].gate && !authed()) askGate(); else goTo(i + 1); });
     film().querySelectorAll('[data-again]').forEach(b => b.onclick = () => goTo(0));
+    film().querySelectorAll('[data-copy]').forEach(b => b.onclick = () => { try { navigator.clipboard.writeText(raMsg(M)); b.textContent = 'Скопировано ✓'; } catch (e) {} });
+    film().querySelectorAll('[data-ra]').forEach(b => b.addEventListener('click', () => { if (window.RALOG) RALOG.add({ k: 'ra-contact', key: 'ra-contact:' + DS, t: 'Запрос на полный разбор · ' + b.dataset.ra, ds: DS }); CONTACTED = b.dataset.ra; track(true); }));
     const tt = film().querySelector('#toTrack'); if (tt) tt.onclick = () => window.RAENG.toTrack(O, NM);
+    swipeHints();
   }
-  function unlock() {
-    const x = $('#fext'); if (x) { x.innerHTML = extHTML(M); x.classList.add('unl'); }
-    film().querySelectorAll('[data-l3]').forEach(el => { const i = +el.dataset.l3; el.innerHTML = RADEEP.mod3HTML(DEEP3[i], DEEP3.length, false); el.classList.add('unl'); });
-    film().querySelectorAll('[data-l2]').forEach(el => { const i = +el.dataset.l2; el.innerHTML = RADEEP.modHTML(DEEP[i], DEEP.length, false); el.classList.add('unl'); });
-    const e = $('#fend'); if (e) e.innerHTML = endHTML(M);
-    if (window.RALOG) RALOG.sync(); bind(); goTo(Math.max(0, LIST.findIndex(s => s.id === 'ext' || s.id === 'd2')));
+  function refresh() {
+    const g = gateIdx(); film().querySelectorAll('.sc').forEach((s, i) => s.classList.toggle('lk', locked(i)));
+    LIST.forEach((x, i) => { if (x.card) { const s = film().children[i], tmp = scenes(M, O, NM)[i]; if (s && tmp) { const on = s.classList.contains('on'); s.innerHTML = '<div class="glow"></div>' + tmp.h; } } });
+    const e = $('#fend'); if (e) e.innerHTML = endHTML(M); const pd = $('#fpaid'); if (pd) pd.innerHTML = paidHTML(M);
+    bind(); paint(); return g;
   }
+  function unlock() { const g = refresh(); if (window.RALOG) RALOG.sync(); track(true); setTimeout(() => goTo(g + 1), 250); }
   function start(ds, nm, fromHome) {
     if (!valid(ds) || !window.RAENG || !window.RACODE) { location.href = './?m=film&d=' + encodeURIComponent(ds || '') + (nm ? '&n=' + encodeURIComponent(nm) : ''); return; }
-    DS = ds; NM = (nm || '').trim(); O = window.RAENG.rd(ds); M = model(ds); built = false; mxDur = 0; seen = new Set(); cur = 0;
+    DS = ds; NM = (nm || '').trim(); O = window.RAENG.rd(ds); M = model(ds); built = false; mxDur = 0; seen = new Set(); cur = 0; maxI = 0;
     document.documentElement.setAttribute('data-film', '1'); shell();
     try { history[fromHome ? 'pushState' : 'replaceState'](null, '', location.pathname.replace(/(index\.html|reading|matrix|compat|tracker)?$/, '') + 'reading?d=' + encodeURIComponent(DS) + (NM ? '&n=' + encodeURIComponent(NM) : '')); } catch (e) {}
     LIST = scenes(M, O, NM);
-    film().innerHTML = LIST.map((s, i) => `<section class="sc ${s.cls || ''}" id="fs-${s.id}" data-i="${i}"><div class="glow"></div>${s.h}</section>`).join('');
-    $('#fsegs').innerHTML = LIST.map((s, i) => `<i data-i="${i}" title="${esc(s.t)}"><b></b></i>`).join('');
+    film().innerHTML = LIST.map((s, i) => `<section class="sc ${s.cls || ''}${s.card ? ' chs' : ''}${locked(i) ? ' lk' : ''}" id="fs-${s.id}" data-i="${i}"><div class="glow"></div>${s.h}</section>`).join('');
+    $('#fsegs').innerHTML = LIST.map((s, i) => `<i data-i="${i}" class="${s.card ? 'cp' : ''}" title="${esc(s.t)}"><b></b></i>`).join('');
     $('#fsegs').querySelectorAll('i').forEach(x => x.onclick = () => { pause(); goTo(+x.dataset.i); });
-    document.title = (NM ? NM + ' · ' : '') + 'Матрица ' + DS + ' · РаДар';
+    document.title = (NM ? NM + ' · ' : '') + 'Разбор ' + DS + ' · РаДар';
     window.scrollTo(0, 0); bind(); observe(); requestAnimationFrame(() => enter(0));
-    setTimeout(() => { if (!playing && cur === 0) play(); }, 2600);
+    snd('chap');
+    setTimeout(() => { if (!playing && cur === 0) play(); }, 600);
     try { localStorage.setItem('radar-last', JSON.stringify({ d: DS, n: NM })); } catch (e) {}
+    /* продолжить с того же места */
+    try { const p = JSON.parse(localStorage.getItem('ra-film-pos') || 'null'); if (p && p.d === DS && p.i > 2 && p.i < LIST.length && !locked(p.i) && Date.now() - p.at < 30 * 864e5) { const r = document.createElement('div'); r.id = 'fres'; r.innerHTML = `<span>Ты остановился на модуле ${p.i + 1}</span><button>Продолжить</button><button aria-label="Закрыть">✕</button>`; document.body.append(r); const bs = r.querySelectorAll('button'); bs[0].onclick = () => { r.remove(); pause(); goTo(p.i); }; bs[1].onclick = () => r.remove(); setTimeout(() => r.remove(), 12000); } } catch (e) {}
+    if (window.RA && RA.call) RA.call('GET', '/api/cab/config', null, null, 5000).then(c => { if (c && c.contact) { CONTACT = c.contact; const pd = $('#fpaid'); if (pd) { pd.innerHTML = paidHTML(M); bind(); } } }).catch(() => {});
     if (window.RALOG) RALOG.add({ k: 'reading', key: 'reading:' + DS, t: 'Разбор по дате · ' + DS + (NM ? ' · ' + NM : ''), ds: DS, sum: M.persona.name + ' · код ' + M.c.str, tags: [...M.persona.strengths.slice(0, 3), ...M.persona.shadows.slice(0, 2)] });
   }
   addEventListener('popstate', () => { if (document.documentElement.hasAttribute('data-film') && !/reading/.test(location.pathname)) location.reload(); });
-  addEventListener('ra-auth', () => { if (LIST.length) { const x = $('#fext'); if (x) x.innerHTML = extHTML(M); film().querySelectorAll('[data-l3]').forEach(el => { const i = +el.dataset.l3; el.innerHTML = RADEEP.mod3HTML(DEEP3[i], DEEP3.length, false); }); film().querySelectorAll('[data-l2]').forEach(el => { const i = +el.dataset.l2; el.innerHTML = RADEEP.modHTML(DEEP[i], DEEP.length, false); }); const e = $('#fend'); if (e) e.innerHTML = endHTML(M); bind(); } });
+  addEventListener('ra-auth', () => { if (LIST.length) refresh(); });
+  addEventListener('beforeunload', () => { if (LIST.length) track(true); });
   window.RAFilm = { start };
 
   /* прямой заход /reading?d=… (через ?m=film) */
