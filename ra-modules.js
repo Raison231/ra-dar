@@ -15,6 +15,7 @@
     { id: 'products', sec: 'products', i: '✦', n: 'Продукты', d: 'Курсы, разборы и игры Александра Ра', h: 'products', cta: 'Смотреть', c: '#FF8A3D' },
     { id: 'community', sec: 'community', i: '☍', n: 'Сообщество', d: 'Нетворкинг «Полезные связи», чаты и эфиры', h: 'community', cta: 'Войти', c: '#7BE0A6' },
     { id: 'reading', i: '◈', n: 'Разбор-фильм', d: 'Твой код рождения как фильм: 4 числа, персонаж, сильные стороны и тени', h: 'reading', cta: 'Смотреть', c: '#E8C27A' },
+    { id: 'key', i: '⚷', n: 'Ключ к человеку', d: 'Дата другого человека → как с ним говорить, просить, мотивировать и спорить', h: 'key', cta: 'Получить ключ', c: '#FFB21A' },
     { id: 'club', i: '♛', n: 'Клуб РаДар', d: 'Полная версия системы по подписке: закрытые тесты, эфиры, разборы, чат', h: 'club', cta: 'Вступить', c: '#E8C27A' },
     { id: 'cab', i: '◐', n: 'Личный кабинет', d: 'Психотип, челленджи 3·7·21, связи и комнаты', h: 'cabinet', cta: 'Открыть', c: '#FFB21A' }
   ];
@@ -35,6 +36,7 @@
     community: c => `<g fill="none" stroke="${c}">${[0,1,2].map(i=>`<circle cx="60" cy="60" r="10" stroke-opacity=".8"><animate attributeName="r" values="10;50" dur="3s" begin="${i}s" repeatCount="indefinite"/><animate attributeName="stroke-opacity" values=".8;0" dur="3s" begin="${i}s" repeatCount="indefinite"/></circle>`).join('')}<circle cx="60" cy="60" r="8" fill="${c}"/></g>`
   };
   A.club = c => `<g fill="none" stroke="${c}"><circle cx="60" cy="60" r="50" stroke-opacity=".25" stroke-dasharray="2 6"><animateTransform attributeName="transform" type="rotate" from="0 60 60" to="360 60 60" dur="40s" repeatCount="indefinite"/></circle><path d="M30 78l-6-34 20 14 16-26 16 26 20-14-6 34z" fill="${c}" fill-opacity=".14" stroke-width="1.8" stroke-linejoin="round"/><path d="M32 88h56" stroke-width="2.4" stroke-linecap="round"/>${[[24,44],[60,32],[96,44]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="4" fill="${c}"><animate attributeName="r" values="3;6;3" dur="2.4s" begin="${i*.4}s" repeatCount="indefinite"/></circle>`).join('')}</g>`;
+  A.key = c => `<g fill="none" stroke="${c}"><circle cx="42" cy="60" r="24" stroke-width="2.6"/><circle cx="42" cy="60" r="8" fill="${c}" fill-opacity=".3"><animate attributeName="r" values="6;10;6" dur="2.4s" repeatCount="indefinite"/></circle><path d="M66 60h44" stroke-width="5" stroke-linecap="round"/>${[0,1,2].map(i=>`<rect x="${78+i*11}" y="60" width="6" height="${8+i*4}" rx="2" fill="${c}"><animate attributeName="height" values="0;${8+i*4};${8+i*4}" dur="2.6s" begin="${i*.3}s" repeatCount="indefinite"/></rect>`).join('')}<circle cx="60" cy="60" r="52" stroke-opacity=".2" stroke-dasharray="2 7"><animateTransform attributeName="transform" type="rotate" from="0 60 60" to="360 60 60" dur="30s" repeatCount="indefinite"/></circle></g>`;
   A.cabinet = A.cab;
   window.raModArt = (id, c, cls) => { const m = M.find(x => x.id === id) || {}; const f = A[id] || A.system; return `<svg class="${cls || 'ma'}" viewBox="0 0 120 120" aria-hidden="true">${f(c || m.c || '#E8C27A')}</svg>`; };
   window.RA_MODULES = M;

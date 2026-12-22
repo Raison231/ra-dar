@@ -74,10 +74,21 @@ input{font:600 18px var(--num);}#cn{font-family:var(--ui)}input{color:inherit;mi
  <div>
   <div class="k">Система «РаДар» · Александр Ра</div>
   <h1 style="margin-top:14px">Читай людей <em>по цифрам и лицу.</em></h1>
-  <p class="l">Методика диагностики и прогнозирования модели поведения человека: цифровая психология, профайлинг и физиогномика в одной системе.</p>
-  <form class="qf" id="qf"><input id="qn" placeholder="Твоё имя" autocomplete="given-name" aria-label="Имя" style="font-family:var(--ui)"><input id="qd" inputmode="numeric" placeholder="ДД.ММ.ГГГГ" maxlength="10" aria-label="Дата рождения"><button class="btn pri" type="submit">Построить матрицу →</button></form>
-  <p class="err" id="qe"></p><p class="hint">Разбор откроется как фильм: 4 числа, твой персонаж, сильные стороны и тени. Бесплатно.</p>
-  <a class="rgx" href="rentgen?go=1"><span>NEW</span>Рентген Ра — 10 вопросов, 12 граней →</a>
+  <p class="l">Цифровая психология Александра Ра: по дате рождения, тестам и лицу. Начни бесплатно — без регистрации.</p>
+  <div class="door" id="door" role="tablist"><i></i><button type="button" class="on" data-d="me" role="tab">Про меня</button><button type="button" data-d="other" role="tab">Про другого</button><button type="button" data-d="test" role="tab">Тест</button></div>
+  <div class="dp" data-p="me">
+   <form class="qf" id="qf"><input id="qn" placeholder="Твоё имя" autocomplete="given-name" aria-label="Имя" style="font-family:var(--ui)"><input id="qd" inputmode="numeric" placeholder="ДД.ММ.ГГГГ" maxlength="10" aria-label="Дата рождения"><button class="btn pri" type="submit">Построить матрицу →</button></form>
+   <p class="err" id="qe"></p><p class="hint">Разбор откроется как фильм: матрица, 4 числа, твой персонаж, сильные стороны и тени.</p>
+  </div>
+  <div class="dp" data-p="other" hidden>
+   <form class="qf" id="kq"><select id="kr" aria-label="Кто он тебе" style="font-family:var(--ui)"><option value="partner">Партнёр</option><option value="boss">Руководитель</option><option value="client">Клиент</option><option value="team">Коллега</option><option value="friend">Друг</option><option value="child">Ребёнок</option><option value="parent">Родитель</option></select><input id="kdq" inputmode="numeric" placeholder="Его дата: ДД.ММ.ГГГГ" maxlength="10" aria-label="Дата рождения человека"><button class="btn pri" type="submit">Получить ключ →</button></form>
+   <p class="err" id="kqe"></p><p class="hint">Ключ к человеку: как с ним говорить, просить, мотивировать и спорить.</p>
+  </div>
+  <div class="dp" data-p="test" hidden>
+   <a class="btn pri dtest" href="rentgen?go=1">Пройти Рентген Ра →</a>
+   <p class="hint">10 вопросов · 12 граней · 16 архетипов. Текстом, голосом или по видео — 3 минуты.</p>
+  </div>
+  <div class="trust"><span>✓ без регистрации</span><span>✓ результат сразу</span><span>✓ сохранится в профиль, если захочешь</span></div>
  </div>
  <div class="radar"><canvas id="rc" aria-label="Радар четырёх чисел"></canvas></div>
 </div></section>
@@ -88,6 +99,21 @@ input{font:600 18px var(--num);}#cn{font-family:var(--ui)}input{color:inherit;mi
 .strip .w>div{padding:22px 0}.strip b{display:block;font:700 clamp(30px,4vw,48px)/1 var(--num);letter-spacing:-.05em;color:var(--acT)}.strip span{font-size:14px;color:var(--mu)}
 @media(max-width:700px){.strip .w{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
+<style>
+.door{position:relative;display:inline-grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:4px;border-radius:999px;background:var(--cd);border:1px solid var(--ln);margin:6px 0 14px;width:min(440px,100%)}
+.door i{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/3);border-radius:999px;background:var(--ac);transition:transform .35s cubic-bezier(.3,1.3,.5,1)}
+.door button{position:relative;z-index:1;min-height:42px;border:0;background:none;color:var(--mu);font:800 14.5px var(--ui);cursor:pointer;transition:color .3s}.door button.on{color:var(--on,#07080A)}
+.dp{animation:dpI .45s}@keyframes dpI{from{opacity:0;transform:translateY(8px)}}
+.dp select{min-height:56px;border-radius:16px;border:1px solid var(--ln);background:var(--cd);color:inherit;padding:0 14px;font-size:16px}
+.dtest{min-height:58px;padding:0 28px}
+.trust{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;font-size:13px;color:var(--mu)}.trust span{white-space:nowrap}
+</style>
+<script>
+(function(){var D=document.getElementById('door');if(!D)return;var I=D.querySelector('i'),B=[].slice.call(D.querySelectorAll('button'));
+B.forEach(function(b,k){b.onclick=function(){B.forEach(function(x){x.classList.toggle('on',x===b)});I.style.transform='translateX('+(k*100)+'%)';document.querySelectorAll('.dp').forEach(function(p){p.hidden=p.dataset.p!==b.dataset.d});var f=document.querySelector('.dp[data-p="'+b.dataset.d+'"] input');if(f&&matchMedia('(min-width:720px)').matches)f.focus()}});
+var kd=document.getElementById('kdq');kd.oninput=function(){var v=kd.value.replace(/\D/g,'').slice(0,8);kd.value=v.length>4?v.slice(0,2)+'.'+v.slice(2,4)+'.'+v.slice(4):v.length>2?v.slice(0,2)+'.'+v.slice(2):v};
+document.getElementById('kq').onsubmit=function(e){e.preventDefault();if(!/^\d{2}\.\d{2}\.\d{4}$/.test(kd.value.trim())){document.getElementById('kqe').textContent='Нужна дата в формате ДД.ММ.ГГГГ';return}location.href='key?d='+encodeURIComponent(kd.value.trim())+'&r='+document.getElementById('kr').value};})();
+</script>
 <section class="strip"><div class="w"><div><b>4</b><span>числа личности по дате рождения</span></div><div><b>3000+</b><span>отзывов, по данным автора</span></div><div><b>20</b><span>тем для модулей: отношения, бизнес, дети, миссия</span></div><div><b>478</b><span>точек лица в модуле считывания</span></div></div></section>
 <style>
 .rgx{display:inline-flex;align-items:center;gap:10px;margin-top:14px;padding:10px 16px 10px 10px;border-radius:999px;border:1px solid var(--ln);text-decoration:none;font-weight:700;font-size:15px}.rgx span{background:var(--ac);color:var(--on);font:800 11px var(--num);padding:4px 8px;border-radius:999px}.rgx:hover{border-color:var(--ac)}
@@ -175,7 +201,7 @@ body.go-film{animation:goF .4s forwards}@keyframes goF{to{opacity:0;transform:sc
  <div class="mrow" id="mrow"></div>
 </div></section>
 <script>
-(function(){var L=[['reading','Разбор-фильм','Код рождения кадр за кадром: персонаж, силы, тени, пятая энергия','Смотреть','wide','дата рождения'],['rentgen','Рентген Ра','10 вопросов · 12 граней · 16 архетипов','Пройти','','тест'],['matrix','Матрица','Четыре числа и 12 граней на одной схеме','Построить','','нумерология'],['compat','Совместимость','Две даты — тип союза и где искрит','Сравнить','','пара'],['scan','Считывание лица','Эмоции и микровыражения камерой','Запустить','','камера'],['tracker','Трекер 21 день','Крестик — сделал. Привычки по сферам','Начать','','привычки'],['tests','Все тесты','13 тестов на торе сфер','Открыть','','тесты'],['people','Связи','Мэтчинг людей по коду','Найти','','люди'],['club','Клуб РаДар','Полная версия системы, закрытые тесты и эфиры — по подписке','Вступить','wide','подписка'],['cab','Кабинет','Профиль и дерево взаимосвязей, которые растут с каждым тестом','Открыть','wide','профиль']];
+(function(){var L=[['reading','Разбор-фильм','Код рождения кадр за кадром: персонаж, силы, тени, пятая энергия','Смотреть','wide','дата рождения'],['rentgen','Рентген Ра','10 вопросов · 12 граней · 16 архетипов','Пройти','','тест'],['matrix','Матрица','Четыре числа и 12 граней на одной схеме','Построить','','нумерология'],['compat','Совместимость','Две даты — тип союза и где искрит','Сравнить','','пара'],['scan','Считывание лица','Эмоции и микровыражения камерой','Запустить','','камера'],['tracker','Трекер 21 день','Крестик — сделал. Привычки по сферам','Начать','','привычки'],['tests','Все тесты','13 тестов на торе сфер','Открыть','','тесты'],['people','Связи','Мэтчинг людей по коду','Найти','','люди'],['key','Ключ к человеку','Дата другого человека — и ты знаешь, как с ним говорить','Получить ключ','','новое · про других'],['club','Клуб РаДар','Полная версия системы, закрытые тесты и эфиры — по подписке','Вступить','wide','подписка'],['cab','Кабинет','Профиль и дерево взаимосвязей, которые растут с каждым тестом','Открыть','wide','профиль']];
 var g=document.getElementById('mg'),E=function(t){return String(t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
 function go(){if(!window.raModule){return setTimeout(go,60)}
  g.innerHTML=L.map(function(x){var m=raModule(x[0])||{};var h=x[0]==='rentgen'?'rentgen?go=1':m.h;return '<a class="mc '+(x[4]||'')+'" href="'+E(h)+'" style="--pc:'+m.c+'">'+raModArt(x[0],m.c)+'<div><div class="k">'+E(x[5]||'')+'</div><b>'+E(x[1])+'</b><span>'+E(x[2])+'</span><div class="go">'+E(x[3])+' →</div></div></a>'}).join('');
@@ -693,7 +719,7 @@ requestAnimationFrame(sdraw);
 .acc .in b{font-size:17px}.acc .in span{color:var(--mu);font-size:14px}.acc .sp{flex:1}.acc .bt{display:flex;gap:8px;flex-wrap:wrap}
 .acc a.b,.acc button.b{display:inline-flex;align-items:center;min-height:42px;padding:0 16px;border-radius:999px;border:1px solid var(--ln);background:none;color:inherit;font:800 14px var(--ui);cursor:pointer;text-decoration:none}.acc .b.p{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 </style>
-<script src="ra-api.js?v=20261222d"></script><script src="ra-shell.js?v=20261222d"></script><script src="ra-emblem.js?v=20261222d"></script>
+<script src="ra-api.js?v=20261223b"></script><script src="ra-shell.js?v=20261223b"></script><script src="ra-emblem.js?v=20261223b"></script>
 <script>
 RAShell('home');
 (async()=>{const el=document.getElementById('acc'),e=raEsc;const draw=u=>{el.innerHTML=u?`<div class="in">${RAEmblem(u.arch||'Пилот',46)}<div><b>Привет, ${e(u.name||u.login)}</b><br><span>${u.tests?`Тестов: ${u.tests}`:'Пройди первый тест — откроется твой архетип'}${u.arch?' · '+e(u.arch):''}</span></div><span class="sp"></span><div class="bt"><a class="b p" href="account">Мой профиль</a><a class="b" href="${RAShell.href.cab}">Кабинет</a><a class="b" href="tests">Тесты</a></div></div>`
@@ -701,7 +727,7 @@ RAShell('home');
  const r=document.getElementById('aR'),l=document.getElementById('aL');if(r)r.onclick=()=>RAShell.auth('reg');if(l)l.onclick=()=>RAShell.auth('login');};
  const s=RA.session();draw(s&&s.user);if(s)draw(await RA.profile());})();
 </script>
-<script src="ra-modules.js?v=20261222d"></script><script src="ra-log.js?v=20261222d"></script><script src="ra-code.js?v=20261222d"></script><script src="ra-deep.js?v=20261222d"></script><script src="ra-film.js?v=20261222d"></script>
+<script src="ra-modules.js?v=20261223b"></script><script src="ra-log.js?v=20261223b"></script><script src="ra-code.js?v=20261223b"></script><script src="ra-deep.js?v=20261223b"></script><script src="ra-film.js?v=20261223b"></script>
 <script>
 (function () { var f = document.documentElement.getAttribute('data-focus'), m = document.documentElement.getAttribute('data-mod'); if (!f) return;
   var sec = document.getElementById(f), md = window.raModule && raModule(m); if (!sec || !md) return; document.title = md.n + ' · РаДар';

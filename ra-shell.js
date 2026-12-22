@@ -94,7 +94,7 @@
     let el = document.getElementById('nav'); if (!el) { el = document.createElement('header'); el.id = 'nav'; document.body.prepend(el); }
     const s = RA.session(), u = s && s.user, A = k => ACTIVE === k ? 'on' : '';
     el.className = 'rs-h'; el.innerHTML = `<div class="rs-w"><a class="rs-lg" href="${HREF.home}">${LOGO}РаДар</a>
-      <a class="rs-l ${A('tests')}" href="${HREF.tests}">Тесты</a><a class="rs-l ${A('people')}" href="${HREF.people}">Люди</a><a class="rs-l ${A('cab')}" href="${HREF.cab}">Кабинет</a><a class="rs-l ${A('ra')}" href="${HREF.ra}">Александр Ра</a><a class="rs-l ${A('matrix')}" href="${HREF.matrix}">Матрица</a><a class="rs-l ${A('club')}" href="${MIRROR ? 'https://ra-dar.club/club' : 'club'}" style="color:#E8C27A">Клуб</a>
+      <a class="rs-l ${A('tests')}" href="${HREF.tests}">Тесты</a><a class="rs-l ${A('people')}" href="${HREF.people}">Люди</a><a class="rs-l ${A('cab')}" href="${HREF.cab}">Кабинет</a><a class="rs-l ${A('ra')}" href="${HREF.ra}">Александр Ра</a><a class="rs-l ${A('key')}" href="${MIRROR ? 'https://ra-dar.club/key' : 'key'}">Ключ к человеку</a><a class="rs-l ${A('club')}" href="${MIRROR ? 'https://ra-dar.club/club' : 'club'}" style="color:#E8C27A">Клуб</a>
       <span class="rs-sp"></span><button class="rs-ib" id="rsBell" aria-label="Уведомления">${ico('bell', 19)}</button>
       ${u ? `<button class="rs-av" id="rsMe" aria-label="Меню профиля">${avIn(u)}</button>` : `<button class="rs-in g rs-in-s" data-auth="login" aria-label="Войти">${ico('key', 16)}<span>Войти</span></button>`}</div>`;
     el.querySelectorAll('[data-auth]').forEach(b => b.onclick = () => RAShell.auth(b.dataset.auth));
@@ -184,6 +184,7 @@
           const w = reg && p.querySelector('#rsW').value.trim(); if (w) await RA.u('PUT', '/api/me/secret', { password: data.password, word: w }).catch(() => {});
           try { localStorage.setItem('rc-token', RA.tok()); } catch (x) {}
           if (window.RALOG) await RALOG.sync();
+          try { dispatchEvent(new CustomEvent('ra-auth', { detail: u })); } catch (x) {}
           p.innerHTML = `<div class="ok"><svg viewBox="0 0 100 100" fill="none"><circle cx="50" cy="50" r="44" stroke="#E8C27A" stroke-width="4"/><path d="M31 51l13 13 26-28" stroke="#F4F1EB" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><h2 style="margin-top:14px">${reg ? 'Профиль создан' : 'Ты вошёл'}</h2><p class="sub">Единый аккаунт РаДар: разборы, тесты и связи теперь в одном профиле.</p></div>`;
           setTimeout(() => { close(); if (done) { done(u); RAShell(ACTIVE, OPTS); } else location.reload(); }, 1100);
         } catch (x) { er.textContent = x.status ? x.message : 'Сервер недоступен, попробуй чуть позже'; go.disabled = false; go.classList.remove('ld'); }
