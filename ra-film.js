@@ -99,7 +99,7 @@ html[data-film] body{overflow:hidden;height:100%;overscroll-behavior:none}
 #film .sc.cur{visibility:visible;opacity:1;transform:none;pointer-events:auto;transition:opacity .6s ease .12s,transform .85s cubic-bezier(.2,.9,.2,1) .08s,visibility 0s}
 #film .sc.notr{transition:none!important}
 #film .sc>.in{margin-top:auto;margin-bottom:auto;flex:none;position:relative;z-index:1}
-#film .sc.tall>.in{margin-top:0}
+#film .sc.tall{align-items:center}#film .sc>.in{margin-left:auto;margin-right:auto}@media(min-width:900px){#film .sc{padding-left:40px;padding-right:40px}#film .in{width:min(1180px,100%)}#film .bk{padding:clamp(24px,3vw,40px)}#film .bk:has(>svg.viz){display:grid;grid-template-columns:minmax(340px,1.15fr) minmax(0,1fr);column-gap:clamp(24px,3vw,48px);row-gap:12px;align-items:start}#film .bk:has(>svg.viz)>*{grid-column:2;margin-top:0}#film .bk:has(>svg.viz)>.hd{grid-column:1/-1}#film .bk:has(>svg.viz)>svg.viz{grid-column:1;grid-row:2/span 12;align-self:center;width:100%;max-height:calc(100dvh - 330px)}}
 #film .glow{position:absolute;inset:0}
 #film .sc.lk{display:flex}
 #fedge{position:fixed;left:50%;bottom:calc(112px + env(safe-area-inset-bottom));transform:translate(-50%,20px);z-index:44;padding:9px 16px;border-radius:999px;background:rgba(255,178,26,.14);border:1px solid rgba(255,178,26,.4);color:#FFB21A;font:800 12px var(--ui,Manrope,sans-serif);letter-spacing:.08em;text-transform:uppercase;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s}
