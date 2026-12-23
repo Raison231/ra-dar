@@ -280,29 +280,45 @@ html[data-film] body{overflow:hidden;height:100%;overscroll-behavior:none}
   function setBtn() { const b = $('#fPlay'); b.classList.toggle('on', playing); b.querySelector('span').textContent = playing ? 'Пауза' : 'Дальше сами'; b.querySelector('svg').innerHTML = playing ? '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>' : '<path d="M7 4l13 8-13 8z"/>'; }
   function play() { playing = true; t0 = performance.now(); dur = durOf(cur); setBtn(); cancelAnimationFrame(raf); tick(); }
   function pause() { playing = false; cancelAnimationFrame(raf); setBtn(); paint(); }
-  /* фоновая музыка: генеративный эмбиент (дрон + медленные аккорды + колокольчики в реверберации), без файлов */
-  let MUS = null;
+  /* фоновая музыка: генеративный эмбиент, заранее рендерится в WAV-петлю и играет через <audio> —
+     так она звучит и на iPhone (Web Audio там молчит в беззвучном режиме и без жеста) */
+  const SILENT = 'data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
+  let MEL = null, MURL = '', MREN = null, MWANT = false;
+  function renderLoop() {
+    if (MREN) return MREN;
+    MREN = (async () => {
+      const SR = 22050, LEN = 34, OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!OAC) return '';
+      const ac = new OAC(1, SR * (LEN + 6), SR), g = ac.createGain(); g.gain.value = .55; g.connect(ac.destination);
+      const rl = SR * 4, rb = ac.createBuffer(1, rl, SR), rd = rb.getChannelData(0); for (let i = 0; i < rl; i++) rd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / rl, 2.8);
+      const cv = ac.createConvolver(); cv.buffer = rb; const wet = ac.createGain(); wet.gain.value = .8; cv.connect(wet); wet.connect(g);
+      const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 650; lp.Q.value = .7; lp.connect(g); lp.connect(cv);
+      const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 1 / LEN; lg.gain.value = 280; lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
+      [[55, 'triangle', .22, 0], [82.4, 'sine', .14, 5], [110, 'sine', .1, -6]].forEach(([hz, ty, v, dt]) => { const o = ac.createOscillator(), og = ac.createGain(); o.type = ty; o.frequency.value = hz; o.detune.value = dt; og.gain.value = v; o.connect(og); og.connect(lp); o.start(0); });
+      const CH = [[220, 261.6, 329.6, 493.9], [174.6, 220, 261.6, 392], [196, 246.9, 293.7, 440], [164.8, 207.7, 246.9, 392]];
+      CH.forEach((c, ci) => { const t = ci * 8.5; c.forEach(hz => { const o = ac.createOscillator(), og = ac.createGain(); o.type = 'sine'; o.frequency.value = hz; o.detune.value = (Math.random() - .5) * 10; og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime(.05, t + 4); og.gain.linearRampToValueAtTime(0, t + 12); o.connect(og); og.connect(lp); o.start(t); o.stop(t + 12.5); });
+        [1.8, 5.6].forEach(dt => { const o = ac.createOscillator(), og = ac.createGain(), tb = t + dt; o.type = 'sine'; o.frequency.value = c[(ci + Math.round(dt)) % 4] * 2; og.gain.setValueAtTime(0, tb); og.gain.linearRampToValueAtTime(.028, tb + .015); og.gain.exponentialRampToValueAtTime(.0001, tb + 4.5); o.connect(og); og.connect(cv); o.start(tb); o.stop(tb + 5); }); });
+      const buf = await ac.startRendering(), d = buf.getChannelData(0), N = SR * LEN, out = new Float32Array(N);
+      for (let i = 0; i < N; i++) out[i] = d[i] + (i < d.length - N ? d[i + N] : 0); /* хвост заворачиваем в начало — шов петли не слышен */
+      const ab = new ArrayBuffer(44 + N * 2), v = new DataView(ab), w = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+      w(0, 'RIFF'); v.setUint32(4, 36 + N * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, SR, true); v.setUint32(28, SR * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, N * 2, true);
+      for (let i = 0; i < N; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, out[i] * .9)) * 32767, true);
+      MURL = URL.createObjectURL(new Blob([ab], { type: 'audio/wav' })); return MURL;
+    })().catch(() => '');
+    return MREN;
+  }
   function music(on) {
+    MWANT = !!on && !MUTE;
     try {
-      if (!on || MUTE) { if (MUS) { const m = MUS; MUS = null; m.g.gain.setTargetAtTime(0, AU.currentTime, .6); setTimeout(() => m.stop(), 2600); } return; }
-      if (MUS) return; AU = AU || new (window.AudioContext || window.webkitAudioContext)(); if (AU.state === 'suspended') AU.resume();
-      const T = AU.currentTime, g = AU.createGain(); g.gain.setValueAtTime(0, T); g.gain.setTargetAtTime(.075, T + .2, 2.5); g.connect(AU.destination);
-      const len = AU.sampleRate * 5, buf = AU.createBuffer(2, len, AU.sampleRate); for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.8); }
-      const cv = AU.createConvolver(); cv.buffer = buf; const wet = AU.createGain(); wet.gain.value = 1.1; cv.connect(wet); wet.connect(g);
-      const lp = AU.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 620; lp.Q.value = .8; lp.connect(g); lp.connect(cv);
-      const lfo = AU.createOscillator(), lg = AU.createGain(); lfo.frequency.value = .045; lg.gain.value = 300; lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
-      const osc = [lfo];
-      [[55, 'triangle', .26, 0], [82.4, 'sine', .16, 5], [110, 'sine', .12, -6]].forEach(([hz, ty, v, dt]) => { const o = AU.createOscillator(), og = AU.createGain(); o.type = ty; o.frequency.value = hz; o.detune.value = dt; og.gain.value = v; o.connect(og); og.connect(lp); o.start(); osc.push(o); });
-      const CH = [[220, 261.6, 329.6, 493.9], [174.6, 220, 261.6, 392], [196, 246.9, 293.7, 440], [164.8, 207.7, 246.9, 392]]; let ci = 0;
-      const pad = () => { if (!MUS && ci) return; const t = AU.currentTime, c = CH[ci++ % CH.length];
-        c.forEach(hz => { const o = AU.createOscillator(), og = AU.createGain(); o.type = 'sine'; o.frequency.value = hz; o.detune.value = (Math.random() - .5) * 12; og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime(.055, t + 4); og.gain.linearRampToValueAtTime(0, t + 12); o.connect(og); og.connect(lp); o.start(t); o.stop(t + 12.5); });
-        for (let k = 0; k < 2; k++) if (Math.random() < .7) { const o = AU.createOscillator(), og = AU.createGain(), tb = t + 1.5 + Math.random() * 6; o.type = 'sine'; o.frequency.value = c[Math.floor(Math.random() * 4)] * 2; og.gain.setValueAtTime(0, tb); og.gain.linearRampToValueAtTime(.03, tb + .015); og.gain.exponentialRampToValueAtTime(.0001, tb + 4.5); o.connect(og); og.connect(cv); o.start(tb); o.stop(tb + 5); } };
-      MUS = { g, stop() { clearInterval(MUS_IV); osc.forEach(o => { try { o.stop(); } catch (e) {} }); try { g.disconnect(); } catch (e) {} } };
-      pad(); const MUS_IV = setInterval(pad, 8500);
+      if (!MEL) { MEL = new Audio(); MEL.loop = true; MEL.preload = 'auto'; MEL.setAttribute('playsinline', ''); MEL.volume = .55; }
+      if (!MWANT) { MEL.pause(); return; }
+      if (MURL) { if (MEL.src !== MURL) MEL.src = MURL; MEL.play().catch(() => {}); return; }
+      if (!MEL.src) { MEL.src = SILENT; MEL.play().catch(() => {}); } /* разблокировка элемента в жесте */
+      renderLoop().then(u => { if (!u || !MWANT) return; MEL.src = u; MEL.play().catch(() => {}); });
     } catch (e) {}
   }
-  document.addEventListener('visibilitychange', () => { if (!AU) return; if (document.hidden) AU.suspend(); else if (LIST.length) AU.resume(); });
-  ['pointerdown', 'keydown', 'touchend'].forEach(ev => addEventListener(ev, () => { if (LIST.length && !MUTE) { if (!MUS) music(true); else if (AU && AU.state === 'suspended') AU.resume(); } }, { passive: true }));
+  const MUS = null;
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (MEL) MEL.pause(); if (AU) AU.suspend(); } else if (LIST.length) { if (MWANT && MEL) MEL.play().catch(() => {}); if (AU) AU.resume(); } });
+  ['pointerdown', 'keydown', 'touchend'].forEach(ev => addEventListener(ev, () => { if (!LIST.length || MUTE) return; if (!MEL || MEL.paused) music(true); if (AU && AU.state === 'suspended') AU.resume(); }, { passive: true }));
   /* звук: тихие синтезированные «вдохи» при смене модуля, без файлов */
   let AU = null, MUTE = false; try { MUTE = localStorage.getItem('ra-film-snd') === '0'; } catch (e) {}
   function snd(kind) {
@@ -374,7 +390,7 @@ html[data-film] body{overflow:hidden;height:100%;overscroll-behavior:none}
     $('#fsegs').innerHTML = LIST.map((s, i) => `<i data-i="${i}" class="${s.card ? 'cp' : ''}" title="${esc(s.t)}"><b></b></i>`).join('');
     $('#fsegs').querySelectorAll('i').forEach(x => x.onclick = () => { pause(); goTo(+x.dataset.i); });
     document.title = (NM ? NM + ' · ' : '') + 'Разбор ' + DS + ' · РаДар';
-    window.scrollTo(0, 0); if (!$('#fflash')) { const fl = document.createElement('div'); fl.id = 'fflash'; document.body.append(fl); } bind(); observe(); cur = 0; requestAnimationFrame(() => { film().children[0].classList.add('cur'); enter(0); }); music(true);
+    window.scrollTo(0, 0); if (!$('#fflash')) { const fl = document.createElement('div'); fl.id = 'fflash'; document.body.append(fl); } bind(); observe(); cur = 0; requestAnimationFrame(() => { film().children[0].classList.add('cur'); enter(0); }); music(true); setTimeout(renderLoop, 50);
     snd('chap');
     setTimeout(() => { if (!playing && cur === 0) play(); }, 600);
     try { localStorage.setItem('radar-last', JSON.stringify({ d: DS, n: NM })); } catch (e) {}
@@ -386,7 +402,7 @@ html[data-film] body{overflow:hidden;height:100%;overscroll-behavior:none}
   addEventListener('popstate', () => { if (document.documentElement.hasAttribute('data-film') && !/reading/.test(location.pathname)) location.reload(); });
   addEventListener('ra-auth', () => { if (LIST.length) refresh(); });
   addEventListener('beforeunload', () => { if (LIST.length) track(true); });
-  window.RAFilm = { start };
+  window.RAFilm = { start, get audio() { return MEL; } };
 
   /* прямой заход /reading?d=… (через ?m=film) */
   function boot() {

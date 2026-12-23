@@ -102,7 +102,7 @@ input{font:600 18px var(--num);}#cn{font-family:var(--ui)}input{color:inherit;mi
   </div>
  </div>
  <div class="radar" aria-hidden="true"><canvas id="rc"></canvas></div>
- <div class="hdemo" id="hdemo"><div class="hdh"><span class="dot"></span><b id="hdn">Анна</b><span id="hdd">14.07.1985</span><em id="hdl">РаДар раскладывает дату</em></div><div class="hdi" id="hdi"><div class="mx" id="hdmx"></div></div></div>
+ <div class="hdemo" id="hdemo"><div class="hdh"><span class="dot"></span><b id="hdn">Анна</b><span id="hdd">14.07.1985</span><em id="hdl">РаДар раскладывает дату</em></div><div class="hdi" id="hdi"><div class="mx" id="hdmx"></div></div><div class="hdx" id="hdx"><div class="hdsc"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="none" stroke="rgba(241,238,230,.12)" stroke-width="5"/><circle id="hdscc" cx="32" cy="32" r="27" fill="none" stroke="#FFB21A" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 170" transform="rotate(-90 32 32)"/></svg><b id="hdsn">0</b></div><div class="hdxt"><small>совместимость по РаДар</small><span id="hdxs">две даты сплетаются…</span><div class="hdxc" id="hdxc"></div></div></div><div class="hdh hdh2"><span class="dot"></span><b id="hdn2"></b><span id="hdd2"></span><em id="hdl2"></em></div><div class="hdi" id="hdi2"><div class="mx" id="hdmx2"></div></div><svg class="hdlk" id="hdlk"></svg></div>
 </div></section>
 
 <style>
@@ -139,6 +139,16 @@ document.getElementById('krs').onclick=function(e){var b=e.target.closest('[data
 .hdemo{position:relative;width:100%;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
 .hdh{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:0 4px 6px}.hdh .dot{width:9px;height:9px;border-radius:50%;background:var(--ac);box-shadow:0 0 12px var(--ac);animation:hdP 1.6s infinite;align-self:center}@keyframes hdP{50%{opacity:.3}}
 .hdh b{font:800 clamp(20px,2vw,26px) var(--ui);letter-spacing:-.02em}.hdh span{font:700 clamp(18px,1.8vw,24px) var(--num);color:var(--acT);letter-spacing:.02em}.hdh em{font-style:normal;font-size:13px;color:var(--mu);margin-left:auto}
+.hdx,.hdh2,#hdi2{display:none}.hdlk{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3;overflow:visible}
+@media(min-width:921px){.hdemo.duo .hdx{display:flex}.hdemo.duo .hdh2{display:flex}.hdemo.duo #hdi2{display:block}}
+.hdx{align-items:center;gap:16px;margin:6px 0 8px;padding:10px 16px;border-radius:20px;border:1px solid rgba(255,178,26,.22);background:linear-gradient(90deg,rgba(40,30,10,.96),rgba(12,11,14,.94));backdrop-filter:blur(6px);position:relative;z-index:4;transition:opacity .6s}
+.hdsc{position:relative;width:58px;height:58px;flex:none}.hdsc svg{width:100%;height:100%}#hdscc{transition:stroke-dasharray 1.6s cubic-bezier(.2,.9,.2,1)}.hdsc b{position:absolute;inset:0;display:grid;place-items:center;font:800 17px var(--num);color:var(--acT)}
+.hdxt{display:grid;gap:3px;min-width:0}.hdxt small{font:800 10.5px var(--ui);letter-spacing:.14em;text-transform:uppercase;color:var(--mu)}.hdxt>span{font-weight:700;font-size:15px}
+.hdxc{display:flex;flex-wrap:wrap;gap:6px}.hdxc i{font-style:normal;font:700 12px var(--ui);padding:4px 9px;border-radius:999px;background:rgba(255,178,26,.12);color:var(--acT);opacity:0;transform:translateY(6px);transition:opacity .5s,transform .5s}.hdxc i.on{opacity:1;transform:none}
+.hdlk path{fill:none;stroke:#FFB21A;stroke-width:1.6;stroke-linecap:round;filter:drop-shadow(0 0 6px rgba(255,178,26,.8));stroke-dasharray:var(--l);stroke-dashoffset:var(--l);transition:stroke-dashoffset 1.3s cubic-bezier(.4,.1,.2,1),opacity .6s}.hdlk path.on{stroke-dashoffset:0}
+.hdlk circle.rg{fill:none;stroke:#FFB21A;stroke-width:2;opacity:0;transition:opacity .5s}.hdlk circle.rg.on{opacity:1;animation:hdRg 1.8s ease-in-out infinite}@keyframes hdRg{50%{stroke-opacity:.25}}
+.hdlk .sp{fill:#FFF3D6;filter:drop-shadow(0 0 6px #FFB21A)}
+.hdemo.fade .hdx,.hdemo.fade .hdlk{opacity:0}
 .hdi{position:relative;width:100%;overflow:hidden;transition:opacity .6s,filter .6s,transform .6s}.hdi.split{opacity:0;filter:blur(12px);transform:scale(.96)}
 .hdi .mx{position:absolute;left:0;top:0;width:1100px;transform-origin:0 0;margin:0!important;border:0!important;background:none!important;padding:0!important;box-shadow:none!important;min-height:0!important}
 .hdi .mx .cap,.hdi .mx .ph{display:none!important}
@@ -171,15 +181,35 @@ document.getElementById('krs').onclick=function(e){var b=e.target.closest('[data
  .hdh em{display:none}.bf{grid-template-columns:minmax(0,1fr)}}
 </style>
 <script>
-(function(){var D=[['Анна','14.07.1985'],['Давид','29.11.1992'],['Ника','11.11.2011'],['Тимур','22.02.1977'],['Ева','05.05.1995']],i=0,run=false,vis=true,VW=1100,VH=620;
-var hdi=document.getElementById('hdi'),mx=document.getElementById('hdmx');if(!hdi)return;var N=document.getElementById('hdn'),Dd=document.getElementById('hdd'),L=document.getElementById('hdl');
-var narrow=function(){return hdi.getBoundingClientRect().width<640};function fit(){var w=hdi.getBoundingClientRect().width;if(!w)return;var nw=narrow(),vw=nw?600:VW,vh=nw?1080:VH,T0,CH,T0=nw?96:0,CH=nw?790:vh,s=nw?Math.min(w/vw,innerHeight*.6/CH):w/vw;mx.style.width=vw+'px';mx.style.transform='scale('+s+')';mx.style.left=nw?Math.round((w-vw*s)/2)+'px':'0';mx.style.top=-Math.round(T0*s)+'px';hdi.style.overflow='hidden';hdi.style.height=Math.round(CH*s)+'px'}
-if(window.ResizeObserver)new ResizeObserver(fit).observe(hdi);addEventListener('resize',fit);
-function next(){if(!vis){run=false;return}run=true;if(!window.RAENG)return setTimeout(next,200);var d=D[i++%D.length],o=RAENG.rd(d[1]);if(!o)return next();
- hdi.classList.remove('split');N.textContent=d[0];Dd.textContent=d[1];L.textContent='РаДар раскладывает дату';mx.style.width=(narrow()?600:VW)+'px';var dur=RAENG.buildMatrix(mx,o,d[0],narrow()?'':'wide')||5000;fit();
- setTimeout(function(){L.textContent='код '+o.L+' · '+o.R+' · '+o.B+' · '+o.top},dur);
- setTimeout(function(){hdi.classList.add('split');setTimeout(next,700)},dur+3800)}
-fit();var io=new IntersectionObserver(function(e){vis=e[0].isIntersecting;if(vis&&!run)next()},{threshold:.1});io.observe(document.getElementById('hdemo'));})();
+(function(){var ALL=[['Анна','14.07.1985'],['Давид','29.11.1992'],['Ника','11.11.2011'],['Тимур','22.02.1977'],['Ева','05.05.1995'],['Марк','09.09.1999'],['Лия','03.12.1988'],['Арсений','28.06.1979'],['Вера','17.03.2001'],['Глеб','31.10.1990'],['София','22.08.1984'],['Остап','01.01.2000'],['Мира','13.04.1996'],['Лев','06.06.1966']],Q=[],run=false,vis=true,VW=1100,VH=620;
+var hd=document.getElementById('hdemo'),hdi=document.getElementById('hdi'),mx=document.getElementById('hdmx'),hdi2=document.getElementById('hdi2'),mx2=document.getElementById('hdmx2'),lk=document.getElementById('hdlk');if(!hdi)return;
+var $=function(i){return document.getElementById(i)},N=$('hdn'),Dd=$('hdd'),L=$('hdl');
+function pick(){if(!Q.length){Q=ALL.slice();for(var k=Q.length-1;k>0;k--){var j=Math.floor(Math.random()*(k+1)),t=Q[k];Q[k]=Q[j];Q[j]=t}}return Q.pop()}
+var narrow=function(){return innerWidth<921||hdi.getBoundingClientRect().width<640};
+function fit1(h,m){var w=h.getBoundingClientRect().width;if(!w)return;var nw=narrow(),vw=nw?600:VW,T0=nw?96:(duo()?55:0),CH=nw?790:(duo()?515:VH),s=nw?Math.min(w/vw,innerHeight*.6/CH):duo()?Math.min(w/vw,Math.max(200,innerHeight-330)/2/CH):w/vw;m.style.width=vw+'px';m.style.transform='scale('+s+')';m.style.left=Math.round((w-vw*s)/2)+'px';m.style.top=-Math.round(T0*s)+'px';h.style.overflow='hidden';h.style.height=Math.round(CH*s)+'px'}
+var duo=function(){return !narrow()};function fit(){hd.classList.toggle('duo',duo());fit1(hdi,mx);if(duo())fit1(hdi2,mx2)}
+if(window.ResizeObserver)new ResizeObserver(fit).observe(hdi);addEventListener('resize',function(){fit();lk.innerHTML=''});
+function nodes(m){var out=[];m.querySelectorAll('svg g').forEach(function(g){var c=g.querySelector(':scope>circle.ci'),t=g.querySelector(':scope>text.tx'),lb=g.querySelector(':scope>text.lb');if(c&&t)out.push({v:t.textContent,el:c,lab:lb?lb.textContent:'',r:+c.getAttribute('r')})});
+ m.querySelectorAll('svg text.tx').forEach(function(t){var fs=+t.getAttribute('font-size');if(fs>=38){var lb=t.nextElementSibling;out.push({v:t.textContent,el:t,lab:lb&&lb.classList.contains('lb')?lb.textContent:'центр',r:30})}});return out}
+function links(a,b,oa,ob){var A=nodes(mx),B=nodes(mx2),H=hd.getBoundingClientRect(),C=function(n){var r=n.el.getBoundingClientRect();return[r.left+r.width/2-H.left,r.top+r.height/2-H.top,Math.max(r.width,r.height)/2]},used={},M=[];
+ var cnt={};A.forEach(function(x){B.forEach(function(y){if(x.v===y.v&&!used[x.v+'|'+y.lab]&&(cnt[x.v]||0)<2&&M.length<6){used[x.v+'|'+y.lab]=1;cnt[x.v]=(cnt[x.v]||0)+1;M.push([x,y])}})});
+ var ns='http://www.w3.org/2000/svg',h='';M.forEach(function(p,k){var a1=C(p[0]),b1=C(p[1]),bend=(k%2?1:-1)*(60+k*18),mxp=(a1[0]+b1[0])/2+bend,myp=(a1[1]+b1[1])/2,d='M'+a1[0]+' '+a1[1]+' Q'+mxp+' '+myp+' '+b1[0]+' '+b1[1],len=Math.hypot(b1[0]-a1[0],b1[1]-a1[1])*1.25;
+  h+='<circle class="rg" cx="'+a1[0]+'" cy="'+a1[1]+'" r="'+(a1[2]+5)+'" style="transition-delay:'+(k*.22)+'s"/><circle class="rg" cx="'+b1[0]+'" cy="'+b1[1]+'" r="'+(b1[2]+5)+'" style="transition-delay:'+(k*.22+.6)+'s"/><path id="hlp'+k+'" d="'+d+'" style="--l:'+len+';transition-delay:'+(k*.22)+'s"/><circle class="sp" r="3.2"><animateMotion dur="'+(2.2+k*.3)+'s" begin="'+(1+k*.22)+'s" repeatCount="indefinite"><mpath href="#hlp'+k+'"/></animateMotion></circle>'});
+ lk.innerHTML=h;requestAnimationFrame(function(){requestAnimationFrame(function(){lk.querySelectorAll('path,circle.rg').forEach(function(e){e.classList.add('on')})})});
+ var same=[oa.L===ob.L,oa.R===ob.R,oa.B===ob.B,oa.top===ob.top].filter(Boolean).length,score=Math.min(97,48+M.length*6+same*7+((oa.B+ob.B)%9===0?6:0)),cc=$('hdscc'),sn=$('hdsn'),t0=performance.now();
+ cc.setAttribute('stroke-dasharray',(170*score/100).toFixed(1)+' 170');(function ct(t){var p=Math.min(1,(t-t0)/1600);sn.textContent=Math.round(score*p)+'%';if(p<1)requestAnimationFrame(ct)})(t0);
+ $('hdxs').textContent=score>=80?'сильный резонанс — дополняют друг друга':score>=65?'есть общие точки и зоны роста':'разные коды — притягиваются противоположности';
+ var chips=M.slice(0,4).map(function(p){return (p[0].lab||'связка')+' '+p[0].v+' ↔ '+(p[1].lab||'связка')+' '+p[1].v});if(oa.B===ob.B)chips.unshift('одна реализация '+oa.B);chips=chips.slice(0,4);
+ $('hdxc').innerHTML=chips.map(function(c){return '<i>'+c+'</i>'}).join('');$('hdxc').querySelectorAll('i').forEach(function(e,k){setTimeout(function(){e.classList.add('on')},300+k*260)})}
+function next(){if(!vis){run=false;return}run=true;if(!window.RAENG)return setTimeout(next,200);var d=pick(),o=RAENG.rd(d[1]);if(!o)return next();
+ hd.classList.remove('fade');lk.innerHTML='';hdi.classList.remove('split');hdi2.classList.remove('split');N.textContent=d[0];Dd.textContent=d[1];L.textContent='РаДар раскладывает дату';fit();
+ var dur=RAENG.buildMatrix(mx,o,d[0],narrow()?'':'wide')||5000;fit();setTimeout(function(){L.textContent='код '+o.L+' · '+o.R+' · '+o.B+' · '+o.top},dur);
+ if(!duo()){setTimeout(function(){hdi.classList.add('split');setTimeout(next,700)},dur+3800);return}
+ var e=pick(),o2=RAENG.rd(e[1]);$('hdn2').textContent=e[0];$('hdd2').textContent=e[1];$('hdl2').textContent='вторая дата';$('hdxs').textContent='две даты сплетаются…';$('hdxc').innerHTML='';$('hdsn').textContent='';$('hdscc').setAttribute('stroke-dasharray','0 170');
+ var dur2=0;setTimeout(function(){dur2=RAENG.buildMatrix(mx2,o2,e[0],'wide')||5000;fit1(hdi2,mx2);setTimeout(function(){$('hdl2').textContent='код '+o2.L+' · '+o2.R+' · '+o2.B+' · '+o2.top},dur2)},900);
+ setTimeout(function(){links(d,e,o,o2)},dur+1600);
+ setTimeout(function(){hd.classList.add('fade');hdi.classList.add('split');hdi2.classList.add('split');setTimeout(next,800)},dur+10500)}
+fit();var io=new IntersectionObserver(function(e){vis=e[0].isIntersecting;if(vis&&!run)next()},{threshold:.1});io.observe(hd);})();
 /* календарь для поля даты */
 (function(){var MN=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'],now=new Date().getFullYear();
 function open(inp,btn){var old=document.querySelector('.rcal');if(old){old.remove();if(old._i===inp)return}
@@ -867,7 +897,7 @@ requestAnimationFrame(sdraw);
 .acc .in b{font-size:17px}.acc .in span{color:var(--mu);font-size:14px}.acc .sp{flex:1}.acc .bt{display:flex;gap:8px;flex-wrap:wrap}
 .acc a.b,.acc button.b{display:inline-flex;align-items:center;min-height:42px;padding:0 16px;border-radius:999px;border:1px solid var(--ln);background:none;color:inherit;font:800 14px var(--ui);cursor:pointer;text-decoration:none}.acc .b.p{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 </style>
-<script src="ra-api.js?v=20261224b"></script><script src="ra-shell.js?v=20261224b"></script><script src="ra-emblem.js?v=20261224b"></script>
+<script src="ra-api.js?v=20261224c"></script><script src="ra-shell.js?v=20261224c"></script><script src="ra-emblem.js?v=20261224c"></script>
 <script>
 RAShell('home');
 (async()=>{const el=document.getElementById('acc'),e=raEsc;const draw=u=>{el.innerHTML=u?`<div class="in">${RAEmblem(u.arch||'Пилот',46)}<div><b>Привет, ${e(u.name||u.login)}</b><br><span>${u.tests?`Тестов: ${u.tests}`:'Пройди первый тест — откроется твой архетип'}${u.arch?' · '+e(u.arch):''}</span></div><span class="sp"></span><div class="bt"><a class="b p" href="account">Мой профиль</a><a class="b" href="${RAShell.href.cab}">Кабинет</a><a class="b" href="tests">Тесты</a></div></div>`
@@ -875,7 +905,7 @@ RAShell('home');
  const r=document.getElementById('aR'),l=document.getElementById('aL');if(r)r.onclick=()=>RAShell.auth('reg');if(l)l.onclick=()=>RAShell.auth('login');};
  const s=RA.session();draw(s&&s.user);if(s)draw(await RA.profile());})();
 </script>
-<script src="ra-modules.js?v=20261224b"></script><script src="ra-log.js?v=20261224b"></script><script src="ra-code.js?v=20261224b"></script><script src="ra-deep.js?v=20261224b"></script><script src="ra-film.js?v=20261224b"></script>
+<script src="ra-modules.js?v=20261224c"></script><script src="ra-log.js?v=20261224c"></script><script src="ra-code.js?v=20261224c"></script><script src="ra-deep.js?v=20261224c"></script><script src="ra-film.js?v=20261224c"></script>
 <script>
 (function () { var f = document.documentElement.getAttribute('data-focus'), m = document.documentElement.getAttribute('data-mod'); if (!f) return;
   var sec = document.getElementById(f), md = window.raModule && raModule(m); if (!sec || !md) return; document.title = md.n + ' · РаДар';
