@@ -102,7 +102,7 @@ input{font:600 18px var(--num);}#cn{font-family:var(--ui)}input{color:inherit;mi
   </div>
  </div>
  <div class="radar" aria-hidden="true"><canvas id="rc"></canvas></div>
- <div class="hdemo" id="hdemo"><div class="hdh"><span class="dot"></span><b id="hdn">Анна</b><span id="hdd">14.07.1985</span><em id="hdl">РаДар раскладывает дату</em></div><div class="hdi" id="hdi"><div class="mx" id="hdmx"></div></div><div class="hdx" id="hdx"><div class="hdsc"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="none" stroke="rgba(241,238,230,.12)" stroke-width="5"/><circle id="hdscc" cx="32" cy="32" r="27" fill="none" stroke="#FFB21A" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 170" transform="rotate(-90 32 32)"/></svg><b id="hdsn">0</b></div><div class="hdxt"><small>совместимость по РаДар</small><span id="hdxs">две даты сплетаются…</span><div class="hdxc" id="hdxc"></div></div></div><div class="hdh hdh2"><span class="dot"></span><b id="hdn2"></b><span id="hdd2"></span><em id="hdl2"></em></div><div class="hdi" id="hdi2"><div class="mx" id="hdmx2"></div></div><svg class="hdlk" id="hdlk"></svg></div>
+ <div class="hdemo" id="hdemo"><div class="hdh"><span class="dot"></span><b id="hdn">Анна</b><span id="hdd">14.07.1985</span><em id="hdl">РаДар раскладывает дату</em></div><div class="hdi" id="hdi"><div class="mx" id="hdmx"></div></div><div class="hdh hdh2"><span class="dot"></span><b id="hdn2"></b><span id="hdd2"></span><em id="hdl2"></em></div><div class="hdi" id="hdi2"><div class="mx" id="hdmx2"></div></div><div class="hdx" id="hdx"><div class="hdsc"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="none" stroke="rgba(241,238,230,.12)" stroke-width="5"/><circle id="hdscc" cx="32" cy="32" r="27" fill="none" stroke="#FFB21A" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 170" transform="rotate(-90 32 32)"/></svg><b id="hdsn">0</b></div><div class="hdxt"><small>совместимость по РаДар</small><span id="hdxs">две даты сплетаются…</span><div class="hdxc" id="hdxc"></div></div></div><svg class="hdlk" id="hdlk"></svg></div>
 </div></section>
 
 <style>
@@ -141,7 +141,7 @@ document.getElementById('krs').onclick=function(e){var b=e.target.closest('[data
 .hdh b{font:800 clamp(20px,2vw,26px) var(--ui);letter-spacing:-.02em}.hdh span{font:700 clamp(18px,1.8vw,24px) var(--num);color:var(--acT);letter-spacing:.02em}.hdh em{font-style:normal;font-size:13px;color:var(--mu);margin-left:auto}
 .hdx,.hdh2,#hdi2{display:none}.hdlk{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3;overflow:visible}
 @media(min-width:921px){.hdemo.duo .hdx{display:flex}.hdemo.duo .hdh2{display:flex}.hdemo.duo #hdi2{display:block}}
-.hdx{align-items:center;gap:16px;margin:6px 0 8px;padding:10px 16px;border-radius:20px;border:1px solid rgba(255,178,26,.22);background:linear-gradient(90deg,rgba(40,30,10,.96),rgba(12,11,14,.94));backdrop-filter:blur(6px);position:relative;z-index:4;transition:opacity .6s}
+.hdx{align-items:center;gap:16px;background:none;border:0;padding:6px 4px;margin:4px 0 0;position:relative;z-index:4;transition:opacity .6s}
 .hdsc{position:relative;width:58px;height:58px;flex:none}.hdsc svg{width:100%;height:100%}#hdscc{transition:stroke-dasharray 1.6s cubic-bezier(.2,.9,.2,1)}.hdsc b{position:absolute;inset:0;display:grid;place-items:center;font:800 17px var(--num);color:var(--acT)}
 .hdxt{display:grid;gap:3px;min-width:0}.hdxt small{font:800 10.5px var(--ui);letter-spacing:.14em;text-transform:uppercase;color:var(--mu)}.hdxt>span{font-weight:700;font-size:15px}
 .hdxc{display:flex;flex-wrap:wrap;gap:6px}.hdxc i{font-style:normal;font:700 12px var(--ui);padding:4px 9px;border-radius:999px;background:rgba(255,178,26,.12);color:var(--acT);opacity:0;transform:translateY(6px);transition:opacity .5s,transform .5s}.hdxc i.on{opacity:1;transform:none}
@@ -186,7 +186,7 @@ var hd=document.getElementById('hdemo'),hdi=document.getElementById('hdi'),mx=do
 var $=function(i){return document.getElementById(i)},N=$('hdn'),Dd=$('hdd'),L=$('hdl');
 function pick(){if(!Q.length){Q=ALL.slice();for(var k=Q.length-1;k>0;k--){var j=Math.floor(Math.random()*(k+1)),t=Q[k];Q[k]=Q[j];Q[j]=t}}return Q.pop()}
 var narrow=function(){return innerWidth<921||hdi.getBoundingClientRect().width<640};
-function fit1(h,m){var w=h.getBoundingClientRect().width;if(!w)return;var nw=narrow(),vw=nw?600:VW,T0=nw?96:(duo()?55:0),CH=nw?790:(duo()?515:VH),s=nw?Math.min(w/vw,innerHeight*.6/CH):duo()?Math.min(w/vw,Math.max(200,innerHeight-330)/2/CH):w/vw;m.style.width=vw+'px';m.style.transform='scale('+s+')';m.style.left=Math.round((w-vw*s)/2)+'px';m.style.top=-Math.round(T0*s)+'px';h.style.overflow='hidden';h.style.height=Math.round(CH*s)+'px'}
+function fit1(h,m){var w=h.getBoundingClientRect().width;if(!w)return;var nw=narrow(),vw=nw?600:VW,T0=nw?96:(duo()?55:0),CH=nw?790:(duo()?515:VH),s=nw?Math.min(w/vw,innerHeight*.6/CH):duo()?Math.min(w/vw,Math.max(200,innerHeight-400)/2/CH):w/vw;m.style.width=vw+'px';m.style.transform='scale('+s+')';m.style.left=Math.round((w-vw*s)/2)+'px';m.style.top=-Math.round(T0*s)+'px';h.style.overflow='hidden';h.style.height=Math.round(CH*s)+'px'}
 var duo=function(){return !narrow()};function fit(){hd.classList.toggle('duo',duo());fit1(hdi,mx);if(duo())fit1(hdi2,mx2)}
 if(window.ResizeObserver)new ResizeObserver(fit).observe(hdi);addEventListener('resize',function(){fit();lk.innerHTML=''});
 function nodes(m){var out=[];m.querySelectorAll('svg g').forEach(function(g){var c=g.querySelector(':scope>circle.ci'),t=g.querySelector(':scope>text.tx'),lb=g.querySelector(':scope>text.lb');if(c&&t)out.push({v:t.textContent,el:c,lab:lb?lb.textContent:'',r:+c.getAttribute('r')})});
@@ -897,7 +897,7 @@ requestAnimationFrame(sdraw);
 .acc .in b{font-size:17px}.acc .in span{color:var(--mu);font-size:14px}.acc .sp{flex:1}.acc .bt{display:flex;gap:8px;flex-wrap:wrap}
 .acc a.b,.acc button.b{display:inline-flex;align-items:center;min-height:42px;padding:0 16px;border-radius:999px;border:1px solid var(--ln);background:none;color:inherit;font:800 14px var(--ui);cursor:pointer;text-decoration:none}.acc .b.p{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 </style>
-<script src="ra-api.js?v=20261224d"></script><script src="ra-shell.js?v=20261224d"></script><script src="ra-emblem.js?v=20261224d"></script>
+<script src="ra-api.js?v=20261224e"></script><script src="ra-shell.js?v=20261224e"></script><script src="ra-emblem.js?v=20261224e"></script>
 <script>
 RAShell('home');
 (async()=>{const el=document.getElementById('acc'),e=raEsc;const draw=u=>{el.innerHTML=u?`<div class="in">${RAEmblem(u.arch||'Пилот',46)}<div><b>Привет, ${e(u.name||u.login)}</b><br><span>${u.tests?`Тестов: ${u.tests}`:'Пройди первый тест — откроется твой архетип'}${u.arch?' · '+e(u.arch):''}</span></div><span class="sp"></span><div class="bt"><a class="b p" href="account">Мой профиль</a><a class="b" href="${RAShell.href.cab}">Кабинет</a><a class="b" href="tests">Тесты</a></div></div>`
@@ -905,7 +905,7 @@ RAShell('home');
  const r=document.getElementById('aR'),l=document.getElementById('aL');if(r)r.onclick=()=>RAShell.auth('reg');if(l)l.onclick=()=>RAShell.auth('login');};
  const s=RA.session();draw(s&&s.user);if(s)draw(await RA.profile());})();
 </script>
-<script src="ra-modules.js?v=20261224d"></script><script src="ra-log.js?v=20261224d"></script><script src="ra-code.js?v=20261224d"></script><script src="ra-deep.js?v=20261224d"></script><script src="ra-film.js?v=20261224d"></script>
+<script src="ra-modules.js?v=20261224e"></script><script src="ra-log.js?v=20261224e"></script><script src="ra-code.js?v=20261224e"></script><script src="ra-deep.js?v=20261224e"></script><script src="ra-film.js?v=20261224e"></script>
 <script>
 (function () { var f = document.documentElement.getAttribute('data-focus'), m = document.documentElement.getAttribute('data-mod'); if (!f) return;
   var sec = document.getElementById(f), md = window.raModule && raModule(m); if (!sec || !md) return; document.title = md.n + ' · РаДар';
