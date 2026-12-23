@@ -46,7 +46,7 @@ ${Array.from({length:10},(_,i)=>`#film .sc.on .bk>*:nth-child(${i+1}){transition
 #film .chain b{display:inline-grid;place-items:center;min-width:1.9em;height:1.9em;padding:0 .35em;border-radius:14px;border:1px solid rgba(255,178,26,.5);background:rgba(255,178,26,.1);color:${AC};box-shadow:0 0 24px rgba(255,178,26,.25)}#film .chain i{font-style:normal;opacity:.4}
 #film .mx{margin:0;width:100%;max-width:1100px}
 #film .mxw{display:grid;gap:10px;width:100%}
-#film .mxs .mx svg{max-height:calc(100svh - 270px);width:auto;max-width:100%;margin:0 auto}
+#film .mxs .mx svg{max-height:calc(100dvh - 390px);width:auto;max-width:100%;margin:0 auto}
 @media(max-width:719px){#film .sc.mxs{padding-left:6px;padding-right:6px;padding-top:calc(70px + env(safe-area-inset-top))}#film .mxs .mx{border-radius:24px;padding:6px}#film .mxs .t2{font-size:22px}#film .mxs .mxw{gap:6px}}
 #film .bk{opacity:1;transform:none;border-radius:28px;padding:clamp(16px,3vw,28px);background:radial-gradient(700px 300px at 85% 0%,rgba(255,178,26,.08),transparent 70%),var(--bg)}
 #film .bk .ic{font:800 15px var(--num)!important}
@@ -86,7 +86,28 @@ ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(i => `#film .sc.on .bk svg.viz>*:n
 #fctl .ctr{display:flex;align-items:center;gap:4px}#fctl .lbl{flex:1;font:700 13px/1.2 var(--ui);color:rgba(241,238,230,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#fctl .lbl b{color:#F1EEE6}
 #fctl button{min-height:36px;padding:0 10px;border-radius:999px;border:0;background:none;color:inherit;font:800 13px var(--ui);cursor:pointer;display:inline-flex;gap:6px;align-items:center}#fctl button.on{background:${AC};color:#07080A}
 #fbar{position:fixed;left:0;top:0;height:3px;z-index:60;background:linear-gradient(90deg,#FF6A55,${AC});width:0;transition:width .4s}
-@media(prefers-reduced-motion:reduce){#film .a,#film .bk>*{transition:none!important;opacity:1!important;transform:none!important;filter:none!important}}`;
+@media(prefers-reduced-motion:reduce){#film .a,#film .bk>*{transition:none!important;opacity:1!important;transform:none!important;filter:none!important}}
+/* ===== постраничный режим: один модуль = один экран ===== */
+html[data-film]{scroll-snap-type:none!important;overflow:hidden;height:100%;overscroll-behavior:none}
+html[data-film] body{overflow:hidden;height:100%;overscroll-behavior:none}
+#film{position:fixed;left:0;right:0;top:0;height:100vh;height:100dvh;z-index:30;overflow:hidden;background:#07080A;touch-action:pan-y}
+#film .sc{position:absolute;inset:0;min-height:0;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:none;
+  padding:calc(84px + env(safe-area-inset-top)) 18px calc(132px + env(safe-area-inset-bottom));
+  visibility:hidden;opacity:0;transform:translate3d(0,9%,0) scale(.96);transition:opacity .55s ease,transform .75s cubic-bezier(.2,.9,.2,1),visibility 0s linear .75s;pointer-events:none}
+#film .sc::-webkit-scrollbar{display:none}
+#film .sc.up{transform:translate3d(0,-9%,0) scale(.96)}
+#film .sc.cur{visibility:visible;opacity:1;transform:none;pointer-events:auto;transition:opacity .6s ease .12s,transform .85s cubic-bezier(.2,.9,.2,1) .08s,visibility 0s}
+#film .sc.notr{transition:none!important}
+#film .sc>.in{margin-top:auto;margin-bottom:auto;flex:none;position:relative;z-index:1}
+#film .sc.tall>.in{margin-top:0}
+#film .glow{position:absolute;inset:0}
+#film .sc.lk{display:flex}
+#fedge{position:fixed;left:50%;bottom:calc(112px + env(safe-area-inset-bottom));transform:translate(-50%,20px);z-index:44;padding:9px 16px;border-radius:999px;background:rgba(255,178,26,.14);border:1px solid rgba(255,178,26,.4);color:#FFB21A;font:800 12px var(--ui,Manrope,sans-serif);letter-spacing:.08em;text-transform:uppercase;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s}
+#fedge.on{opacity:1;transform:translate(-50%,0)}
+#fflash{position:fixed;inset:0;z-index:29;pointer-events:none;background:radial-gradient(60% 50% at 50% 55%,rgba(255,178,26,.22),transparent 70%);opacity:0}
+#fflash.go{animation:ffl 1.1s ease-out}@keyframes ffl{0%{opacity:0}25%{opacity:1}100%{opacity:0}}
+@media(max-width:640px){#film .mxs .sw{display:none}#film .in>.sw{margin-top:12px;padding-top:6px}#film .sc{padding:calc(74px + env(safe-area-inset-top)) 14px calc(128px + env(safe-area-inset-bottom))}#film .sc.tall{padding-bottom:calc(128px + env(safe-area-inset-bottom))}}
+`;
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const sumD = n => String(n).split('').reduce((a, c) => a + (+c || 0), 0);
@@ -230,14 +251,22 @@ ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(i => `#film .sc.on .bk svg.viz>*:n
       document.body.append(c);
       $('#fPlay').onclick = () => { if (playing) pause(); else { if (cur >= LIST.length - 1) goTo(0); play(); } };
       const sb = () => { $('#fSnd').innerHTML = MUTE ? '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5 6 9H3v6h3l5 4zM22 9l-6 6M16 9l6 6"/></svg>' : '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>'; }; sb();
-      $('#fSnd').onclick = () => { MUTE = !MUTE; try { localStorage.setItem('ra-film-snd', MUTE ? '0' : '1'); } catch (e) {} sb(); if (!MUTE) snd('in'); };
+      $('#fSnd').onclick = () => { MUTE = !MUTE; try { localStorage.setItem('ra-film-snd', MUTE ? '0' : '1'); } catch (e) {} sb(); music(!MUTE); if (!MUTE) snd('in'); };
       $('#fPrev').onclick = () => goTo(cur - 1); $('#fNext').onclick = () => goTo(cur + 1);
       addEventListener('keydown', e => { if (!LIST.length || e.target.closest('input,textarea,select')) return; if (e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); goTo(cur + 1); } if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); goTo(cur - 1); } });
       addEventListener('touchstart', e => { if (playing && !e.target.closest('#fctl')) pause(); }, { passive: true });
       addEventListener('wheel', () => { if (playing) pause(); }, { passive: true });
     }
   }
-  const goTo = i => { i = Math.max(0, Math.min(LIST.length - 1, i)); const s = film().children[i]; if (!s) return; if (s.classList.contains('lk')) { askGate(); return; } snd('go'); s.scrollIntoView({ behavior: 'smooth' }); };
+  let busy = 0;
+  function show(i, dir, from) {
+    const S = film().children, nx = S[i], pv = S[from]; if (!nx) return;
+    if (pv && pv !== nx) { pv.classList.remove('cur', 'on'); pv.classList.toggle('up', dir > 0); }
+    nx.classList.add('notr'); nx.classList.toggle('up', dir < 0); nx.scrollTop = 0; void nx.offsetWidth; nx.classList.remove('notr', 'up'); nx.classList.add('cur');
+    const fl = $('#fflash'); if (fl) { fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go'); }
+    setTimeout(() => { if (nx.classList.contains('cur')) enter(i); }, 140);
+  }
+  const goTo = i => { i = Math.max(0, Math.min(LIST.length - 1, i)); if (i === cur && film().children[i].classList.contains('cur')) return; const s = film().children[i]; if (!s) return; if (locked(i)) { askGate(); return; } if (busy) return; busy = 1; setTimeout(() => busy = 0, 700); const d = i > cur ? 1 : -1, from = cur; cur = i; show(i, d, from); };
   const gateIdx = () => LIST.findIndex(x => x.gate);
   const locked = i => { const g = gateIdx(); return !authed() && g >= 0 && i > g; };
   const durOf = i => { const s = film().children[i], x = LIST[i] || {}; if (x.id === 'open') return 4200; if (x.id === 'matrix') return Math.max(8000, (mxDur || 5000) + 3500); if (x.card) return 7000; const w = s ? (s.innerText || '').split(/\s+/).length : 40; return Math.max(6500, Math.min(22000, 2500 + w * 170)); };
@@ -251,13 +280,36 @@ ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(i => `#film .sc.on .bk svg.viz>*:n
   function setBtn() { const b = $('#fPlay'); b.classList.toggle('on', playing); b.querySelector('span').textContent = playing ? 'Пауза' : 'Дальше сами'; b.querySelector('svg').innerHTML = playing ? '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>' : '<path d="M7 4l13 8-13 8z"/>'; }
   function play() { playing = true; t0 = performance.now(); dur = durOf(cur); setBtn(); cancelAnimationFrame(raf); tick(); }
   function pause() { playing = false; cancelAnimationFrame(raf); setBtn(); paint(); }
+  /* фоновая музыка: генеративный эмбиент (дрон + медленные аккорды + колокольчики в реверберации), без файлов */
+  let MUS = null;
+  function music(on) {
+    try {
+      if (!on || MUTE) { if (MUS) { const m = MUS; MUS = null; m.g.gain.setTargetAtTime(0, AU.currentTime, .6); setTimeout(() => m.stop(), 2600); } return; }
+      if (MUS) return; AU = AU || new (window.AudioContext || window.webkitAudioContext)(); if (AU.state === 'suspended') AU.resume();
+      const T = AU.currentTime, g = AU.createGain(); g.gain.setValueAtTime(0, T); g.gain.setTargetAtTime(.075, T + .2, 2.5); g.connect(AU.destination);
+      const len = AU.sampleRate * 5, buf = AU.createBuffer(2, len, AU.sampleRate); for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.8); }
+      const cv = AU.createConvolver(); cv.buffer = buf; const wet = AU.createGain(); wet.gain.value = 1.1; cv.connect(wet); wet.connect(g);
+      const lp = AU.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 620; lp.Q.value = .8; lp.connect(g); lp.connect(cv);
+      const lfo = AU.createOscillator(), lg = AU.createGain(); lfo.frequency.value = .045; lg.gain.value = 300; lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
+      const osc = [lfo];
+      [[55, 'triangle', .26, 0], [82.4, 'sine', .16, 5], [110, 'sine', .12, -6]].forEach(([hz, ty, v, dt]) => { const o = AU.createOscillator(), og = AU.createGain(); o.type = ty; o.frequency.value = hz; o.detune.value = dt; og.gain.value = v; o.connect(og); og.connect(lp); o.start(); osc.push(o); });
+      const CH = [[220, 261.6, 329.6, 493.9], [174.6, 220, 261.6, 392], [196, 246.9, 293.7, 440], [164.8, 207.7, 246.9, 392]]; let ci = 0;
+      const pad = () => { if (!MUS && ci) return; const t = AU.currentTime, c = CH[ci++ % CH.length];
+        c.forEach(hz => { const o = AU.createOscillator(), og = AU.createGain(); o.type = 'sine'; o.frequency.value = hz; o.detune.value = (Math.random() - .5) * 12; og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime(.055, t + 4); og.gain.linearRampToValueAtTime(0, t + 12); o.connect(og); og.connect(lp); o.start(t); o.stop(t + 12.5); });
+        for (let k = 0; k < 2; k++) if (Math.random() < .7) { const o = AU.createOscillator(), og = AU.createGain(), tb = t + 1.5 + Math.random() * 6; o.type = 'sine'; o.frequency.value = c[Math.floor(Math.random() * 4)] * 2; og.gain.setValueAtTime(0, tb); og.gain.linearRampToValueAtTime(.03, tb + .015); og.gain.exponentialRampToValueAtTime(.0001, tb + 4.5); o.connect(og); og.connect(cv); o.start(tb); o.stop(tb + 5); } };
+      MUS = { g, stop() { clearInterval(MUS_IV); osc.forEach(o => { try { o.stop(); } catch (e) {} }); try { g.disconnect(); } catch (e) {} } };
+      pad(); const MUS_IV = setInterval(pad, 8500);
+    } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', () => { if (!AU) return; if (document.hidden) AU.suspend(); else if (LIST.length) AU.resume(); });
+  ['pointerdown', 'keydown', 'touchend'].forEach(ev => addEventListener(ev, () => { if (LIST.length && !MUTE) { if (!MUS) music(true); else if (AU && AU.state === 'suspended') AU.resume(); } }, { passive: true }));
   /* звук: тихие синтезированные «вдохи» при смене модуля, без файлов */
   let AU = null, MUTE = false; try { MUTE = localStorage.getItem('ra-film-snd') === '0'; } catch (e) {}
   function snd(kind) {
     if (MUTE) return; try {
       AU = AU || new (window.AudioContext || window.webkitAudioContext)(); if (AU.state === 'suspended') AU.resume();
       const t = AU.currentTime, g = AU.createGain(), f = AU.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(kind === 'chap' ? 900 : 1600, t); g.connect(AU.destination); f.connect(g);
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(kind === 'chap' ? .09 : .05, t + .06); g.gain.exponentialRampToValueAtTime(.0001, t + (kind === 'chap' ? 2.2 : 1.1));
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(kind === 'chap' ? .06 : .03, t + .06); g.gain.exponentialRampToValueAtTime(.0001, t + (kind === 'chap' ? 2.2 : 1.1));
       (kind === 'chap' ? [220, 330, 440, 660] : kind === 'go' ? [392, 588] : [523, 784]).forEach((hz, k) => { const o = AU.createOscillator(); o.type = k ? 'sine' : 'triangle'; o.frequency.setValueAtTime(hz, t + k * .07); o.connect(f); o.start(t + k * .07); o.stop(t + 2.4); });
     } catch (e) {}
   }
@@ -271,15 +323,24 @@ ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(i => `#film .sc.on .bk svg.viz>*:n
       fetch(RA.base + '/api/cab/progress', { method: 'POST', keepalive: true, headers: Object.assign({ 'Content-Type': 'application/json' }, authed() ? { Authorization: 'Bearer ' + RA.tok() } : {}), body: JSON.stringify({ ds: DS, name: NM, anon: anonId(), code: M.c.str, seen: sv, max: mods.indexOf(x) + 1 || sv, total: mods.length, lvl, info: { persona: M.persona.name, P: M.P.map(p => p.v), last: x.t || '', ch: x.ch || 0, contact: CONTACTED || undefined } }) }).catch(() => {}); }, now ? 0 : 2000);
   }
   function enter(i) {
-    const s = film().children[i]; if (!s) return; const first = !s.classList.contains('on'); s.classList.add('on'); cur = i; seen.add(i); if (i > maxI) maxI = i;
-    if (first && i) snd(LIST[i].card ? 'chap' : 'in');
-    if (LIST[i].id === 'matrix' && !built) { built = true; const box = s.querySelector('[data-mx]'); setTimeout(() => { try { mxDur = window.RAENG.buildMatrix(box, O, NM) || 0; } catch (e) { console.error(e); } if (playing && cur === i) { t0 = performance.now(); dur = durOf(i); } }, 300); }
+    const s = film().children[i]; if (!s) return; s.classList.remove('on'); void s.offsetWidth; s.classList.add('on'); cur = i; seen.add(i); if (i > maxI) maxI = i;
+    if (i) snd(LIST[i].card ? 'chap' : 'in');
+    if (LIST[i].id === 'matrix') { built = true; const box = s.querySelector('[data-mx]'); box.innerHTML = ''; setTimeout(() => { try { mxDur = window.RAENG.buildMatrix(box, O, NM) || 0; const sv = box.querySelector('svg'), vb = sv && sv.viewBox && sv.viewBox.baseVal; if (vb && vb.height > vb.width) sv.setAttribute('viewBox', '0 90 ' + vb.width + ' 800'); } catch (e) { console.error(e); } if (playing && cur === i) { t0 = performance.now(); dur = durOf(i); } }, 450); }
     if (playing) { t0 = performance.now(); dur = durOf(i); } paint(); track();
   }
+  /* жесты: внутри модуля — обычная прокрутка; у края — свайп/колесо переключает модуль */
   function observe() {
-    if (io) io.disconnect();
-    io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting || (e.intersectionRatio < .45 && e.intersectionRect.height < innerHeight * .45)) return; enter(+e.target.dataset.i); }), { threshold: [0, .1, .25, .45, .6] });
-    film().querySelectorAll('.sc').forEach(s => io.observe(s));
+    const F = film(); if (F._g) return; F._g = 1;
+    const curS = () => F.children[cur], atEnd = s => s.scrollTop + s.clientHeight >= s.scrollHeight - 3, atTop = s => s.scrollTop <= 2;
+    let y0 = 0, x0 = 0, e0 = 0, t0g = 0, tt = 0, acc = 0, lastW = 0, edgeAt = 0;
+    const hint = (on, txt) => { let h = $('#fedge'); if (!h) { h = document.createElement('div'); h.id = 'fedge'; document.body.append(h); } if (txt) h.textContent = txt; h.classList.toggle('on', on); };
+    F.addEventListener('touchstart', e => { const s = curS(); if (!s) return; y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; tt = Date.now(); e0 = (atEnd(s) ? 1 : 0) | (atTop(s) ? 2 : 0); }, { passive: true });
+    F.addEventListener('touchmove', e => { const dy = y0 - e.touches[0].clientY; if ((e0 & 1) && dy > 30) hint(true, cur < LIST.length - 1 ? (locked(cur + 1) ? 'Дальше — после входа' : 'Отпусти — следующий модуль') : 'Это финал'); else hint(false); }, { passive: true });
+    F.addEventListener('touchend', e => { hint(false); const t = e.changedTouches[0], dy = y0 - t.clientY, dx = Math.abs(t.clientX - x0); if (dx > Math.abs(dy) || e.target.closest('a,button,input')) return; const fast = Date.now() - tt < 600;
+      if (dy > 55 && (e0 & 1) && (fast || dy > 110)) goTo(cur + 1); else if (dy < -55 && (e0 & 2) && (fast || dy < -110)) goTo(cur - 1); }, { passive: true });
+    F.addEventListener('wheel', e => { const s = curS(); if (!s || busy) return; const now = Date.now(); if (now - lastW > 220) acc = 0; lastW = now;
+      const d = e.deltaY; if (d > 0 && atEnd(s)) { if (!edgeAt) edgeAt = now; if (now - edgeAt > 120) acc += d; } else if (d < 0 && atTop(s)) { if (!edgeAt) edgeAt = now; if (now - edgeAt > 120) acc += d; } else { acc = 0; edgeAt = 0; }
+      if (acc > 160) { acc = 0; edgeAt = 0; goTo(cur + 1); } else if (acc < -160) { acc = 0; edgeAt = 0; goTo(cur - 1); } }, { passive: true });
   }
   function askGate() { pause(); const g = gateIdx(); RAShell.auth('reg', unlock, { title: 'Продолжи разбор', sub: 'Бесплатный уровень пройден. Войди — откроются ещё ' + LIST.filter((x, i) => i > g && !x.card).length + ' модулей, разбор продолжится с этого места и сохранится в профиль.' }); }
   function swipeHints() {
@@ -313,7 +374,7 @@ ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(i => `#film .sc.on .bk svg.viz>*:n
     $('#fsegs').innerHTML = LIST.map((s, i) => `<i data-i="${i}" class="${s.card ? 'cp' : ''}" title="${esc(s.t)}"><b></b></i>`).join('');
     $('#fsegs').querySelectorAll('i').forEach(x => x.onclick = () => { pause(); goTo(+x.dataset.i); });
     document.title = (NM ? NM + ' · ' : '') + 'Разбор ' + DS + ' · РаДар';
-    window.scrollTo(0, 0); bind(); observe(); requestAnimationFrame(() => enter(0));
+    window.scrollTo(0, 0); if (!$('#fflash')) { const fl = document.createElement('div'); fl.id = 'fflash'; document.body.append(fl); } bind(); observe(); cur = 0; requestAnimationFrame(() => { film().children[0].classList.add('cur'); enter(0); }); music(true);
     snd('chap');
     setTimeout(() => { if (!playing && cur === 0) play(); }, 600);
     try { localStorage.setItem('radar-last', JSON.stringify({ d: DS, n: NM })); } catch (e) {}
