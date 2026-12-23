@@ -156,7 +156,7 @@ html[data-film] body{overflow:hidden;height:100%;overscroll-behavior:none}
       <div style="margin-top:10px"><div class="fk" style="margin-bottom:8px">сферы по сути</div><div class="sph">${Object.keys(SPH).map(k => `<div><b>${SPH[k]}</b>${esc(core.arch.sph[k])}</div>`).join('')}</div></div>`;
   }
   const extHTML = M => authed() ? `<div class="tb">${extBody(M)}</div>` : `<div class="lock" style="position:relative"><div class="tb">${extBody(M)}</div><div class="veil"><div class="vc">${lockSvg}<div class="lv">уровень 2 · бесплатно после входа</div><h2 class="t2">Пятая энергия и числа целого</h2><p style="margin:0;color:var(--mu)">Число целого, мост к миссии, тип кода и хвост спирали, скрытые помощники и зоны обучения. Разбор сохранится в профиле.</p><button class="btn pri" data-login>Войти и открыть</button><p class="hint2" style="margin:0">Нет аккаунта? Регистрация — 20 секунд.</p></div></div></div>`;
-  let CONTACT = { tg: '', wa: '' };
+  let CONTACT = { tg: 'iphonra', wa: '375445457757' };
   const myName = () => { try { const u = JSON.parse(localStorage.getItem('ra-user') || 'null'); return (u && (u.name || (u.user && u.user.name) || u.login)) || NM; } catch (e) { return NM; } };
   function raMsg(M) {
     const nm = myName(), P = M.P;
@@ -172,7 +172,7 @@ html[data-film] body{overflow:hidden;height:100%;overscroll-behavior:none}
   }
   function paidHTML(M) {
     const items = [['Двойные и тройные числа', `полная цепочка каждой позиции (${M.P.map(p => p.ch.join('→')).join(' · ')}) — что даёт каждый фильтр`], ['Взаимосвязи 4 чисел', '6 пар: где числа поддерживают друг друга, а где конфликт и самосаботаж'], ['Карта денег', 'каналы дохода по коду: на чём ты зарабатываешь легко, а где сливаешь'], ['Карта отношений', 'какие коды тебе подходят — с подбором людей из «Связей»'], ['Личный год и 12 месяцев', 'прогноз по циклам: когда запускать, когда закрывать'], ['Живая консультация', 'ответы Александра Ра на твои вопросы — голосом, лично']];
-    const msg = raMsg(M), tx = encodeURIComponent(msg), tg = CONTACT.tg || 'radar_cena';
+    const msg = raMsg(M), tx = encodeURIComponent(msg), tg = CONTACT.tg || 'iphonra';
     const tgSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M21.5 3.6 2.9 10.8c-1.3.5-1.3 1.2-.2 1.5l4.8 1.5 1.8 5.6c.2.6.1.9.8.9.5 0 .7-.2 1-.5l2.3-2.2 4.8 3.5c.9.5 1.5.2 1.7-.8l3.2-15c.3-1.3-.5-1.9-1.6-1.4zM8.6 13.4l9.6-6.1c.5-.3.9-.1.5.2l-8.2 7.4-.3 3.4-1.6-4.9z"/></svg>';
     const waSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.4-.2z"/></svg>';
     return `<div class="fk a">уровень 4 · с Александром Ра</div><h2 class="t1 a d1">Последняя треть — лично с автором</h2>
@@ -396,7 +396,7 @@ html[data-film] body{overflow:hidden;height:100%;overscroll-behavior:none}
     try { localStorage.setItem('radar-last', JSON.stringify({ d: DS, n: NM })); } catch (e) {}
     /* продолжить с того же места */
     try { const p = JSON.parse(localStorage.getItem('ra-film-pos') || 'null'); if (p && p.d === DS && p.i > 2 && p.i < LIST.length && !locked(p.i) && Date.now() - p.at < 30 * 864e5) { const r = document.createElement('div'); r.id = 'fres'; r.innerHTML = `<span>Ты остановился на модуле ${p.i + 1}</span><button>Продолжить</button><button aria-label="Закрыть">✕</button>`; document.body.append(r); const bs = r.querySelectorAll('button'); bs[0].onclick = () => { r.remove(); pause(); goTo(p.i); }; bs[1].onclick = () => r.remove(); setTimeout(() => r.remove(), 12000); } } catch (e) {}
-    if (window.RA && RA.call) RA.call('GET', '/api/cab/config', null, null, 5000).then(c => { if (c && c.contact) { CONTACT = c.contact; const pd = $('#fpaid'); if (pd) { pd.innerHTML = paidHTML(M); bind(); } } }).catch(() => {});
+    if (window.RA && RA.call) RA.call('GET', '/api/cab/config', null, null, 5000).then(c => { if (c && c.contact) { CONTACT = { tg: c.contact.tg || CONTACT.tg, wa: c.contact.wa || CONTACT.wa }; const pd = $('#fpaid'); if (pd) { pd.innerHTML = paidHTML(M); bind(); } } }).catch(() => {});
     if (window.RALOG) RALOG.add({ k: 'reading', key: 'reading:' + DS, t: 'Разбор по дате · ' + DS + (NM ? ' · ' + NM : ''), ds: DS, sum: M.persona.name + ' · код ' + M.c.str, tags: [...M.persona.strengths.slice(0, 3), ...M.persona.shadows.slice(0, 2)] });
   }
   addEventListener('popstate', () => { if (document.documentElement.hasAttribute('data-film') && !/reading/.test(location.pathname)) location.reload(); });

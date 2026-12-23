@@ -3,6 +3,10 @@
 (function () {
     /* ссылка на подписку клуба (Tribute) — одна на всю платформу */
   window.RA_CLUB_URL = window.RA_CLUB_URL || 'https://t.me/radar_cena';
+  /* личная связь с Александром Ра */
+  window.RA_CONTACT = window.RA_CONTACT || { tg: 'iphonra', wa: '375445457757', phone: '+375 44 545-77-57' };
+  window.RA_TG = t => 'https://t.me/' + RA_CONTACT.tg + (t ? '?text=' + encodeURIComponent(t) : '');
+  window.RA_WA = t => 'https://wa.me/' + RA_CONTACT.wa + (t ? '?text=' + encodeURIComponent(t) : '');
   const M = [
     { id: 'rentgen', i: '🩻', n: 'Рентген Ра', d: '10 вопросов, 12 граней: страхи, самосаботаж, ответственность, деньги, границы', h: 'test?p=rentgen', cta: 'Пройти', c: '#FFB21A' },
     { id: 'tests', i: '◉', n: 'Все тесты', d: 'Отношения, деньги, страхи, предназначение, лидерство — тор сфер', h: 'tests', cta: 'Открыть', c: '#CDBBFF' },
