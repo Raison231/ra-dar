@@ -475,9 +475,10 @@ html[data-focus] .modban,html[data-focus] #club{display:none!important}
 .clb svg.ma{width:100%;max-width:360px;margin:0 auto;display:block}
 </style>
 <section class="club" id="club"><div class="w"><div class="clb">
- <div><div class="k" style="color:#E8C27A">Клуб РаДар · по подписке</div><h2 style="margin-top:10px">Вся система РаДар — в полной версии</h2>
-  <ul><li>Полные разборы кода: двойные и тройные числа, взаимосвязи, личный год</li><li>Закрытые тесты клуба и видео-Рентген без ограничений</li><li>Эфиры Александра Ра и разборы участников</li><li>Закрытый чат, нетворкинг «Полезные связи» и мэтчинг по коду</li></ul>
-  <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn pri" href="club">Вступить в клуб →</a><a class="btn" href="club#inside">Что внутри</a></div></div>
+ <div><div class="k" style="color:#E8C27A">Клуб RaDar Pro · по подписке</div><h2 style="margin-top:10px">База знаний Александра Ра — в одном клубе</h2>
+  <ul><li>Профайлинг, физиогномика и анализ эмоций</li><li>Эксклюзивные разборы и разборы известных личностей</li><li>Прямые эфиры, подкасты, гайды и чек-листы</li><li>Живые челленджи, общение и курс по системе РаДар</li></ul>
+  <p style="margin:0 0 14px;font-weight:800">1 месяц — <span style="color:#FFB21A">12 €</span> · 3 месяца — <span style="color:#FFB21A">33 €</span> · навсегда — <span style="color:#FFB21A">648 €</span></p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn pri" href="https://t.me/tribute/app?startapp=st5w" target="_blank" rel="noopener">Вступить в клуб →</a><a class="btn" href="club">Что внутри</a></div></div>
  <div id="clubArt"></div></div></div></section>
 <script>
 window.raFilmGo=function(ds,nm){if(window.RAFilm){RAFilm.start(ds,nm,true)}else location.href='./?m=film&d='+encodeURIComponent(ds)+(nm?'&n='+encodeURIComponent(nm):'')};
@@ -903,7 +904,7 @@ requestAnimationFrame(sdraw);
 .acc .in b{font-size:17px}.acc .in span{color:var(--mu);font-size:14px}.acc .sp{flex:1}.acc .bt{display:flex;gap:8px;flex-wrap:wrap}
 .acc a.b,.acc button.b{display:inline-flex;align-items:center;min-height:42px;padding:0 16px;border-radius:999px;border:1px solid var(--ln);background:none;color:inherit;font:800 14px var(--ui);cursor:pointer;text-decoration:none}.acc .b.p{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 </style>
-<script src="ra-api.js?v=20261226b"></script><script src="ra-shell.js?v=20261226b"></script><script src="ra-emblem.js?v=20261226b"></script>
+<script src="ra-api.js?v=20261226c"></script><script src="ra-shell.js?v=20261226c"></script><script src="ra-emblem.js?v=20261226c"></script>
 <script>
 RAShell('home');
 (async()=>{const el=document.getElementById('acc'),e=raEsc;const draw=u=>{el.innerHTML=u?`<div class="in">${RAEmblem(u.arch||'Пилот',46)}<div><b>Привет, ${e(u.name||u.login)}</b><br><span>${u.tests?`Тестов: ${u.tests}`:'Пройди первый тест — откроется твой архетип'}${u.arch?' · '+e(u.arch):''}</span></div><span class="sp"></span><div class="bt"><a class="b p" href="account">Мой профиль</a><a class="b" href="${RAShell.href.cab}">Кабинет</a><a class="b" href="tests">Тесты</a></div></div>`
@@ -911,7 +912,7 @@ RAShell('home');
  const r=document.getElementById('aR'),l=document.getElementById('aL');if(r)r.onclick=()=>RAShell.auth('reg');if(l)l.onclick=()=>RAShell.auth('login');};
  const s=RA.session();draw(s&&s.user);if(s)draw(await RA.profile());})();
 </script>
-<script src="ra-modules.js?v=20261226b"></script><script src="ra-club.js?v=20261226b"></script><script src="ra-log.js?v=20261226b"></script><script src="ra-code.js?v=20261226b"></script><script src="ra-deep.js?v=20261226b"></script><script src="ra-film.js?v=20261226b"></script>
+<script src="ra-modules.js?v=20261226c"></script><script src="ra-club.js?v=20261226c"></script><script src="ra-log.js?v=20261226c"></script><script src="ra-code.js?v=20261226c"></script><script src="ra-deep.js?v=20261226c"></script><script src="ra-film.js?v=20261226c"></script>
 <script>
 (function () { var f = document.documentElement.getAttribute('data-focus'), m = document.documentElement.getAttribute('data-mod'); if (!f) return;
   var sec = document.getElementById(f), md = window.raModule && raModule(m); if (!sec || !md) return; document.title = md.n + ' · РаДар';

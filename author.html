@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Александр Ра — автор системы «РаДар»</title>
+<meta name="description" content="Александр Ра — автор системы «РаДар». Читает людей по внешности, поведению, речи, почерку и дате рождения и обучает этому. 160 тысяч подписчиков в TikTok @ra_z_eb.">
+<meta name="theme-color" content="#07080A">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#07080A;--fg:#F1EEE6;--mu:rgba(241,238,230,.6);--ln:rgba(241,238,230,.1);--cd:rgba(241,238,230,.04);--ac:#FFB21A;--ui:"Manrope",system-ui,-apple-system,sans-serif;--num:"JetBrains Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}html{background:var(--bg);scroll-behavior:smooth;overflow-x:hidden}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 var(--ui);-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:inherit}h1,h2,h3{margin:0;font-weight:800;letter-spacing:-.045em;line-height:1.02}
+.w{max-width:1180px;margin:0 auto;padding:0 18px}.k{font:800 11.5px/1.2 var(--ui);letter-spacing:.16em;text-transform:uppercase;color:var(--ac)}.mu{color:var(--mu)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:54px;padding:0 24px;border-radius:999px;border:1px solid var(--ln);background:none;color:inherit;font:800 15.5px var(--ui);text-decoration:none;cursor:pointer;transition:transform .2s}.btn:hover{transform:translateY(-2px)}
+.btn.pri{background:linear-gradient(180deg,#FFC23D,#FFA20A);color:#07080A;border:0;box-shadow:0 14px 44px rgba(255,178,26,.3)}.btn.wa{background:#25D366;color:#07080A;border:0}.btn.tt{background:#F1EEE6;color:#07080A;border:0}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.rv{opacity:0;transform:translateY(28px);transition:opacity .9s,transform 1s cubic-bezier(.2,.9,.2,1)}.rv.in{opacity:1;transform:none}
+.hero{position:relative;padding:clamp(34px,6vw,84px) 0 10px;overflow:hidden}.hero:before{content:"";position:absolute;inset:-20% -10% auto;height:130%;background:radial-gradient(38% 46% at 72% 42%,rgba(255,178,26,.18),transparent 70%),radial-gradient(30% 40% at 92% 80%,rgba(201,166,255,.12),transparent 70%);pointer-events:none}
+.hg{position:relative;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:30px;align-items:center}@media(max-width:900px){.hg{grid-template-columns:minmax(0,1fr)}.hv{order:-1;max-width:420px;margin:0 auto;width:100%}}
+.hero h1{font-size:clamp(52px,8.6vw,118px);margin:14px 0 6px}.hero .rl{font:800 clamp(18px,2.4vw,26px)/1.2 var(--ui);color:var(--ac);margin:0 0 18px}
+blockquote{margin:0 0 22px;padding:0 0 0 18px;border-left:3px solid var(--ac);font:700 clamp(18px,2.2vw,23px)/1.45 var(--ui)}
+.stat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:24px}@media(max-width:600px){.stat{grid-template-columns:repeat(2,minmax(0,1fr))}}.stat div{padding:14px;border-radius:18px;border:1px solid var(--ln);background:var(--cd)}.stat b{display:block;font:700 28px/1 var(--num);color:var(--ac);margin-bottom:4px}.stat span{font-size:12.5px;color:var(--mu)}
+.hv svg{width:100%;height:auto;display:block;overflow:visible}
+section.s{padding:clamp(54px,8vw,100px) 0 0}section.s h2{font-size:clamp(34px,5.4vw,62px);margin:10px 0 12px}section.s .sub{max-width:60ch;margin:0 0 26px;font-size:18px}
+.ch5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}@media(max-width:980px){.ch5{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.ch5{grid-template-columns:minmax(0,1fr)}}
+.c5{position:relative;padding:20px;border-radius:24px;border:1px solid var(--ln);background:var(--cd);text-decoration:none;transition:transform .3s,border-color .3s;display:flex;flex-direction:column}.c5:hover{transform:translateY(-4px);border-color:var(--c)}
+.c5 svg{width:64px;height:64px;margin-bottom:12px}.c5 small{font:800 11px var(--ui);letter-spacing:.12em;text-transform:uppercase;color:var(--c)}.c5 b{display:block;font-size:20px;margin:4px 0 6px;letter-spacing:-.02em}.c5 span{font-size:14px;color:var(--mu)}.c5 u{margin-top:auto;padding-top:12px;text-decoration:none;font:800 13px var(--ui);color:var(--c)}
+.sys{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px;align-items:center}@media(max-width:860px){.sys{grid-template-columns:minmax(0,1fr)}}
+.sys ol{margin:0;padding:0;list-style:none;display:grid;gap:10px;counter-reset:s}.sys li{counter-increment:s;display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;padding:14px;border-radius:18px;border:1px solid var(--ln);background:var(--cd)}.sys li:before{content:counter(s);display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:rgba(255,178,26,.12);color:var(--ac);font:800 18px var(--num)}.sys li b{display:block}.sys li span{font-size:14.5px;color:var(--mu)}
+.sys svg{width:100%;max-width:460px;margin:0 auto;display:block}
+.pl{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.pli{position:relative;padding:18px;border-radius:20px;border:1px solid var(--ln);background:var(--cd);text-decoration:none;overflow:hidden;transition:transform .3s,border-color .3s}.pli:hover{transform:translateY(-3px);border-color:rgba(255,178,26,.4)}
+.pli b{display:block;font-size:16.5px;margin-bottom:8px}.pli span{font:700 13px var(--num);color:var(--ac)}.pli i{position:absolute;left:0;bottom:0;height:3px;background:linear-gradient(90deg,#FF6A55,var(--ac));width:var(--p)}
+.wk{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}.wc{padding:24px;border-radius:26px;border:1px solid var(--ln);background:var(--cd);display:flex;flex-direction:column;text-decoration:none}.wc.hl{border-color:rgba(255,178,26,.5);background:radial-gradient(80% 60% at 50% 0%,rgba(255,178,26,.14),transparent 70%),var(--cd)}
+.wc small{font:800 11.5px var(--ui);letter-spacing:.12em;text-transform:uppercase;color:var(--ac)}.wc h3{font-size:26px;margin:8px 0}.wc p{color:var(--mu);font-size:15px;margin:0 0 14px}.wc .btn{margin-top:auto;align-self:flex-start;min-height:46px;font-size:14.5px}
+.ct{padding:clamp(26px,5vw,56px);border-radius:34px;text-align:center;border:1px solid rgba(255,178,26,.4);background:radial-gradient(60% 100% at 50% 0%,rgba(255,178,26,.2),transparent 70%),var(--cd)}.ct h2{font-size:clamp(32px,5vw,58px);margin:12px 0}.ct .btns{justify-content:center;margin-top:20px}
+.foot{border-top:1px solid var(--ln);margin-top:60px;padding:24px 0 110px;color:var(--mu);font-size:14px}.foot .w{display:flex;flex-wrap:wrap;gap:14px}.foot a{color:var(--mu)}
+</style>
+</head>
+<body>
+<section class="hero"><div class="w hg">
+ <div class="rv">
+  <div class="k">Автор системы «РаДар»</div>
+  <h1>Александр Ра</h1>
+  <p class="rl">Цифровая психология · профайлинг · физиогномика</p>
+  <blockquote>«Знаю тебя лучше, чем ты можешь представить. Читаю по внешности, поведению, речи, почерку, дате рождения. И обучаю этому».</blockquote>
+  <div class="btns"><a class="btn pri" href="club">Клуб RaDar Pro →</a><a class="btn tt" href="https://www.tiktok.com/@ra_z_eb" target="_blank" rel="noopener">TikTok @ra_z_eb</a><a class="btn" id="aTg" target="_blank" rel="noopener">Telegram</a><a class="btn wa" id="aWa" target="_blank" rel="noopener">WhatsApp</a></div>
+  <div class="stat"><div><b>160,1K</b><span>подписчиков в TikTok</span></div><div><b>3,3M</b><span>лайков под видео</span></div><div><b>200+</b><span>видео в тематических подборках</span></div><div><b>48</b><span>лет опыта в базе знаний</span></div></div>
+ </div>
+ <div class="hv" id="hv"></div>
+</div></section>
+
+<section class="s"><div class="w">
+ <div class="k rv">пять каналов считывания</div><h2 class="rv">Как Александр читает людей</h2><p class="sub mu rv">Человек говорит о себе постоянно — лицом, движениями, словами, почерком и датой рождения. Александр соединил эти каналы в одну систему, и каждый из них есть на сайте в виде инструмента.</p>
+ <div class="ch5" id="ch5"></div>
+</div></section>
+
+<section class="s"><div class="w">
+ <div class="k rv">система «РаДар»</div><h2 class="rv">Метод диагностики и прогноза поведения</h2>
+ <div class="sys"><ol class="rv"><li><div><b>Четыре числа</b><span>Сознание, действие, реализация и суть — код, который считается из даты рождения.</span></div></li><li><div><b>Матрица РаДар</b><span>Авторская модель в форме ДНК: как числа переплетаются и где сила, а где тень.</span></div></li><li><div><b>Рентген Ра</b><span>Тест на 12 граней личности и 16 архетипов — с текстом, голосом или видео.</span></div></li><li><div><b>Связи между людьми</b><span>Совместимость пары, ключ к человеку, разбор команды с 12 типами взаимодействия.</span></div></li><li><div><b>Применение в жизни</b><span>Вопросы жизни с 8 сторон и бизнес-разбор с 12 граней — система отвечает на реальные вопросы.</span></div></li></ol>
+ <div class="rv" id="dna"></div></div>
+</div></section>
+
+<section class="s"><div class="w">
+ <div class="k rv">TikTok @ra_z_eb</div><h2 class="rv">Что Александр показывает в открытую</h2><p class="sub mu rv">Подборки видео из официального аккаунта. Откроются в TikTok.</p>
+ <div class="pl" id="pl"></div>
+</div></section>
+
+<section class="s"><div class="w">
+ <div class="k rv">работать с Александром</div><h2 class="rv">«И обучаю этому»</h2>
+ <div class="wk" id="wk"></div>
+</div></section>
+
+<section class="s"><div class="w"><div class="ct rv"><div class="k">связь с Александром</div><h2>Задай вопрос лично</h2><p class="mu" style="max-width:52ch;margin:0 auto">Вопросы и предложения — в Telegram @iphonra или WhatsApp +375 44 545-77-57.</p><div class="btns"><a class="btn pri" id="cTg" target="_blank" rel="noopener">Написать в Telegram</a><a class="btn wa" id="cWa" target="_blank" rel="noopener">WhatsApp</a><a class="btn" href="ra">Страница в РаДар</a></div></div></div></section>
+
+<footer class="foot"><div class="w"><span>Система «РаДар» · Александр Ра</span><a href="club">Клуб RaDar Pro</a><a href="consult">Консультация</a><a href="ask">Вопросы жизни</a><a href="team">Разбор команды</a><a href="./">Главная</a></div></footer>
+
+<script src="ra-api.js?v=20261226c"></script><script src="ra-shell.js?v=20261226c"></script><script src="ra-modules.js?v=20261226c"></script><script src="ra-club.js?v=20261226c"></script>
+<script>
+RAShell('ra');
+(function () {
+  const $ = s => document.querySelector(s), AC = '#FFB21A', C = window.RA_CONTACT || { tg: 'iphonra', wa: '375445457757' };
+  const m = encodeURIComponent('Здравствуйте, Александр! Я с сайта ra-dar.club, со страницы о вас. Хочу задать вопрос.');
+  ['aTg', 'cTg'].forEach(id => $('#' + id).href = `https://t.me/${C.tg}?text=${m}`); ['aWa', 'cWa'].forEach(id => $('#' + id).href = `https://wa.me/${C.wa}?text=${m}`);
+  const CH = [['Внешность', 'физиогномика', 'Что лицо говорит о характере, силе и слабостях — «лицо не даст соврать».', '#C9A6FF', 'rentgen', 'Рентген с видео'], ['Поведение', 'профайлинг', 'Мотивы, страхи и стиль решений — по тому, как человек действует.', '#FFB21A', 'tests', 'Тесты РаДар'], ['Речь', 'анализ речи и эмоций', 'Слова, паузы и интонации выдают больше, чем человек хочет сказать.', '#8FD3FF', 'tests', 'Голосовой режим'], ['Почерк', 'графология', 'Нажим, наклон и ритм письма — ещё один слепок личности.', '#7BE0A6', 'consult', 'На консультации'], ['Дата рождения', 'цифровая психология', 'Код из четырёх чисел и матрица РаДар — карта склонностей человека.', '#FF7A8A', './?m=film', 'Разбор по дате']];
+  const icon = (i, c) => [
+    `<circle cx="32" cy="28" r="14" stroke="${c}" stroke-width="2"/><path d="M26 26h.01M38 26h.01" stroke="${c}" stroke-width="4" stroke-linecap="round"/><path d="M26 34q6 4 12 0" stroke="${c}" stroke-width="2"/><circle cx="32" cy="28" r="20" stroke="${c}" stroke-opacity=".3" stroke-dasharray="3 5"><animateTransform attributeName="transform" type="rotate" from="0 32 28" to="360 32 28" dur="10s" repeatCount="indefinite"/></circle>`,
+    `<circle cx="32" cy="14" r="6" stroke="${c}" stroke-width="2"/><path d="M32 20v18M20 28l12-4 12 4M32 38l-8 14M32 38l8 14" stroke="${c}" stroke-width="2" stroke-linecap="round"><animateTransform attributeName="transform" type="rotate" values="-4 32 30;4 32 30;-4 32 30" dur="2.4s" repeatCount="indefinite"/></path>`,
+    `${[0, 1, 2, 3, 4, 5, 6].map(j => `<rect x="${10 + j * 7}" y="22" width="4" height="20" rx="2" fill="${c}"><animate attributeName="height" values="6;${12 + (j % 3) * 10};6" dur="${.8 + j * .1}s" repeatCount="indefinite"/><animate attributeName="y" values="29;${26 - (j % 3) * 5};29" dur="${.8 + j * .1}s" repeatCount="indefinite"/></rect>`).join('')}`,
+    `<path d="M8 40c6-14 10-14 14-4s8 10 12-2 10-12 14 0 8 6 8 6" stroke="${c}" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="90" stroke-dashoffset="90"><animate attributeName="stroke-dashoffset" values="90;0;0;90" dur="3.6s" repeatCount="indefinite"/></path>`,
+    `<polygon points="32,10 52,32 32,54 12,32" stroke="${c}" stroke-width="2" stroke-dasharray="120" stroke-dashoffset="120"><animate attributeName="stroke-dashoffset" values="120;0;0;120" dur="4s" repeatCount="indefinite"/></polygon>${[[32, 10], [52, 32], [32, 54], [12, 32]].map(([x, y], j) => `<circle cx="${x}" cy="${y}" r="4" fill="${c}"><animate attributeName="r" values="2;5;2" dur="2s" begin="${j * .3}s" repeatCount="indefinite"/></circle>`).join('')}`][i];
+  $('#ch5').innerHTML = CH.map((x, i) => `<a class="c5 rv" href="${x[4]}" style="--c:${x[3]};transition-delay:${i * .08}s"><svg viewBox="0 0 64 64" fill="none">${icon(i, x[3])}</svg><small>${x[1]}</small><b>${x[0]}</b><span>${x[2]}</span><u>${x[5]} →</u></a>`).join('');
+  /* hero: монограмма и пять каналов */
+  $('#hv').innerHTML = `<svg viewBox="0 0 420 420" fill="none"><circle cx="210" cy="210" r="190" stroke="rgba(255,178,26,.18)" stroke-dasharray="2 7"><animateTransform attributeName="transform" type="rotate" from="0 210 210" to="360 210 210" dur="60s" repeatCount="indefinite"/></circle><circle cx="210" cy="210" r="140" stroke="rgba(201,166,255,.14)" stroke-dasharray="3 9"><animateTransform attributeName="transform" type="rotate" from="360 210 210" to="0 210 210" dur="80s" repeatCount="indefinite"/></circle>
+    <path d="M210 210L210 30A180 180 0 0 1 336 82Z" fill="${AC}" fill-opacity=".1"><animateTransform attributeName="transform" type="rotate" from="0 210 210" to="360 210 210" dur="7s" repeatCount="indefinite"/></path>
+    ${CH.map((x, i) => { const a = i / 5 * Math.PI * 2 - Math.PI / 2, px = 210 + Math.cos(a) * 160, py = 210 + Math.sin(a) * 160; return `<line x1="210" y1="210" x2="${px.toFixed(1)}" y2="${py.toFixed(1)}" stroke="${x[3]}" stroke-opacity=".3"/><circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="30" fill="#0B0A0D" stroke="${x[3]}" stroke-width="1.6"><animate attributeName="r" values="28;33;28" dur="3s" begin="${i * .4}s" repeatCount="indefinite"/></circle><text x="${px.toFixed(1)}" y="${(py + 4).toFixed(1)}" text-anchor="middle" fill="#F1EEE6" font-family="Manrope" font-weight="800" font-size="10">${x[0]}</text>`; }).join('')}
+    <circle cx="210" cy="210" r="70" fill="rgba(255,178,26,.1)" stroke="${AC}" stroke-width="2"><animate attributeName="r" values="66;74;66" dur="4s" repeatCount="indefinite"/></circle><text x="210" y="226" text-anchor="middle" fill="${AC}" font-family="Manrope" font-weight="800" font-size="48" letter-spacing="2">РА</text></svg>`;
+  /* ДНК-лента */
+  $('#dna').innerHTML = `<svg viewBox="0 0 460 300" fill="none">${Array.from({ length: 18 }, (_, i) => { const x = 20 + i * 24, ph = i / 18 * Math.PI * 4; return `<g><line x1="${x}" y1="150" x2="${x}" y2="150" stroke="rgba(241,238,230,.25)"><animate attributeName="y1" values="${(150 - Math.sin(ph) * 80).toFixed(1)};${(150 + Math.sin(ph) * 80).toFixed(1)};${(150 - Math.sin(ph) * 80).toFixed(1)}" dur="5s" repeatCount="indefinite"/><animate attributeName="y2" values="${(150 + Math.sin(ph) * 80).toFixed(1)};${(150 - Math.sin(ph) * 80).toFixed(1)};${(150 + Math.sin(ph) * 80).toFixed(1)}" dur="5s" repeatCount="indefinite"/></line><circle cx="${x}" r="6" fill="${AC}"><animate attributeName="cy" values="${(150 - Math.sin(ph) * 80).toFixed(1)};${(150 + Math.sin(ph) * 80).toFixed(1)};${(150 - Math.sin(ph) * 80).toFixed(1)}" dur="5s" repeatCount="indefinite"/></circle><circle cx="${x}" r="5" fill="#C9A6FF"><animate attributeName="cy" values="${(150 + Math.sin(ph) * 80).toFixed(1)};${(150 - Math.sin(ph) * 80).toFixed(1)};${(150 + Math.sin(ph) * 80).toFixed(1)}" dur="5s" repeatCount="indefinite"/></circle></g>`; }).join('')}</svg>`;
+  /* подборки TikTok */
+  const PL = [['Всё про цифры 1, 2, 3…', 57], ['Жёсткие разборы 🔥', 33], ['Энергии дня', 20], ['Случайные люди', 19], ['Ответы подписчикам ❤️', 14], ['Батуми', 13], ['Snippet 😱', 9], ['Важное видео для тебя', 8], ['🔥 Цифровая психология', 6], ['ЛИЦО не даст соврать 😳', 4], ['Мастер-класс', 4], ['История из жизни', 3], ['Перфоманс в Минске', 3], ['Диагностика по Tinder', 1], ['#Ra_z_bor на стриме', 1], ['Pro RADAR', 1]];
+  $('#pl').innerHTML = PL.map((p, i) => `<a class="pli rv" href="https://www.tiktok.com/@ra_z_eb" target="_blank" rel="noopener" style="--p:${Math.max(6, p[1] / 57 * 100)}%;transition-delay:${(i % 4) * .06}s"><b>${p[0]}</b><span>${p[1]} ${p[1] % 10 === 1 && p[1] !== 11 ? 'видео' : 'видео'}</span><i></i></a>`).join('');
+  /* работать */
+  const P = (window.RACLUB || {}).PRICES || [];
+  $('#wk').innerHTML = [['Клуб RaDar Pro', 'база знаний и обучение', 'Профайлинг, физиогномика, анализ эмоций, эфиры, челленджи и курс по системе РаДар. ' + (P.length ? 'От ' + P[0].p + ' в месяц.' : ''), 'club', 'Смотреть клуб', 1], ['Личная консультация', 'один на один', 'Разбор твоей ситуации: отношения, деньги, выбор. Онлайн или письменно по дате рождения.', 'consult', 'Записаться'], ['Бизнес и команда', 'для предпринимателей', 'Разбор партнёров и команды по кодам: роли, тандемы, трение, кого нанимать.', 'team', 'Разобрать команду'], ['Разбор на стриме', 'TikTok · прямые эфиры', 'Александр разбирает людей в прямом эфире — #Ra_z_bor.', 'https://www.tiktok.com/@ra_z_eb', 'Открыть TikTok']].map(x => `<a class="wc rv${x[5] ? ' hl' : ''}" href="${x[3]}"${x[3].startsWith('http') ? ' target="_blank" rel="noopener"' : ''}><small>${x[1]}</small><h3>${x[0]}</h3><p>${x[2]}</p><span class="btn ${x[5] ? 'pri' : ''}">${x[4]} →</span></a>`).join('');
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
+  document.querySelectorAll('.rv').forEach(e => io.observe(e));
+})();
+</script>
+</body>
+</html>
