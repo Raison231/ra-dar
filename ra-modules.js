@@ -2,7 +2,7 @@
    У каждого инструмента своя страница (/matrix, /compat …). Модули главной открываются на ней в фокус-режиме. */
 (function () {
     /* ссылка на подписку клуба (Tribute) — одна на всю платформу */
-  window.RA_CLUB_URL = window.RA_CLUB_URL || 'https://t.me/radar_cena';
+  window.RA_CLUB_URL = window.RA_CLUB_URL || 'https://t.me/tribute/app?startapp=st5w';
   /* личная связь с Александром Ра */
   window.RA_CONTACT = window.RA_CONTACT || { tg: 'iphonra', wa: '375445457757', phone: '+375 44 545-77-57' };
   window.RA_TG = t => 'https://t.me/' + RA_CONTACT.tg + (t ? '?text=' + encodeURIComponent(t) : '');

@@ -94,6 +94,58 @@ a{color:inherit}h1,h2,h3{margin:0;font-weight:800;letter-spacing:-.045em;line-he
 @media(max-width:700px){.rt>div{grid-template-columns:minmax(0,1fr) 44px}.rt span,.rt small,.rt i{display:none}}
 .rec{margin:0;padding-left:20px;display:grid;gap:10px;font-size:15.5px}
 .cta .cv2{width:100%;max-width:360px;margin:0 auto;display:block}
+
+.mono{font-family:var(--num)}
+.chnav{position:sticky;top:62px;z-index:20;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:16px 0 0;padding:6px;border-radius:999px;border:1px solid var(--ln);background:rgba(11,10,13,.88);backdrop-filter:blur(14px)}
+.chnav::-webkit-scrollbar{display:none}.chnav a{flex:none;display:inline-flex;align-items:center;gap:7px;white-space:nowrap;padding:8px 13px;border-radius:999px;color:var(--mu);font:800 13px var(--ui);text-decoration:none;transition:all .3s}.chnav a i{font-style:normal;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:rgba(241,238,230,.08);font:800 11px var(--num)}
+.chnav a.on{background:var(--fg);color:#07080A}.chnav a.on i{background:#07080A;color:var(--ac)}.chnav #chbar{position:absolute;left:12px;bottom:0;height:2px;width:0;background:linear-gradient(90deg,#FF6A55,var(--ac));transition:width .6s;border-radius:2px}
+.intro{margin:26px 0 0}.intro h1{font-size:clamp(34px,5.4vw,64px);margin:10px 0}.intro .lead{max-width:62ch}
+.chp{margin:70px 0 0;padding:28px 0 0;border-top:1px solid var(--ln);opacity:0;transform:translateY(24px);transition:opacity .9s,transform 1s cubic-bezier(.2,.9,.2,1)}.chp.on{opacity:1;transform:none}
+.chn{font:800 12px var(--num);letter-spacing:.2em;text-transform:uppercase;color:var(--ac)}.chp h2{font-size:clamp(34px,5.4vw,64px);margin:8px 0}.chp p{color:var(--mu);font-size:18px;margin:0;max-width:56ch}
+.md{position:relative;margin-top:26px;padding:clamp(18px,3vw,30px);border-radius:28px;border:1px solid var(--ln);background:linear-gradient(180deg,rgba(241,238,230,.035),rgba(241,238,230,.015));overflow:hidden;opacity:0;transform:translateY(36px) scale(.985);transition:opacity .9s,transform 1s cubic-bezier(.2,.9,.2,1)}
+.md.on{opacity:1;transform:none}
+.mh{display:flex;gap:16px;align-items:flex-start;margin-bottom:18px}.mic{width:56px;height:56px;flex:none;padding:6px;border-radius:18px;background:rgba(255,178,26,.07);border:1px solid rgba(255,178,26,.18)}
+.mh small{font:800 11px var(--num);letter-spacing:.14em;color:var(--mu);text-transform:uppercase}.mh h3{margin:2px 0 4px;font-size:clamp(22px,2.8vw,30px);letter-spacing:-.03em;line-height:1.1}.mh p{margin:0;color:var(--mu);font-size:15px;max-width:66ch}
+.md .mb>*{opacity:0;transform:translateY(16px);transition:opacity .7s .25s,transform .8s .25s cubic-bezier(.2,.9,.2,1)}.md.on .mb>*{opacity:1;transform:none}
+.md.lk .mb{filter:blur(7px);user-select:none;pointer-events:none;max-height:380px;overflow:hidden}
+.md .lko{position:absolute;inset:90px 0 0;display:grid;place-items:center;z-index:3;background:linear-gradient(180deg,rgba(7,8,10,.15),rgba(7,8,10,.85))}.md .lko div{text-align:center;display:grid;gap:8px;justify-items:center;padding:20px}.md .lko b{font-size:20px}.md .lko span{color:var(--mu);font-size:14px;max-width:36ch}
+.cv{max-width:640px}.cv .pn:hover circle{filter:drop-shadow(0 0 8px currentColor)}.cv .ed{cursor:pointer}
+.g3w{position:relative;height:min(70vh,560px);border-radius:22px;background:radial-gradient(60% 60% at 50% 50%,rgba(255,178,26,.07),transparent 70%);border:1px solid var(--ln);overflow:hidden}#g3{width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+.g3h{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);font:800 11.5px var(--ui);letter-spacing:.1em;text-transform:uppercase;color:var(--mu);pointer-events:none}
+.pp{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+.pc{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;align-items:center;text-align:left;color:inherit;font:inherit;cursor:pointer;transition:transform .25s,border-color .25s}.pc:hover{transform:translateY(-3px);border-color:var(--pc)}
+.pc .dia{width:110px!important}.pci b{display:block;font-size:17px}.pci em{display:block;font-style:normal;font-size:13px;color:var(--mu)}.pci span{display:block;font-size:13.5px;margin-top:6px}.pci small{display:block;font-size:12.5px;color:var(--mu);margin-top:3px}.pci u{display:block;margin-top:6px;text-decoration:none;color:var(--pc);font:800 12.5px var(--ui)}
+.mt{display:grid;gap:8px}.mt>div{display:grid;grid-template-columns:minmax(0,.7fr) repeat(3,minmax(0,1fr));gap:12px;padding:14px;border-radius:18px;border:1px solid var(--ln);background:var(--cd);border-left:3px solid var(--pc,var(--ac));font-size:14px}
+.mt small{display:block;font:800 10.5px var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--ac);margin-bottom:3px}@media(max-width:760px){.mt>div{grid-template-columns:minmax(0,1fr)}}
+.mt>div:not([style]){grid-template-columns:minmax(0,.4fr) minmax(0,1fr)}
+.rmx{display:grid;grid-template-columns:90px repeat(var(--n),minmax(42px,76px));gap:4px;overflow-x:auto;padding-bottom:6px}
+.rmx .rh2{font:800 12px var(--ui);text-align:center;align-self:end;padding:4px 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rmx .rv{text-align:right;align-self:center}
+.rmx .cell{aspect-ratio:1;min-height:42px;border-radius:12px;border:1px solid color-mix(in srgb,var(--tc) 50%,transparent);background:color-mix(in srgb,var(--tc) calc(var(--o) * 40%),transparent);color:#F1EEE6;font:700 13px var(--num);cursor:pointer;display:grid;place-items:center;line-height:1;opacity:0;animation:cin .5s forwards;transition:transform .2s}.rmx .cell:hover{transform:scale(1.08)}.rmx .cell i{font-style:normal;font-size:14px;color:var(--tc)}
+.rmx .self{border:1px dashed var(--ln);background:none;color:var(--mu);cursor:default;opacity:1;animation:none}
+@keyframes cin{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+.tb{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font:800 12px var(--ui);color:var(--tc);background:color-mix(in srgb,var(--tc) 14%,transparent);border:1px solid color-mix(in srgb,var(--tc) 35%,transparent);white-space:nowrap}
+.dw{display:grid;grid-template-columns:240px minmax(0,1fr);gap:24px;align-items:center}@media(max-width:700px){.dw{grid-template-columns:minmax(0,1fr)}}.don{width:100%;max-width:240px;margin:0 auto}
+.dseg{stroke-dashoffset:471;transition:stroke-dashoffset 1.6s cubic-bezier(.2,.9,.2,1)}.md:not(.on) .dseg{stroke-dasharray:0 471!important}
+.dl{display:grid;gap:8px}.dl>div{display:grid;grid-template-columns:auto 30px;gap:6px 10px;align-items:center}.dl em{font-style:normal;font:700 14px var(--num);text-align:right}.dl p{grid-column:1/-1;margin:0;font-size:13.5px;color:var(--mu)}
+.prs1{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}.prs1 .pa{text-align:left;color:inherit;font:inherit;cursor:pointer;margin:0;transition:transform .25s}.prs1 .pa:hover{transform:translateY(-3px)}
+.pmt{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
+.rhm{display:grid;grid-template-columns:90px repeat(var(--n),minmax(40px,64px));gap:4px;overflow-x:auto}.rhm .rl2{font:700 10.5px var(--ui);color:var(--mu);writing-mode:vertical-rl;transform:rotate(180deg);text-align:left;height:110px;justify-self:center}
+.rhm .rh2{font:800 12px var(--ui);align-self:center;text-align:right;padding-right:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rhm .hc{min-height:38px;border-radius:10px;display:grid;place-items:center;font:700 12px var(--num);background:rgba(255,178,26,calc(var(--o) * .75));color:rgba(241,238,230,.85);border:1px solid rgba(255,178,26,.15)}.rhm .hc.cur{outline:2px solid #F1EEE6}
+.big2{font:800 clamp(28px,4vw,42px)/1.1 var(--ui);margin:0 0 10px;letter-spacing:-.03em}
+.cand{display:flex;flex-wrap:wrap;gap:8px}.cand input{min-height:46px;border-radius:14px;border:1px solid var(--ln);background:rgba(0,0,0,.25);color:inherit;font:600 15px var(--ui);padding:0 14px;outline:0}.cand #cdd{font-family:var(--num);width:160px}.cand #cdr{flex:1;min-width:200px}
+.cdr{margin-top:14px;padding:16px;border-radius:20px;border:1px solid rgba(255,178,26,.3);background:rgba(255,178,26,.05);animation:rin .6s}.cdh{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:center}.cdh p{margin:4px 0}
+.pml{display:grid;gap:6px;margin-top:10px}.pml>*{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;border:1px solid var(--ln);background:var(--cd);color:inherit;font:inherit;text-align:left;cursor:pointer}.pml em{margin-left:auto;font-style:normal;font:700 13px var(--num)}.pml .dot{width:10px;height:10px;border-radius:50%;flex:none}
+.pm{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:14px;background:rgba(5,5,7,.72);backdrop-filter:blur(10px);opacity:0;transition:opacity .3s;overflow-y:auto}.pm.on{opacity:1}
+.pmw{position:relative;width:min(860px,100%);max-height:calc(100dvh - 28px);overflow-y:auto;padding:clamp(20px,3.4vw,34px);border-radius:28px;border:1px solid color-mix(in srgb,var(--pc) 45%,transparent);background:radial-gradient(60% 50% at 100% 0%,color-mix(in srgb,var(--pc) 16%,transparent),transparent 70%),#0E0D11;transform:translateY(24px) scale(.97);transition:transform .4s cubic-bezier(.2,.9,.2,1)}.pm.on .pmw{transform:none}
+.pmx{position:absolute;right:14px;top:14px;width:38px;height:38px;border-radius:50%;border:1px solid var(--ln);background:rgba(0,0,0,.3);color:var(--fg);cursor:pointer;font-size:15px;z-index:2}
+.pmh{display:grid;grid-template-columns:180px minmax(0,1fr);gap:18px;align-items:center}@media(max-width:600px){.pmh{grid-template-columns:minmax(0,1fr)}.pmh .dia{margin:0 auto}}.pmh h2,.pmw>h2{font-size:clamp(28px,4vw,40px);margin:6px 0}
+.pmg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:16px 0}@media(max-width:600px){.pmg{grid-template-columns:minmax(0,1fr)}}.pmg div{padding:12px 14px;border-radius:14px;background:rgba(0,0,0,.3);font-size:14.5px}.pmg small{display:block;font:800 10.5px var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--pc);margin-bottom:4px}
+.pmb{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+#pmFrame iframe{width:100%;height:min(78vh,720px);border:0;border-radius:20px;margin-top:14px;background:#07080A}
+.pmc{margin-top:16px;padding:14px 16px;border-radius:16px;border:1px dashed rgba(255,178,26,.4);font-size:14.5px}.pmc a{color:var(--ac);font-weight:800}
+.pair2{width:100%;max-width:420px;display:block;margin:6px auto}
+.dia{display:block;height:auto}
 </style>
 </head>
 <body>
@@ -119,7 +171,7 @@ a{color:inherit}h1,h2,h3{margin:0;font-weight:800;letter-spacing:-.045em;line-he
 
 <footer class="foot"><div class="w"><span>Система «РаДар» · Александр Ра</span><a href="biz">Бизнес-разбор</a><a href="consult">Консультация Александра</a><a href="compat">Совместимость двух дат</a><a href="./">Главная</a></div></footer>
 
-<script src="ra-api.js?v=20261226a"></script><script src="ra-shell.js?v=20261226a"></script><script src="ra-code.js?v=20261226a"></script><script src="ra-modules.js?v=20261226a"></script><script src="ra-log.js?v=20261226a"></script>
+<script src="ra-api.js?v=20261226b"></script><script src="ra-shell.js?v=20261226b"></script><script src="ra-code.js?v=20261226b"></script><script src="ra-modules.js?v=20261226b"></script><script src="ra-club.js?v=20261226b"></script><script src="ra-log.js?v=20261226b"></script>
 <script>
 RAShell('team');
 (function () {
@@ -144,7 +196,7 @@ RAShell('team');
   const TRI = d => [1, 4, 7].includes(d) ? 0 : [2, 5, 8].includes(d) ? 1 : 2, TRIN = ['Создание · воля и форма (1-4-7)', 'Люди и материя · связь и результат (2-5-8)', 'Идеи и смысл · слово и миссия (3-6-9)'];
   const COLS = ['#FFB21A', '#8FD3FF', '#7BE0A6', '#FF7A8A', '#C9A6FF', '#FFD27A', '#5BD3E8', '#FF9A3C', '#E58CFF', '#9BE7FF', '#F0E27A', '#B5F28A'];
   let TEAM = LS.get('ra-team', null) || [{ n: '', d: '', r: 'Основатель / CEO', me: 1 }, { n: '', d: '', r: '' }, { n: '', d: '', r: '' }];
-  const DEMO = [{ n: 'Максим', d: '14.07.1985', r: 'Основатель / CEO', me: 1 }, { n: 'Анна', d: '03.12.1990', r: 'Продажи' }, { n: 'Игорь', d: '22.02.1988', r: 'Финансы' }, { n: 'Лиза', d: '21.08.1989', r: 'Маркетинг' }, { n: 'Дмитрий', d: '09.09.1992', r: 'Разработка / IT' }, { n: 'Ольга', d: '28.06.1987', r: 'Клиентский сервис' }];
+  const DEMO = [{ n: 'Максим', d: '14.07.1985', r: 'Основатель / CEO', me: 1 }, { n: 'Анна', d: '03.12.1990', r: 'Продажи' }, { n: 'Игорь', d: '22.02.1988', r: 'Финансы' }, { n: 'Лиза', d: '11.11.1996', r: 'Маркетинг' }, { n: 'Дмитрий', d: '09.09.1992', r: 'Разработка / IT' }, { n: 'Ольга', d: '28.06.1987', r: 'Клиентский сервис' }];
 
   /* hero: созвездие */
   (function hero() { const P = Array.from({ length: 7 }, (_, i) => { const a = i / 7 * Math.PI * 2 - Math.PI / 2; return [180 + Math.cos(a) * 120, 170 + Math.sin(a) * 120]; });
@@ -180,85 +232,231 @@ RAShell('team');
     const ideal = idealOf(p.r), W = [1, 1.5, 2, 1], fit = ideal ? Math.round(P.reduce((a, v, k) => a + (ideal.includes(v) ? W[k] : 0), 0) / 5.5 * 100) : null;
     const alt = ROLES.map(R => ({ n: R[0], s: P.reduce((a, v, k) => a + (R[1].includes(v) ? W[k] : 0), 0) })).sort((a, b) => b.s - a.s)[0];
     return { i, n: p.n || ('Человек ' + (i + 1)), d: p.d, r: p.r || 'роль не указана', me: !!p.me, P, real: r, er, fit, alt: alt.n, c: COLS[i % 12] }; }
-  function pair(a, b) { const A = a.P, B = b.P, why = [], risk = []; let s = 50;
-    if (A[2] === B[2]) { s += 12; why.push(`двойники по реализации ${A[2]} — понимают друг друга с полуслова`); risk.push('могут дублировать друг друга и не замечать общих слепых зон'); }
-    if (A[2] !== B[2] && TRI(A[2]) !== TRI(B[2])) { s += 14; why.push(`${A[2]} и ${B[2]} — из разных потоков, закрывают слабые места друг друга`); }
-    if (A[1] === B[0] || B[1] === A[0]) { s += 12; why.push('резонанс: действие одного совпадает с сознанием другого — идея одного становится делом другого'); }
-    if (A[3] === B[3]) { s += 10; why.push(`общая суть ${A[3]} — одна глубинная задача`); }
-    if ((A[2] === 1 || A[2] === 2) && (B[2] === 1 || B[2] === 2) && A[2] !== B[2]) { s += 8; why.push('лидер и опора: один ведёт, другой удерживает людей'); }
-    if ([1, 8].includes(A[2]) && [1, 8].includes(B[2])) { s -= 22; risk.push('две сильные воли — борьба за последнее слово'); }
-    if ((A[2] === 4 && B[2] === 5) || (A[2] === 5 && B[2] === 4)) { s -= 16; risk.push('порядок против свободы: один строит регламенты, другой их ломает'); }
-    if ((A[2] === 7 && [3, 5].includes(B[2])) || (B[2] === 7 && [3, 5].includes(A[2]))) { s -= 10; risk.push('разная скорость: глубина против быстроты'); }
-    if ((A[2] === 8 && B[2] === 2) || (A[2] === 2 && B[2] === 8)) { s -= 6; risk.push('давление результата может ранить человека отношений'); }
-    const sh = A.filter(v => B.includes(v)).length; s += sh * 2;
-    return { a, b, s: Math.max(8, Math.min(98, s)), why, risk }; }
+  /* ---------- типы связей ---------- */
+  const TY = {
+    res: { n: 'Резонанс', c: '#7BE0A6', i: '≋', d: 'идея одного становится делом другого', tip: 'Ставьте их в связку «идея → запуск»: один генерирует, второй внедряет.' },
+    comp: { n: 'Дополнение', c: '#5BD3E8', i: '◐', d: 'из разных потоков — закрывают слабые места друг друга', tip: 'Пара для сложных проектов: каждый закрывает то, чего не умеет другой.' },
+    mentor: { n: 'Наставник', c: '#FFD27A', i: '↗', d: 'суть одного совпадает с реализацией другого — один показывает другому путь', tip: 'Регулярные встречи 1:1 ускорят рост младшего в паре.' },
+    mirror: { n: 'Зеркало', c: '#C9A6FF', i: '⟷', d: 'числа-противоположности: видят друг в друге то, чего нет в себе', tip: 'Им легко учиться друг у друга, но сначала трудно понимать. Общий язык — цели в цифрах.' },
+    prop: { n: 'Лидер и опора', c: '#FFB21A', i: '⚓', d: 'один ведёт, другой удерживает людей', tip: 'Классическая связка руководителя и правой руки — закрепите это ролями.' },
+    twin: { n: 'Двойники', c: '#8FD3FF', i: '◎', d: 'одинаковая реализация — понимают с полуслова', tip: 'Разведите зоны, чтобы не дублировать друг друга; пусть проверяют работу друг друга.' },
+    goal: { n: 'Общая цель', c: '#B5F28A', i: '✦', d: 'одна суть — одна глубинная задача', tip: 'Объединяйте их смыслом проекта — потянут в одну сторону.' },
+    rival: { n: 'Конкуренция', c: '#FF6A55', i: '⚔', d: 'две сильные воли — борьба за последнее слово', tip: 'Разделите территории и заранее договоритесь, кто решает в спорных вопросах.' },
+    order: { n: 'Порядок и свобода', c: '#FF9A3C', i: '⌗', d: 'один строит регламенты, другой их ломает', tip: 'Свободному — рамку из результата, порядку — регламент только там, где это критично.' },
+    speed: { n: 'Разная скорость', c: '#E58CFF', i: '⏱', d: 'глубина против быстроты', tip: 'Договоритесь о темпе: дедлайны для быстрого, время подумать — для глубокого.' },
+    press: { n: 'Давление', c: '#FF7A8A', i: '⇣', d: 'жёсткость результата ранит человека отношений', tip: 'Давление — через цели, а не через тон; обратная связь один на один и с признанием вклада.' },
+    neutral: { n: 'Ровно', c: 'rgba(241,238,230,.35)', i: '·', d: 'спокойные рабочие отношения без сильной химии', tip: 'Им нужна общая цель и понятные роли — тогда связь окрепнет.' }
+  };
+  const NEG = ['rival', 'order', 'speed', 'press'];
+  function pair(a, b) { const A = a.P, B = b.P, T = []; let s = 50;
+    if (A[1] === B[0] || B[1] === A[0]) { s += 12; T.push('res'); }
+    if (A[2] !== B[2] && TRI(A[2]) !== TRI(B[2])) { s += 12; T.push('comp'); }
+    if (A[3] === B[2] || B[3] === A[2]) { s += 9; T.push('mentor'); }
+    if (A[2] + B[2] === 10) { s += 8; T.push('mirror'); }
+    if (([1, 8].includes(A[2]) && [2, 6].includes(B[2])) || ([1, 8].includes(B[2]) && [2, 6].includes(A[2]))) { s += 9; T.push('prop'); }
+    if (A[2] === B[2]) { s += 8; T.push('twin'); }
+    if (A[3] === B[3]) { s += 8; T.push('goal'); }
+    if ([1, 8].includes(A[2]) && [1, 8].includes(B[2])) { s -= 24; T.push('rival'); }
+    if ((A[2] === 4 && B[2] === 5) || (A[2] === 5 && B[2] === 4)) { s -= 18; T.push('order'); }
+    if ((A[2] === 7 && [3, 5].includes(B[2])) || (B[2] === 7 && [3, 5].includes(A[2]))) { s -= 10; T.push('speed'); }
+    if ((A[2] === 8 && [2, 6].includes(B[2])) || (B[2] === 8 && [2, 6].includes(A[2]))) { s -= 6; T.push('press'); }
+    s += A.filter(v => B.includes(v)).length * 2; s = Math.max(8, Math.min(98, s));
+    const neg = T.filter(t => NEG.includes(t)), pos = T.filter(t => !NEG.includes(t));
+    const main = neg.length && s < 58 ? neg[0] : pos[0] || neg[0] || 'neutral';
+    const lead = A[3] === B[2] ? a : B[3] === A[2] ? b : null;
+    return { a, b, s, T: T.length ? T : ['neutral'], main, lead }; }
   function analyze() { const L = TEAM.filter(p => validDs(p.d)).map(person), pairs = [];
     for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) pairs.push(pair(L[i], L[j]));
     const cnt = Array(10).fill(0); L.forEach(p => p.P.forEach(v => cnt[v]++));
     const code = red(L.reduce((a, p) => a + p.real, 0)), tri = [0, 1, 2].map(t => L.reduce((a, p) => a + p.P.filter(v => TRI(v) === t).length, 0));
-    const lead = L.slice().sort((a, b) => (+([1, 8].includes(b.real)) * 3 + b.P.filter(v => v === 1 || v === 8).length) - (+([1, 8].includes(a.real)) * 3 + a.P.filter(v => v === 1 || v === 8).length))[0];
-    return { L, pairs, cnt, code, tri, lead, miss: [1, 2, 3, 4, 5, 6, 7, 8, 9].filter(d => !cnt[d]) }; }
+    const ls = p => +([1, 8].includes(p.real)) * 3 + p.P.filter(v => v === 1 || v === 8).length;
+    const lead = L.slice().sort((a, b) => ls(b) - ls(a))[0];
+    L.forEach(p => { p.links = pairs.filter(x => x.a === p || x.b === p); p.avg = p.links.length ? Math.round(p.links.reduce((s, x) => s + x.s, 0) / p.links.length) : 0; });
+    const hub = L.slice().sort((a, b) => b.avg - a.avg)[0];
+    return { L, pairs, cnt, code, tri, lead, hub, miss: [1, 2, 3, 4, 5, 6, 7, 8, 9].filter(d => !cnt[d]) }; }
+  const word = n => n === 2 ? 'пара' : n === 3 ? 'тройка' : n <= 5 ? 'малая команда' : n <= 8 ? 'команда' : 'большая команда';
+  const plural = (n, a, b, c) => n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c;
 
-  /* ---------- отрисовка ---------- */
-  function constellation(R) {
-    const n = R.L.length, cx = 260, cy = 230, rad = n <= 3 ? 130 : 170, pos = R.L.map((p, i) => { const a = i / n * Math.PI * 2 - Math.PI / 2; return [cx + Math.cos(a) * rad, cy + Math.sin(a) * rad]; });
-    const ec = s => s >= 72 ? GOOD : s <= 45 ? BAD : 'rgba(241,238,230,.28)';
-    return `<svg viewBox="0 0 520 470" id="cst">
+  /* ---------- 2D созвездие ---------- */
+  function constellation(R, id) {
+    const n = R.L.length, cx = 260, cy = 230, rad = n <= 3 ? 120 : 165, pos = R.L.map((p, i) => { const a = i / n * Math.PI * 2 - Math.PI / 2; return [cx + Math.cos(a) * rad, cy + Math.sin(a) * rad]; });
+    return `<svg viewBox="0 0 520 470" ${id ? 'id="' + id + '"' : 'class="cv2"'}>
       <circle cx="${cx}" cy="${cy}" r="${rad + 40}" fill="none" stroke="rgba(255,178,26,.1)" stroke-dasharray="2 7"><animateTransform attributeName="transform" type="rotate" from="0 ${cx} ${cy}" to="360 ${cx} ${cy}" dur="80s" repeatCount="indefinite"/></circle>
-      ${R.pairs.map((p, k) => { const A = pos[R.L.indexOf(p.a)], B = pos[R.L.indexOf(p.b)], len = Math.hypot(B[0] - A[0], B[1] - A[1]); return `<line class="ed" data-k="${k}" x1="${A[0].toFixed(1)}" y1="${A[1].toFixed(1)}" x2="${B[0].toFixed(1)}" y2="${B[1].toFixed(1)}" stroke="${ec(p.s)}" stroke-width="${p.s >= 72 || p.s <= 45 ? 2.4 : 1.2}" style="--l:${len.toFixed(0)};transition-delay:${(1.4 + k * .08).toFixed(2)}s"><title>${esc(p.a.n)} × ${esc(p.b.n)} · ${p.s}%</title></line>`; }).join('')}
+      ${R.pairs.map((p, k) => { const A = pos[R.L.indexOf(p.a)], B = pos[R.L.indexOf(p.b)], len = Math.hypot(B[0] - A[0], B[1] - A[1]), t = TY[p.main]; return `<line class="ed" data-pair="${k}" x1="${A[0].toFixed(1)}" y1="${A[1].toFixed(1)}" x2="${B[0].toFixed(1)}" y2="${B[1].toFixed(1)}" stroke="${t.c}" stroke-width="${p.main === 'neutral' ? 1.2 : 2.4}" style="--l:${len.toFixed(0)};transition-delay:${(1.4 + k * .06).toFixed(2)}s"><title>${esc(p.a.n)} × ${esc(p.b.n)} · ${t.n} · ${p.s}%</title></line>`; }).join('')}
       <g class="tc"><circle cx="${cx}" cy="${cy}" r="46" fill="rgba(255,178,26,.1)" stroke="${AC}" stroke-width="1.6"><animate attributeName="r" values="44;50;44" dur="4s" repeatCount="indefinite"/></circle><text x="${cx}" y="${cy + 4}" text-anchor="middle" fill="${AC}" font-family="JetBrains Mono" font-weight="700" font-size="30">${R.code}</text><text x="${cx}" y="${cy + 24}" text-anchor="middle" fill="rgba(241,238,230,.6)" font-family="Manrope" font-weight="800" font-size="9" letter-spacing="1.6">КОД КОМАНДЫ</text></g>
-      ${R.L.map((p, i) => { const [x, y] = pos[i], out = [x + (x - cx) * .32, y + (y - cy) * .32]; return `<g class="pn" style="--tx:${(x - cx).toFixed(1)}px;--ty:${(y - cy).toFixed(1)}px;transition-delay:${(.2 + i * .15).toFixed(2)}s"><g transform="translate(${cx} ${cy})">
+      ${R.L.map((p, i) => { const [x, y] = pos[i], out = [(x - cx) * .32, (y - cy) * .32], an = Math.abs(x - cx) < 20 ? 'middle' : x > cx ? 'start' : 'end'; return `<g class="pn" data-p="${i}" style="--tx:${(x - cx).toFixed(1)}px;--ty:${(y - cy).toFixed(1)}px;transition-delay:${(.2 + i * .15).toFixed(2)}s;cursor:pointer"><g transform="translate(${cx} ${cy})">
         ${p.P.map((v, k) => { const a = k / 4 * Math.PI * 2 - Math.PI / 4; return `<circle cx="${(Math.cos(a) * 30).toFixed(1)}" cy="${(Math.sin(a) * 30).toFixed(1)}" r="7" fill="#0B0A0D" stroke="${p.c}" stroke-opacity=".7"/><text x="${(Math.cos(a) * 30).toFixed(1)}" y="${(Math.sin(a) * 30 + 3.5).toFixed(1)}" text-anchor="middle" fill="${p.c}" font-family="JetBrains Mono" font-weight="700" font-size="8.5">${v}</text>`; }).join('')}
-        <circle r="21" fill="#0B0A0D" stroke="${p.c}" stroke-width="2.4"/><text y="7" text-anchor="middle" fill="${p.c}" font-family="JetBrains Mono" font-weight="700" font-size="19">${p.real}</text>
-        <text x="${((out[0] - x)).toFixed(1)}" y="${((out[1] - y) + 4).toFixed(1)}" text-anchor="${Math.abs(x - cx) < 20 ? 'middle' : x > cx ? 'start' : 'end'}" fill="#F1EEE6" font-family="Manrope" font-weight="800" font-size="13">${esc(p.n)}${p.me ? ' ★' : ''}</text>
-        <text x="${((out[0] - x)).toFixed(1)}" y="${((out[1] - y) + 19).toFixed(1)}" text-anchor="${Math.abs(x - cx) < 20 ? 'middle' : x > cx ? 'start' : 'end'}" fill="rgba(241,238,230,.5)" font-family="Manrope" font-weight="700" font-size="10.5">${esc(p.r)}</text></g></g>`; }).join('')}</svg>`;
+        <circle r="21" fill="#0B0A0D" stroke="${p.c}" stroke-width="2.4"/><circle r="27" fill="none" stroke="${p.c}" stroke-opacity=".25"><animate attributeName="r" values="24;30;24" dur="3s" begin="${i * .3}s" repeatCount="indefinite"/></circle><text y="7" text-anchor="middle" fill="${p.c}" font-family="JetBrains Mono" font-weight="700" font-size="19">${p.real}</text>
+        <text x="${out[0].toFixed(1)}" y="${(out[1] + 4).toFixed(1)}" text-anchor="${an}" fill="#F1EEE6" font-family="Manrope" font-weight="800" font-size="13">${esc(p.n)}${p.me ? ' ★' : ''}</text>
+        <text x="${out[0].toFixed(1)}" y="${(out[1] + 19).toFixed(1)}" text-anchor="${an}" fill="rgba(241,238,230,.5)" font-family="Manrope" font-weight="700" font-size="10.5">${esc(p.r)}</text></g></g>`; }).join('')}</svg>`;
   }
-  const sec = (k, h, inner, lk) => `<section class="rs${lk ? ' lk' : ''}"><div class="k">${k}</div><h2>${h}</h2><div class="rb2">${inner}</div>${lk ? `<div class="lko"><div><b>Откроется после входа</b><span>Бесплатно, 20 секунд. Разбор команды сохранится в профиль.</span><button class="btn pri" data-login>Открыть полный разбор</button></div></div>` : ''}</section>`;
+  /* ---------- 3D-модель пересечений ---------- */
+  function graph3d(cv, R) {
+    const ctx = cv.getContext('2d'), N = R.L.length, gold = Math.PI * (3 - Math.sqrt(5));
+    const P3 = R.L.map((p, i) => { const y = N === 1 ? 0 : 1 - (i / (N - 1)) * 2, r = Math.sqrt(1 - y * y), t = gold * i; const j = (p.P[0] - 5) * .04; return [Math.cos(t) * r * (1 + j), y * (1 + (p.P[1] - 5) * .03), Math.sin(t) * r * (1 + (p.P[2] - 5) * .03)]; });
+    let ax = -.35, ay = 0, drag = null, auto = true, hover = -1, proj = [], dpr = Math.min(2, window.devicePixelRatio || 1);
+    const size = () => { const w = cv.clientWidth, h = cv.clientHeight; cv.width = w * dpr; cv.height = h * dpr; };
+    size(); addEventListener('resize', size);
+    const rot = ([x, y, z]) => { const cy = Math.cos(ay), sy = Math.sin(ay), cx = Math.cos(ax), sx = Math.sin(ax); let X = x * cy + z * sy, Z = -x * sy + z * cy, Y = y * cx - Z * sx; Z = y * sx + Z * cx; return [X, Y, Z]; };
+    const pj = (v, W, H, S) => { const [x, y, z] = rot(v), f = 3.2 / (3.2 + z); return [W / 2 + x * S * f, H / 2 + y * S * f, z, f]; };
+    function draw() {
+      const W = cv.width, H = cv.height, S = Math.min(W, H) * .36; ctx.clearRect(0, 0, W, H);
+      [[0, 1], [Math.PI / 3, .8], [-Math.PI / 3, .6]].forEach(([tilt, rr], k) => { ctx.beginPath(); for (let a = 0; a <= 64; a++) { const t = a / 64 * Math.PI * 2, v = [Math.cos(t) * rr * 1.25, Math.sin(t) * rr * 1.25 * Math.sin(tilt), Math.sin(t) * rr * 1.25 * Math.cos(tilt)], q = pj(v, W, H, S); a ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); } ctx.strokeStyle = ['rgba(255,178,26,.13)', 'rgba(143,211,255,.1)', 'rgba(201,166,255,.1)'][k]; ctx.lineWidth = dpr; ctx.stroke(); });
+      proj = P3.map(v => pj(v, W, H, S)); const c0 = pj([0, 0, 0], W, H, S);
+      R.pairs.slice().sort((a, b) => (proj[R.L.indexOf(a.a)][2] + proj[R.L.indexOf(a.b)][2]) - (proj[R.L.indexOf(b.a)][2] + proj[R.L.indexOf(b.b)][2])).reverse().forEach(p => { const A = proj[R.L.indexOf(p.a)], B = proj[R.L.indexOf(p.b)], t = TY[p.main], hi = hover >= 0 && (R.L[hover] === p.a || R.L[hover] === p.b);
+        ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.quadraticCurveTo((A[0] + B[0]) / 2 + (c0[0] - (A[0] + B[0]) / 2) * .35, (A[1] + B[1]) / 2 + (c0[1] - (A[1] + B[1]) / 2) * .35, B[0], B[1]);
+        ctx.strokeStyle = t.c; ctx.globalAlpha = hover >= 0 ? (hi ? .95 : .08) : (p.main === 'neutral' ? .25 : .7) * ((A[3] + B[3]) / 2.4); ctx.lineWidth = (p.main === 'neutral' ? 1 : 2.2) * dpr * (hi ? 1.6 : 1); ctx.stroke(); ctx.globalAlpha = 1; });
+      const g = ctx.createRadialGradient(c0[0], c0[1], 0, c0[0], c0[1], 40 * dpr); g.addColorStop(0, 'rgba(255,178,26,.5)'); g.addColorStop(1, 'rgba(255,178,26,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c0[0], c0[1], 40 * dpr, 0, 7); ctx.fill();
+      ctx.fillStyle = AC; ctx.font = `700 ${22 * dpr}px JetBrains Mono, monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(R.code, c0[0], c0[1]);
+      R.L.map((p, i) => i).sort((a, b) => proj[b][2] - proj[a][2]).forEach(i => { const p = R.L[i], [x, y, z, f] = proj[i], r = (16 + p.avg / 12) * f * dpr, hi = i === hover;
+        const gg = ctx.createRadialGradient(x, y, 0, x, y, r * 2.2); gg.addColorStop(0, p.c + '88'); gg.addColorStop(1, p.c + '00'); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(x, y, r * 2.2, 0, 7); ctx.fill();
+        ctx.fillStyle = '#0B0A0D'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.strokeStyle = p.c; ctx.lineWidth = (hi ? 3.4 : 2) * dpr; ctx.stroke();
+        ctx.fillStyle = p.c; ctx.font = `700 ${Math.round(15 * f * dpr)}px JetBrains Mono, monospace`; ctx.fillText(p.real, x, y + dpr);
+        ctx.fillStyle = `rgba(241,238,230,${.45 + f * .4})`; ctx.font = `800 ${Math.round(12.5 * f * dpr)}px Manrope, sans-serif`; ctx.fillText(p.n, x, y + r + 13 * dpr); });
+      if (auto && !drag) ay += .0045; requestAnimationFrame(draw);
+    }
+    const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * dpr, (e.clientY - r.top) * dpr]; };
+    const near = e => { const [x, y] = pt(e); let best = -1, bd = 40 * dpr; proj.forEach((q, i) => { const d = Math.hypot(q[0] - x, q[1] - y); if (d < bd) { bd = d; best = i; } }); return best; };
+    cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, ax, ay, m: 0 }; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove', e => { if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.m = Math.max(drag.m, Math.abs(dx) + Math.abs(dy)); ay = drag.ay + dx * .008; ax = Math.max(-1.3, Math.min(1.3, drag.ax + dy * .008)); } else { hover = near(e); cv.style.cursor = hover >= 0 ? 'pointer' : 'grab'; } });
+    cv.addEventListener('pointerup', e => { const was = drag; drag = null; if (was && was.m < 6) { const i = near(e); if (i >= 0) openPerson(R, i); } });
+    cv.addEventListener('pointerleave', () => { hover = -1; });
+    draw();
+  }
+  /* ---------- иконки модулей ---------- */
+  const MI = {
+    star: c => `<g fill="none" stroke="${c}">${[0, 1, 2, 3, 4].map(i => { const a = i / 5 * 6.283 - 1.57; return `<line x1="28" y1="28" x2="${(28 + Math.cos(a) * 20).toFixed(1)}" y2="${(28 + Math.sin(a) * 20).toFixed(1)}" stroke-opacity=".4"/><circle cx="${(28 + Math.cos(a) * 20).toFixed(1)}" cy="${(28 + Math.sin(a) * 20).toFixed(1)}" r="4" fill="${c}"><animate attributeName="r" values="3;5;3" dur="2s" begin="${i * .3}s" repeatCount="indefinite"/></circle>`; }).join('')}<circle cx="28" cy="28" r="6"/></g>`,
+    cube: c => `<g fill="none" stroke="${c}"><g><animateTransform attributeName="transform" type="rotate" from="0 28 28" to="360 28 28" dur="10s" repeatCount="indefinite"/><ellipse cx="28" cy="28" rx="22" ry="8" stroke-opacity=".5"/><ellipse cx="28" cy="28" rx="8" ry="22" stroke-opacity=".5"/></g><circle cx="28" cy="28" r="22" stroke-opacity=".3"/><circle cx="28" cy="28" r="4" fill="${c}"/></g>`,
+    code: c => `<g fill="none" stroke="${c}"><circle cx="28" cy="28" r="20" stroke-dasharray="4 4"><animateTransform attributeName="transform" type="rotate" from="0 28 28" to="360 28 28" dur="8s" repeatCount="indefinite"/></circle><text x="28" y="34" text-anchor="middle" fill="${c}" stroke="none" font-family="JetBrains Mono" font-weight="700" font-size="16">∑</text></g>`,
+    face: c => `<g fill="none" stroke="${c}"><circle cx="28" cy="20" r="8"/><path d="M12 46c2-10 8-14 16-14s14 4 16 14"/><circle cx="28" cy="20" r="12" stroke-opacity=".3"><animate attributeName="r" values="10;14;10" dur="2.6s" repeatCount="indefinite"/></circle></g>`,
+    fire: c => `<g fill="none" stroke="${c}"><path d="M28 8c4 8 12 12 12 22a12 12 0 0 1-24 0c0-6 4-8 4-14 4 2 6 6 6 10 2-6 2-12 2-18z"><animate attributeName="stroke-opacity" values="1;.4;1" dur="1.4s" repeatCount="indefinite"/></path></g>`,
+    grid: c => `<g>${[0, 1, 2].map(r => [0, 1, 2].map(k => `<rect x="${10 + k * 13}" y="${10 + r * 13}" width="10" height="10" rx="2" fill="${c}" opacity=".2"><animate attributeName="opacity" values=".15;.9;.15" dur="2.6s" begin="${((r * 3 + k) * .2).toFixed(1)}s" repeatCount="indefinite"/></rect>`).join('')).join('')}</g>`,
+    donut: c => `<g fill="none" stroke-width="7"><circle cx="28" cy="28" r="18" stroke="rgba(241,238,230,.1)"/><circle cx="28" cy="28" r="18" stroke="${c}" stroke-dasharray="60 120" transform="rotate(-90 28 28)"><animateTransform attributeName="transform" type="rotate" from="-90 28 28" to="270 28 28" dur="6s" repeatCount="indefinite"/></circle></g>`,
+    link: c => `<g fill="none" stroke="${c}" stroke-width="2"><circle cx="20" cy="28" r="10"><animate attributeName="cx" values="18;22;18" dur="3s" repeatCount="indefinite"/></circle><circle cx="36" cy="28" r="10"><animate attributeName="cx" values="38;34;38" dur="3s" repeatCount="indefinite"/></circle></g>`,
+    spark: c => `<g stroke="${c}" stroke-width="2" stroke-linecap="round">${[0, 1, 2, 3, 4, 5].map(i => { const a = i / 6 * 6.283; return `<line x1="${(28 + Math.cos(a) * 8).toFixed(1)}" y1="${(28 + Math.sin(a) * 8).toFixed(1)}" x2="${(28 + Math.cos(a) * 18).toFixed(1)}" y2="${(28 + Math.sin(a) * 18).toFixed(1)}"><animate attributeName="opacity" values="0;1;0" dur="1.2s" begin="${i * .2}s" repeatCount="indefinite"/></line>`; }).join('')}</g>`,
+    role: c => `<g fill="none" stroke="${c}"><rect x="10" y="14" width="36" height="28" rx="5"/><path d="M22 14v-4h12v4"/><path d="M10 26h36" stroke-opacity=".4"/></g>`,
+    swap: c => `<g fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"><path d="M12 22h28l-6-6"><animate attributeName="stroke-opacity" values="1;.3;1" dur="2s" repeatCount="indefinite"/></path><path d="M44 34H16l6 6"><animate attributeName="stroke-opacity" values=".3;1;.3" dur="2s" repeatCount="indefinite"/></path></g>`,
+    crown: c => `<g fill="none" stroke="${c}" stroke-width="2"><path d="M12 38l-2-18 10 8 8-12 8 12 10-8-2 18z" fill="${c}" fill-opacity=".15"><animate attributeName="fill-opacity" values=".1;.4;.1" dur="2.4s" repeatCount="indefinite"/></path><path d="M12 44h32"/></g>`,
+    flow: c => `<g fill="none" stroke-width="3" stroke-linecap="round">${['#FFB21A', '#8FD3FF', '#C9A6FF'].map((k, i) => `<path d="M8 ${18 + i * 10}q10-8 20 0t20 0" stroke="${k}" stroke-dasharray="6 6"><animate attributeName="stroke-dashoffset" from="24" to="0" dur="${1 + i * .4}s" repeatCount="indefinite"/></path>`).join('')}</g>`,
+    plus: c => `<g fill="none" stroke="${c}" stroke-width="2"><circle cx="28" cy="28" r="18" stroke-dasharray="3 5"><animateTransform attributeName="transform" type="rotate" from="0 28 28" to="360 28 28" dur="6s" repeatCount="indefinite"/></circle><path d="M28 20v16M20 28h16" stroke-width="3" stroke-linecap="round"/></g>`,
+    plan: c => `<g>${[0, 1, 2, 3].map(i => `<rect x="12" y="${12 + i * 9}" width="${[32, 24, 28, 18][i]}" height="5" rx="2.5" fill="${c}" opacity=".25"><animate attributeName="opacity" values=".2;1;.2" dur="3s" begin="${i * .4}s" repeatCount="indefinite"/></rect>`).join('')}</g>`,
+    beat: c => `<g fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"><path d="M6 30h10l4-10 6 20 6-14 4 4h14" stroke-dasharray="80" stroke-dashoffset="80"><animate attributeName="stroke-dashoffset" values="80;0;0;-80" dur="2.6s" repeatCount="indefinite"/></path></g>`
+  };
+  const mi = (k, c) => `<svg viewBox="0 0 56 56" class="mic">${MI[k](c || AC)}</svg>`;
+  let MODN = 0;
+  const mod = (icon, t, sub, inner, opt) => { MODN++; return `<section class="md${opt && opt.lk ? ' lk' : ''}${opt && opt.cls ? ' ' + opt.cls : ''}" data-m="${MODN}"><div class="mh">${mi(icon, opt && opt.c)}<div><small>модуль ${String(MODN).padStart(2, '0')}</small><h3>${t}</h3><p>${sub}</p></div></div><div class="mb">${inner}</div>${opt && opt.lk ? `<div class="lko"><div><b>Откроется после входа</b><span>Бесплатно, 20 секунд. Разбор команды сохранится в профиль.</span><button class="btn pri" data-login>Открыть полный разбор</button></div></div>` : ''}</section>`; };
+  const chap = (n, t, sub, art) => `<div class="chp" id="ch${n}"><div class="chn">глава ${n}</div><h2>${t}</h2><p>${sub}</p>${art || ''}</div>`;
+  const badge = t => `<span class="tb" style="--tc:${TY[t].c}">${TY[t].i} ${TY[t].n}</span>`;
+
+  /* ---------- карточка человека ---------- */
+  function diamond(p, big) { const s = big ? 1.5 : 1, P = [[60, 14], [106, 60], [60, 106], [14, 60]], L = ['созн.', 'действ.', 'реализ.', 'суть'];
+    return `<svg viewBox="0 0 120 120" class="dia" style="width:${big ? 180 : 120}px"><polygon points="60,14 106,60 60,106 14,60" fill="${p.c}" fill-opacity=".07" stroke="${p.c}" stroke-opacity=".5" stroke-dasharray="190" stroke-dashoffset="190"><animate attributeName="stroke-dashoffset" from="190" to="0" dur="1.4s" fill="freeze"/></polygon><line x1="60" y1="14" x2="60" y2="106" stroke="${p.c}" stroke-opacity=".15"/><line x1="14" y1="60" x2="106" y2="60" stroke="${p.c}" stroke-opacity=".15"/>
+      ${P.map(([x, y], k) => `<g><circle cx="${x}" cy="${y}" r="13" fill="#0B0A0D" stroke="${p.c}" stroke-width="${k === 2 ? 3 : 1.6}"><animate attributeName="r" values="0;13" dur=".45s" begin="${(.3 + k * .22).toFixed(2)}s" fill="freeze"/></circle><text x="${x}" y="${y + 5}" text-anchor="middle" fill="${p.c}" font-family="JetBrains Mono" font-weight="700" font-size="14" opacity="0">${p.P[k]}<animate attributeName="opacity" from="0" to="1" dur=".3s" begin="${(.5 + k * .22).toFixed(2)}s" fill="freeze"/></text></g>`).join('')}
+      <circle cx="60" cy="60" r="5" fill="${p.c}"><animate attributeName="r" values="3;7;3" dur="2.4s" repeatCount="indefinite"/></circle></svg>`; }
+  function openPerson(R, i) {
+    const p = R.L[i], E = RACODE.E, es = E[p.P[3]], links = p.links.slice().sort((a, b) => b.s - a.s);
+    const m = document.createElement('div'); m.className = 'pm'; m.innerHTML = `<div class="pmw" style="--pc:${p.c}"><button class="pmx" aria-label="Закрыть">✕</button>
+      <div class="pmh">${diamond(p, 1)}<div><div class="k" style="color:${p.c}">микро-разбор · ${esc(p.r)}</div><h2>${esc(p.n)}${p.me ? ' · это ты' : ''}</h2><p class="mu mono">${esc(p.d)} · код ${p.P.join(' · ')}</p><p><b>${esc(p.er.noun)}.</b> ${esc(p.er.ess[0].toUpperCase() + p.er.ess.slice(1))}.</p></div></div>
+      <div class="pmg"><div><small>сила</small>${esc(p.er.gift)}</div><div><small>тень</small>${esc(p.er.shadow)}</div><div><small>мотивирует</small>${MOT[p.real]}</div><div><small>как управлять</small>${TALK[p.real]}</div><div><small>в деле</small>${esc(p.er.sph.work)}</div><div><small>суть ${p.P[3]} · ${esc(es.noun)}</small>${esc(es.ess)}</div></div>
+      ${p.fit != null ? `<div class="fit"><small>соответствие роли «${esc(p.r)}»</small><i><b style="width:${p.fit}%;background:${p.fit >= 60 ? GOOD : p.fit >= 35 ? AC : BAD}"></b></i><em>${p.fit}%</em></div><p class="mu" style="font-size:14px">${p.fit >= 60 ? 'На своём месте.' : 'По коду сильнее всего раскроется в роли «' + esc(p.alt) + '» — ' + BEST[p.real] + '.'}</p>` : ''}
+      <div class="k" style="margin-top:16px">связи в команде</div><div class="pml">${links.map(x => { const o = x.a === p ? x.b : x.a; return `<button data-o="${R.L.indexOf(o)}"><span class="dot" style="background:${o.c}"></span><b>${esc(o.n)}</b>${badge(x.main)}<em>${x.s}%</em></button>`; }).join('')}</div>
+      <div class="pmb"><button class="btn pri" id="pmFull">Полная карта РаДар · матрица ДНК →</button><a class="btn" href="reading?d=${encodeURIComponent(p.d)}&n=${encodeURIComponent(p.n)}" target="_blank" rel="noopener">Открыть в новой вкладке</a></div>
+      <div id="pmFrame"></div>
+      <div class="pmc"><b>Полный разбор сотрудника — в Клубе RaDar Pro.</b> Двойные и тройные числа, прогноз по месяцам, как нанимать, удерживать и развивать именно этого человека. <a href="${(window.RACLUB || {}).URL || 'club'}" target="_blank" rel="noopener">Вступить в клуб →</a></div></div>`;
+    document.body.append(m); document.body.style.overflow = 'hidden'; requestAnimationFrame(() => m.classList.add('on'));
+    const close = () => { m.classList.remove('on'); document.body.style.overflow = ''; setTimeout(() => m.remove(), 300); };
+    m.querySelector('.pmx').onclick = close; m.onclick = e => { if (e.target === m) close(); };
+    m.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { close(); setTimeout(() => openPair(R, R.pairs.find(x => (x.a === p && x.b === R.L[+b.dataset.o]) || (x.b === p && x.a === R.L[+b.dataset.o]))), 320); });
+    m.querySelector('#pmFull').onclick = () => { m.querySelector('#pmFrame').innerHTML = `<iframe src="reading?d=${encodeURIComponent(p.d)}&n=${encodeURIComponent(p.n)}&embed=1" title="Карта РаДар · ${esc(p.n)}" loading="lazy"></iframe>`; m.querySelector('#pmFrame').scrollIntoView({ behavior: 'smooth' }); };
+    if (window.RALOG) RALOG.add({ k: 'team-person', key: 'team-person:' + p.d, t: 'Микро-разбор · ' + p.n, ds: p.d });
+  }
+  function openPair(R, x) { if (!x) return; const t = TY[x.main], A = x.a, B = x.b;
+    const m = document.createElement('div'); m.className = 'pm'; m.innerHTML = `<div class="pmw" style="--pc:${t.c}"><button class="pmx" aria-label="Закрыть">✕</button>
+      <div class="k" style="color:${t.c}">связь · ${t.n}</div><h2>${esc(A.n)} × ${esc(B.n)}</h2>
+      <svg viewBox="0 0 360 140" class="pair2"><circle cx="120" cy="70" r="52" fill="none" stroke="${A.c}" stroke-width="2"><animate attributeName="cx" values="100;128;120" dur="1.6s" fill="freeze"/></circle><circle cx="240" cy="70" r="52" fill="none" stroke="${B.c}" stroke-width="2"><animate attributeName="cx" values="260;232;240" dur="1.6s" fill="freeze"/></circle>
+        <ellipse cx="180" cy="70" rx="14" ry="38" fill="${t.c}" fill-opacity=".25"><animate attributeName="fill-opacity" values=".1;.45;.1" dur="2.4s" repeatCount="indefinite"/></ellipse><text x="110" y="78" text-anchor="middle" fill="${A.c}" font-family="JetBrains Mono" font-weight="700" font-size="26">${A.real}</text><text x="250" y="78" text-anchor="middle" fill="${B.c}" font-family="JetBrains Mono" font-weight="700" font-size="26">${B.real}</text><text x="180" y="76" text-anchor="middle" fill="#F1EEE6" font-family="JetBrains Mono" font-weight="700" font-size="16">${x.s}%</text></svg>
+      <div class="pmt">${x.T.map(badge).join('')}</div>
+      <div class="pmg">${x.T.map(k => `<div><small>${TY[k].i} ${TY[k].n}</small>${TY[k].d}.</div>`).join('')}<div><small>как работать</small>${TY[x.main].tip}${x.lead ? ' Ведущий в паре — ' + esc(x.lead.n) + '.' : ''}</div><div><small>общая задача</small>${[...new Set([BEST[A.real].split(',')[0], BEST[B.real].split(',')[0]])].join(' + ')}</div></div>
+      <div class="pmb"><button class="btn" data-o="${R.L.indexOf(A)}">Карта ${esc(A.n)}</button><button class="btn" data-o="${R.L.indexOf(B)}">Карта ${esc(B.n)}</button></div></div>`;
+    document.body.append(m); document.body.style.overflow = 'hidden'; requestAnimationFrame(() => m.classList.add('on'));
+    const close = () => { m.classList.remove('on'); document.body.style.overflow = ''; setTimeout(() => m.remove(), 300); };
+    m.querySelector('.pmx').onclick = close; m.onclick = e => { if (e.target === m) close(); };
+    m.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { close(); setTimeout(() => openPerson(R, +b.dataset.o), 320); });
+  }
+
+  /* ---------- разбор: главы и модули ---------- */
   function run() {
     const ok = TEAM.filter(p => validDs(p.d));
     if (ok.length < 2) { $('#err').textContent = 'Нужно минимум 2 человека с правильной датой рождения (ДД.ММ.ГГГГ).'; return; } $('#err').textContent = '';
-    const R = analyze(), E = RACODE.E, lock = !authed(), me = R.L.find(p => p.me);
-    if (window.RALOG) RALOG.add({ k: 'team', key: 'team:' + R.L.map(p => p.d).join(','), t: 'Разбор команды · ' + R.L.length + ' чел.', sum: 'Код команды ' + R.code + ' · ' + E[R.code].noun, tags: R.L.map(p => p.r).slice(0, 4) });
-    const strong = R.pairs.filter(p => p.s >= 66).sort((a, b) => b.s - a.s).slice(0, 4), weak = R.pairs.filter(p => p.risk.length && p.s < 66).sort((a, b) => a.s - b.s).slice(0, 4);
-    const steps = ['Считываю коды рождения', 'Собираю созвездие команды', 'Сравниваю ' + R.pairs.length + ' пар', 'Ищу пустые клетки', 'Сверяю роли с кодами'];
-    const tc = E[R.code];
-    $('#rw').innerHTML = `<div class="rh"><button class="back" id="bk">← Изменить команду</button><div class="stp" id="stp">${steps.map((s, i) => `<span style="transition-delay:${(i * .5).toFixed(1)}s"><i>✓</i>${s}</span>`).join('')}</div></div>
-      <section class="rs on"><div class="k">шаг 2 · карта команды</div><h2>Созвездие из ${R.L.length} ${R.L.length < 5 ? 'человек' : 'человек'}</h2>
-        <div class="cmap"><div class="cv" id="cv">${constellation(R)}</div><div class="leg"><span><i style="background:${GOOD}"></i>сильная пара</span><span><i style="background:rgba(241,238,230,.4)"></i>нейтрально</span><span><i style="background:${BAD}"></i>зона трения</span><span class="mu">в кружке — число реализации, вокруг — 4 числа кода</span></div></div></section>
-      ${sec('код команды', `Энергия команды — ${R.code} · ${esc(tc.noun)}`, `<div class="tcode"><div class="big">${R.code}</div><div><p><b>${esc(tc.ess[0].toUpperCase() + tc.ess.slice(1))}.</b> Так команда проявляется вместе, когда все на своих местах.</p><p>В деле: ${esc(tc.sph.work)}. В деньгах: ${esc(tc.sph.money)}.</p><p class="mu">Тень команды — ${esc(tc.shadow)}. Она включается под давлением и в кризисах.</p></div></div>`)}
-      ${sec('матрица команды', 'Какие энергии есть в команде, а каких нет', `<div class="mx9">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d, k) => `<div class="${R.cnt[d] ? 'f' : 'e'}" style="--a:${Math.min(1, R.cnt[d] / Math.max(2, R.L.length))};transition-delay:${(k * .08).toFixed(2)}s"><small>${d} · ${esc(E[d].noun)}</small><b>${R.cnt[d] || '—'}</b><span>${R.cnt[d] ? R.L.filter(p => p.P.includes(d)).map(p => esc(p.n)).join(', ') : 'пустая клетка'}</span></div>`).join('')}</div>
-        <div class="tri">${R.tri.map((v, t) => { const tot = R.tri.reduce((a, b) => a + b, 0) || 1; return `<div><span>${TRIN[t]}</span><i><b style="width:${(v / tot * 100).toFixed(0)}%"></b></i><em>${Math.round(v / tot * 100)}%</em></div>`; }).join('')}</div>
-        ${R.miss.length ? `<p class="hint">Пустые клетки: <b>${R.miss.join(', ')}</b>. Эти энергии команде приходится добирать снаружи — или искать человека: ${R.miss.slice(0, 2).map(d => HIRE[d]).join('; ')}.</p>` : '<p class="hint">Все 9 энергий есть в команде — редкая полнота. Главное, чтобы люди стояли на своих местах.</p>'}`)}
-      ${sec('люди', 'Каждый человек — сильные стороны, тень и как с ним работать', `<div class="pp">${R.L.map(p => `<div class="pc" style="--pc:${p.c}"><div class="ph"><span class="pr">${p.real}</span><div><b>${esc(p.n)}${p.me ? ' · это ты' : ''}</b><em>${esc(p.r)}</em></div><div class="pd">${p.P.map((v, k) => `<span title="${['сознание', 'действие', 'реализация', 'суть'][k]}">${v}</span>`).join('')}</div></div>
-        <p><b>${esc(p.er.noun)}.</b> Сила — ${esc(p.er.gift)}. ${p.er.skills && p.er.skills.length ? 'Навыки: ' + esc(p.er.skills.slice(0, 3).join(', ')) + '.' : ''}</p>
-        <p class="mu">Тень: ${esc(p.er.shadow)}.</p><div class="kv"><div><small>что мотивирует</small>${MOT[p.real]}</div><div><small>как управлять</small>${TALK[p.real]}</div></div>
-        ${p.fit != null ? `<div class="fit"><small>соответствие роли</small><i><b style="width:${p.fit}%;background:${p.fit >= 60 ? GOOD : p.fit >= 35 ? AC : BAD}"></b></i><em>${p.fit}%</em></div><p class="mu" style="font-size:13.5px">${p.fit >= 60 ? 'На своём месте: роль совпадает с кодом.' : 'Код тянет к другому: сильнее всего раскроется в роли «' + esc(p.alt) + '» — ' + BEST[p.real] + '.'}</p>` : `<p class="mu" style="font-size:13.5px">Укажи роль — РаДар сверит её с кодом. По коду сильнее всего: ${BEST[p.real]}.</p>`}</div>`).join('')}</div>`)}
-      ${sec('пары', 'Кто усиливает друг друга, а где искрит', `<div class="prs"><div><div class="k" style="color:${GOOD}">сильные пары</div>${strong.map(p => `<div class="pa g"><div class="pt"><b>${esc(p.a.n)} × ${esc(p.b.n)}</b><em>${p.s}%</em></div><p>${p.why.slice(0, 2).join('; ') || 'дополняют друг друга'}.</p><p class="mu">Как использовать: давайте им общие задачи — ${[...new Set([BEST[p.a.real].split(',')[0], BEST[p.b.real].split(',')[0]])].join(' + ')}.</p></div>`).join('') || '<p class="mu">Ярко выраженных сильных пар нет — команда держится на правилах, а не на химии.</p>'}</div>
-        <div><div class="k" style="color:${BAD}">зоны трения</div>${weak.map(p => `<div class="pa b"><div class="pt"><b>${esc(p.a.n)} × ${esc(p.b.n)}</b><em>${p.s}%</em></div><p>${p.risk.join('; ')}.</p><p class="mu">Что делать: разведите зоны ответственности и договоритесь, кто принимает финальное решение.</p></div>`).join('') || '<p class="mu">Острых зон трения не видно. Хороший знак.</p>'}</div></div>`)}
-      ${sec('роли', 'Кто на своём месте и что поменять', `<div class="rt">${R.L.map(p => `<div><b>${esc(p.n)}</b><span>${esc(p.r)}</span><i><b style="width:${p.fit == null ? 0 : p.fit}%;background:${p.fit >= 60 ? GOOD : p.fit >= 35 ? AC : BAD}"></b></i><em>${p.fit == null ? '—' : p.fit + '%'}</em><small>${p.fit != null && p.fit < 60 ? 'по коду: ' + esc(p.alt) : 'на месте'}</small></div>`).join('')}</div>
-        <p class="hint">Лидер по коду — <b>${esc(R.lead.n)}</b> (${R.lead.P.join('·')}).${me && me !== R.lead ? ` Если основатель — ты, а лидерская энергия у ${esc(R.lead.n)}, дайте ей официальную зону, иначе она начнёт конкурировать с тобой.` : ' Это совпадает с тем, кто ведёт команду, — хорошая основа.'}</p>`, lock)}
-      ${sec('рекомендации', 'План для команды на 30 дней', `<ol class="rec"><li><b>Ключевые пары.</b> ${strong[0] ? `Свяжите ${esc(strong[0].a.n)} и ${esc(strong[0].b.n)} в общий проект — это ваш сильнейший тандем.` : 'Найдите двух людей с разными потоками и дайте им общую задачу.'}</li>
-        <li><b>Трение.</b> ${weak[0] ? `${esc(weak[0].a.n)} и ${esc(weak[0].b.n)}: разведите зоны и пропишите, кто решает в спорных вопросах.` : 'Острых конфликтов нет — держите регулярные встречи, чтобы так и оставалось.'}</li>
-        <li><b>Найм.</b> ${R.miss.length ? 'Не хватает ' + R.miss.map(d => d + ' (' + E[d].noun + ')').join(', ') + '. Ищите ' + HIRE[R.miss[0]] + '.' : 'Команда закрывает все энергии — нанимайте под рост, а не под дыры.'}</li>
-        <li><b>Роли.</b> ${R.L.filter(p => p.fit != null && p.fit < 40).map(p => esc(p.n) + ' → «' + esc(p.alt) + '»').join('; ') || 'Роли в целом совпадают с кодами.'}</li>
-        <li><b>Ритм команды.</b> ${R.tri[0] >= R.tri[1] && R.tri[0] >= R.tri[2] ? 'Команда сильна в создании и форме — добавьте регулярные встречи с клиентами и время на идеи.' : R.tri[1] >= R.tri[2] ? 'Команда сильна в людях и результате — защитите время на стратегию и новые идеи.' : 'Команда сильна в идеях и смысле — нужны чёткие сроки, регламенты и контроль денег.'}</li></ol>`, lock)}
-      <div class="cta" id="ctaT"></div>`;
+    const R = analyze(), E = RACODE.E, lock = !authed(), me = R.L.find(p => p.me), n = R.L.length, tc = E[R.code]; MODN = 0; window.__R = R;
+    if (window.RALOG) RALOG.add({ k: 'team', key: 'team:' + R.L.map(p => p.d).join(','), t: 'Разбор команды · ' + n + ' чел.', sum: 'Код команды ' + R.code + ' · ' + tc.noun, tags: R.L.map(p => p.r).slice(0, 4) });
+    const sorted = R.pairs.slice().sort((a, b) => b.s - a.s), strong = sorted.filter(p => !NEG.includes(p.main) && p.main !== 'neutral').slice(0, 4), weak = R.pairs.filter(p => NEG.includes(p.main) || p.T.some(t => NEG.includes(t))).sort((a, b) => a.s - b.s).slice(0, 4);
+    const tcount = {}; R.pairs.forEach(p => tcount[p.main] = (tcount[p.main] || 0) + 1);
+    const avg = R.pairs.length ? Math.round(R.pairs.reduce((s, p) => s + p.s, 0) / R.pairs.length) : 0;
+    const steps = ['Считываю ' + n + ' ' + plural(n, 'код', 'кода', 'кодов'), 'Собираю созвездие', 'Сравниваю ' + R.pairs.length + ' ' + plural(R.pairs.length, 'пару', 'пары', 'пар'), 'Определяю 12 типов связей', 'Ищу пустые клетки', 'Сверяю роли с кодами'];
+    const CH = [['Сборка команды', 'Как ваши коды складываются в одно поле'], ['Люди', 'Каждый человек — его сила, тень и как с ним работать'], ['Связи', '12 типов взаимодействия между людьми'], ['Роли', 'Кто на своём месте и что поменять'], ['Энергия', 'Каких сил хватает, а каких нет — и кого добавить'], ['Рост', 'План команды на 30 дней']];
+    const typeOrder = Object.keys(TY).filter(k => tcount[k]);
+    let donutAcc = 0; const dTot = R.pairs.length || 1;
+    const donut = `<svg viewBox="0 0 200 200" class="don">${typeOrder.map(k => { const v = tcount[k] / dTot, len = v * 471, off = donutAcc * 471; donutAcc += v; return `<circle cx="100" cy="100" r="75" fill="none" stroke="${TY[k].c}" stroke-width="26" stroke-dasharray="${len.toFixed(1)} 471" stroke-dashoffset="${(-off).toFixed(1)}" transform="rotate(-90 100 100)" class="dseg"/>`; }).join('')}<text x="100" y="98" text-anchor="middle" fill="${AC}" font-family="JetBrains Mono" font-weight="700" font-size="34">${R.pairs.length}</text><text x="100" y="120" text-anchor="middle" fill="rgba(241,238,230,.6)" font-family="Manrope" font-weight="800" font-size="11">${plural(R.pairs.length, 'связь', 'связи', 'связей')}</text></svg>`;
+    const roleTop = ROLES.slice(0, 12);
+    $('#rw').innerHTML = `<div class="rh"><button class="back" id="bk">← Изменить команду</button><div class="stp" id="stp">${steps.map((s, i) => `<span style="transition-delay:${(i * .45).toFixed(2)}s"><i>✓</i>${s}</span>`).join('')}</div></div>
+      <nav class="chnav" id="chnav">${CH.map((c, i) => `<a href="#ch${i + 1}" data-c="${i + 1}"><i>${i + 1}</i>${c[0]}</a>`).join('')}<b id="chbar"></b></nav>
+      <div class="intro"><div class="k">разбор команды по методу РаДар</div><h1>${esc(word(n)[0].toUpperCase() + word(n).slice(1))} из ${n} · код ${R.code}</h1><p class="lead">${n} ${plural(n, 'человек', 'человека', 'человек')}, ${R.pairs.length} ${plural(R.pairs.length, 'связь', 'связи', 'связей')}, ${typeOrder.length} ${plural(typeOrder.length, 'тип', 'типа', 'типов')} взаимодействия. Средняя совместимость — <b>${avg}%</b>. Нажимай на людей и линии — откроется их карта.</p></div>
+      ${chap(1, CH[0][0], CH[0][1])}
+      ${mod('star', 'Созвездие команды', 'Каждый человек — его число реализации и 4 числа кода. Линии — главный тип связи. Нажми на человека или линию.', `<div class="cv" id="cv">${constellation(R, 'cst')}</div><div class="leg">${typeOrder.map(k => `<span><i style="background:${TY[k].c}"></i>${TY[k].n} · ${tcount[k]}</span>`).join('')}</div>`, { cls: 'on0' })}
+      ${mod('cube', '3D-модель пересечений', 'Команда в объёме: размер узла — насколько человек связывает команду, цвет линии — тип связи. Крути пальцем или мышью, нажми на узел.', `<div class="g3w"><canvas id="g3"></canvas><div class="g3h">↻ крути · нажми на человека</div></div>`)}
+      ${mod('code', 'Код команды · ' + R.code, 'Сумма реализаций всех людей. Так команда проявляется вместе.', `<div class="tcode"><div class="big" data-count="${R.code}">${R.code}</div><div><p><b>${esc(tc.noun)} — ${esc(tc.ess)}.</b></p><p>В деле: ${esc(tc.sph.work)}. В деньгах: ${esc(tc.sph.money)}.</p><p class="mu">Тень команды — ${esc(tc.shadow)}. Она включается под давлением, в дедлайнах и кризисах.</p><p>Связующий человек — <b>${esc(R.hub.n)}</b>: у него самая высокая средняя совместимость с остальными (${R.hub.avg}%). Через него проще всего договариваться.</p></div></div>`)}
+      ${chap(2, CH[1][0], CH[1][1])}
+      ${mod('face', 'Портреты команды', 'Микро-разбор каждого. Нажми на карточку — откроется полная карта человека и матрица РаДар.', `<div class="pp">${R.L.map((p, i) => `<button class="pc" data-p="${i}" style="--pc:${p.c}">${diamond(p)}<div class="pci"><b>${esc(p.n)}${p.me ? ' · это ты' : ''}</b><em>${esc(p.r)}</em><span>${esc(p.er.noun)} · ${esc(p.er.gift)}</span><small>тень: ${esc(p.er.shadow)}</small>${p.fit != null ? `<div class="fit"><i><b style="width:${p.fit}%;background:${p.fit >= 60 ? GOOD : p.fit >= 35 ? AC : BAD}"></b></i><em>${p.fit}%</em></div>` : ''}<u>открыть карту →</u></div></button>`).join('')}</div>`)}
+      ${mod('fire', 'Что зажигает каждого', 'Мотивация и стиль управления по коду. Один подход ко всем — главная ошибка руководителя.', `<div class="mt">${R.L.map(p => `<div style="--pc:${p.c}"><b>${esc(p.n)}</b><span><small>зажигает</small>${MOT[p.real]}</span><span><small>как управлять</small>${TALK[p.real]}</span><span><small>сильнее всего в</small>${BEST[p.real]}</span></div>`).join('')}</div>`)}
+      ${chap(3, CH[2][0], CH[2][1])}
+      ${mod('grid', 'Матрица связей', 'Каждая клетка — пара. Цвет — тип связи, число — совместимость. Нажми на клетку.', `<div class="rmx" style="--n:${n}"><span></span>${R.L.map(p => `<span class="rh2" style="color:${p.c}">${esc(p.n.slice(0, 8))}</span>`).join('')}${R.L.map((a, i) => `<span class="rh2 rv" style="color:${a.c}">${esc(a.n.slice(0, 8))}</span>${R.L.map((b, j) => { if (i === j) return `<span class="cell self">${a.real}</span>`; const x = R.pairs.find(q => (q.a === a && q.b === b) || (q.a === b && q.b === a)); return `<button class="cell" data-pair="${R.pairs.indexOf(x)}" style="--tc:${TY[x.main].c};--o:${(x.s / 100).toFixed(2)};animation-delay:${((i + j) * .05).toFixed(2)}s"><i>${TY[x.main].i}</i>${x.s}</button>`; }).join('')}`).join('')}</div>`)}
+      ${mod('donut', 'Типы связей в команде', 'Из чего состоит ткань вашей команды.', `<div class="dw">${donut}<div class="dl">${typeOrder.map(k => `<div><span class="tb" style="--tc:${TY[k].c}">${TY[k].i} ${TY[k].n}</span><em>${tcount[k]}</em><p>${TY[k].d}</p></div>`).join('')}</div></div>`)}
+      ${mod('link', 'Сильные тандемы', 'Пары, которые усиливают друг друга. На них держится команда.', strong.length ? `<div class="prs1">${strong.map(x => `<button class="pa g" data-pair="${R.pairs.indexOf(x)}"><div class="pt"><b>${esc(x.a.n)} × ${esc(x.b.n)}</b><em>${x.s}%</em></div><div class="pmt">${x.T.filter(t => !NEG.includes(t)).map(badge).join('')}</div><p>${TY[x.main].tip}</p></button>`).join('')}</div>` : '<p class="mu">Ярких тандемов нет — команда держится на правилах, а не на химии. Это тоже рабочая модель.</p>')}
+      ${mod('spark', 'Зоны трения', 'Где искрит и как превратить трение в тягу.', weak.length ? `<div class="prs1">${weak.map(x => `<button class="pa b" data-pair="${R.pairs.indexOf(x)}"><div class="pt"><b>${esc(x.a.n)} × ${esc(x.b.n)}</b><em>${x.s}%</em></div><div class="pmt">${x.T.filter(t => NEG.includes(t)).map(badge).join('')}</div><p>${TY[x.T.find(t => NEG.includes(t))].tip}</p></button>`).join('')}</div>` : '<p class="mu">Острых зон трения нет. Хороший знак — держите регулярные встречи, чтобы так и оставалось.</p>', { c: BAD })}
+      ${chap(4, CH[3][0], CH[3][1])}
+      ${mod('role', 'Роль и код', 'Насколько роль совпадает с природой человека.', `<div class="rt">${R.L.map(p => `<div><b>${esc(p.n)}</b><span>${esc(p.r)}</span><i><b style="width:${p.fit == null ? 0 : p.fit}%;background:${p.fit >= 60 ? GOOD : p.fit >= 35 ? AC : BAD}"></b></i><em>${p.fit == null ? '—' : p.fit + '%'}</em><small>${p.fit != null && p.fit < 60 ? 'по коду: ' + esc(p.alt) : 'на месте'}</small></div>`).join('')}</div>`, { lk: lock })}
+      ${mod('swap', 'Кто кем мог бы быть', 'Карта соответствия каждого человека 12 ролям. Чем ярче клетка — тем естественнее роль.', `<div class="rhm" style="--n:${roleTop.length}"><span></span>${roleTop.map(r => `<span class="rl2">${esc(r[0])}</span>`).join('')}${R.L.map(p => `<span class="rh2" style="color:${p.c}">${esc(p.n.slice(0, 10))}</span>${roleTop.map(r => { const v = p.P.reduce((a, d, k) => a + (r[1].includes(d) ? [1, 1.5, 2, 1][k] : 0), 0) / 5.5; return `<span class="hc${p.r === r[0] ? ' cur' : ''}" style="--o:${v.toFixed(2)}" title="${esc(p.n)} · ${esc(r[0])} · ${Math.round(v * 100)}%">${Math.round(v * 100)}</span>`; }).join('')}`).join('')}</div>`, { lk: lock })}
+      ${mod('crown', 'Лидер по коду', 'Кто естественно держит направление.', `<p class="big2">${esc(R.lead.n)} <span class="mono" style="color:${R.lead.c}">${R.lead.P.join('·')}</span></p><p>${me && me !== R.lead ? `Основатель — ${esc(me.n)}, а лидерская энергия сильнее у ${esc(R.lead.n)}. Дайте ей официальную зону ответственности, иначе она начнёт конкурировать с тобой за последнее слово.` : 'Лидер по коду совпадает с тем, кто ведёт команду, — крепкая основа.'}</p>`, { lk: lock })}
+      ${chap(5, CH[4][0], CH[4][1])}
+      ${mod('grid', 'Матрица команды', 'Сколько каждой из 9 энергий есть в команде и у кого.', `<div class="mx9">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d, k) => `<div class="${R.cnt[d] ? 'f' : 'e'}" style="--a:${Math.min(1, R.cnt[d] / Math.max(2, n))};transition-delay:${(k * .08).toFixed(2)}s"><small>${d} · ${esc(E[d].noun)}</small><b>${R.cnt[d] || '—'}</b><span>${R.cnt[d] ? R.L.filter(p => p.P.includes(d)).map(p => esc(p.n)).join(', ') : 'пустая клетка'}</span></div>`).join('')}</div>${R.miss.length ? `<p class="hint">Пустые клетки: <b>${R.miss.join(', ')}</b>. Эти силы команде приходится добирать снаружи — или искать ${R.miss.slice(0, 2).map(d => HIRE[d]).join('; ')}.</p>` : '<p class="hint">Все 9 энергий есть в команде — редкая полнота. Главное — расставить людей по местам.</p>'}`)}
+      ${mod('flow', 'Три потока', 'Баланс создания, людей и смысла.', `<div class="tri">${R.tri.map((v, t) => { const tot = R.tri.reduce((a, b) => a + b, 0) || 1; return `<div><span>${TRIN[t]}</span><i><b style="width:${(v / tot * 100).toFixed(0)}%"></b></i><em>${Math.round(v / tot * 100)}%</em></div>`; }).join('')}</div><p class="hint">${R.tri[0] >= R.tri[1] && R.tri[0] >= R.tri[2] ? 'Команда сильна в создании и форме: строит и доводит. Добавьте больше общения с клиентами и времени на идеи.' : R.tri[1] >= R.tri[2] ? 'Команда сильна в людях и результате: продаёт и договаривается. Защитите время на стратегию и новые идеи.' : 'Команда сильна в идеях и смысле: вдохновляет и придумывает. Нужны чёткие сроки, регламенты и контроль денег.'}</p>`)}
+      ${mod('plus', 'Проверь кандидата', 'Впиши дату рождения кандидата и роль — РаДар покажет, как он впишется в команду.', `<div class="cand"><input id="cdd" inputmode="numeric" placeholder="ДД.ММ.ГГГГ" maxlength="10"><input id="cdr" list="rolesL" placeholder="Роль кандидата"><button class="btn pri sm" id="cdg">Проверить</button></div><div id="cdo"></div>`)}
+      ${chap(6, CH[5][0], CH[5][1])}
+      ${mod('plan', 'План на 30 дней', 'Конкретные шаги для команды.', `<ol class="rec"><li><b>Неделя 1 · тандемы.</b> ${strong[0] ? `Свяжите ${esc(strong[0].a.n)} и ${esc(strong[0].b.n)} в общий проект — это ваш сильнейший тандем (${TY[strong[0].main].n.toLowerCase()}).` : 'Найдите двух людей из разных потоков и дайте им общую задачу.'}</li>
+        <li><b>Неделя 2 · трение.</b> ${weak[0] ? `${esc(weak[0].a.n)} и ${esc(weak[0].b.n)}: ${TY[weak[0].T.find(t => NEG.includes(t)) || 'neutral'].tip}` : 'Острых конфликтов нет — закрепите регулярные встречи один на один.'}</li>
+        <li><b>Неделя 3 · роли.</b> ${R.L.filter(p => p.fit != null && p.fit < 40).map(p => esc(p.n) + ' → попробуйте зону «' + esc(p.alt) + '»').join('; ') || 'Роли в целом совпадают с кодами — пропишите их письменно.'}</li>
+        <li><b>Неделя 4 · найм и рост.</b> ${R.miss.length ? 'Не хватает ' + R.miss.map(d => d + ' (' + E[d].noun + ')').join(', ') + '. Ищите ' + HIRE[R.miss[0]] + '.' : 'Команда закрывает все энергии — нанимайте под рост, а не под дыры.'}</li></ol>`, { lk: lock })}
+      ${mod('beat', 'Ритм и правила команды', 'Как устроить встречи и общение под ваши коды.', `<div class="mt">${[['Планёрки', R.tri[0] >= R.tri[2] ? 'короткие, с цифрами и решениями — 15 минут' : 'с обсуждением идей и смысла — но с жёстким таймингом'], ['Обратная связь', R.L.some(p => [2, 6].includes(p.real)) ? 'один на один, с признанием вклада — в команде есть люди отношений' : 'прямо и по делу — команда это выдержит'], ['Решения', R.L.filter(p => [1, 8].includes(p.real)).length > 1 ? 'заранее договоритесь, кто решает в споре: в команде несколько сильных воль' : 'финальное слово — за лидером, остальные дают аргументы'], ['Праздники побед', R.L.some(p => [3, 5].includes(p.real)) ? 'обязательно — числам 3 и 5 нужна сцена и движение' : 'достаточно короткого признания на планёрке']].map(x => `<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')}</div>`, { lk: lock })}
+      <div class="cta" id="ctaT"></div><div id="clubT"></div>`;
     $('#build').hidden = true; $('#top').hidden = true; $('#res').hidden = false; window.scrollTo(0, 0);
     $('#bk').onclick = () => { $('#res').hidden = true; $('#build').hidden = false; $('#top').hidden = false; document.getElementById('build').scrollIntoView(); };
     requestAnimationFrame(() => requestAnimationFrame(() => { $('#stp').classList.add('on'); $('#cv').classList.add('on'); }));
-    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('on'); io.unobserve(e.target); } }), { threshold: .15 });
-    $('#rw').querySelectorAll('.rs').forEach(x => io.observe(x));
-    $('#rw').querySelectorAll('[data-login]').forEach(b => b.onclick = () => RAShell.auth('reg', run, { title: 'Открой полный разбор команды', sub: 'Бесплатно. Роли, рекомендации и план на 30 дней откроются сразу, а команда сохранится в профиль.' }));
-    cta(R);
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('on'); io.unobserve(e.target); } }), { threshold: .12 });
+    $('#rw').querySelectorAll('.md,.chp').forEach(x => io.observe(x));
+    const io2 = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { const c = +e.target.id.slice(2); $('#chnav').querySelectorAll('a').forEach(a => a.classList.toggle('on', +a.dataset.c === c)); $('#chbar').style.width = (c / 6 * 100) + '%'; } }), { rootMargin: '-40% 0px -55% 0px' });
+    $('#rw').querySelectorAll('.chp').forEach(x => io2.observe(x));
+    $('#rw').querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => openPerson(R, +b.dataset.p)));
+    $('#rw').querySelectorAll('[data-pair]').forEach(b => b.addEventListener('click', () => openPair(R, R.pairs[+b.dataset.pair])));
+    $('#rw').querySelectorAll('[data-login]').forEach(b => b.onclick = () => RAShell.auth('reg', run, { title: 'Открой полный разбор команды', sub: 'Бесплатно. Роли, план на 30 дней и ритм команды откроются сразу, а команда сохранится в профиль.' }));
+    graph3d($('#g3'), R);
+    $('#cdd').addEventListener('input', e => e.target.value = mask(e.target.value));
+    $('#cdg').onclick = () => { const d = $('#cdd').value, r = $('#cdr').value.trim(); if (!validDs(d)) { $('#cdd').style.borderColor = BAD; return; }
+      const c = person({ n: 'Кандидат', d, r }, R.L.length), ps = R.L.map(p => pair(c, p)).sort((a, b) => b.s - a.s), avg2 = Math.round(ps.reduce((s, x) => s + x.s, 0) / ps.length), fills = R.miss.filter(m => c.P.includes(m)), nc = red(R.L.reduce((a, p) => a + p.real, 0) + c.real);
+      $('#cdo').innerHTML = `<div class="cdr"><div class="cdh">${diamond(c)}<div><b>Кандидат · код ${c.P.join('·')}</b><p>${esc(c.er.noun)} — ${esc(c.er.gift)}.</p><p class="mu">Средняя совместимость с командой: <b style="color:${avg2 >= 62 ? GOOD : avg2 >= 48 ? AC : BAD}">${avg2}%</b>${c.fit != null ? ` · соответствие роли: <b>${c.fit}%</b>` : ''} · код команды станет <b>${nc}</b> (${esc(E[nc].noun)})</p></div></div>
+        <div class="pml">${ps.map(x => `<div><span class="dot" style="background:${x.b.c}"></span><b>${esc(x.b.n)}</b>${badge(x.main)}<em>${x.s}%</em></div>`).join('')}</div>
+        <p class="hint">${fills.length ? `Закрывает пустые клетки команды: <b>${fills.join(', ')}</b> — это сильный аргумент за.` : 'Пустые клетки команды не закрывает — смотрите на роль и навыки.'} ${ps.some(x => NEG.includes(x.main)) ? 'Есть зоны трения: ' + ps.filter(x => NEG.includes(x.main)).map(x => esc(x.b.n) + ' (' + TY[x.main].n.toLowerCase() + ')').join(', ') + '.' : 'Зон острого трения нет.'}</p></div>`; };
+    const cc = $('.tcode .big'); if (cc) { let k = 0; const t = setInterval(() => { k++; cc.textContent = k % 9 + 1; if (k > 18) { clearInterval(t); cc.textContent = R.code; } }, 60); }
+    cta(R); if (window.raClubBox) $('#clubT').innerHTML = raClubBox('team');
   }
   function cta(R) {
     const C = window.RA_CONTACT || { tg: 'iphonra', wa: '375445457757' }, me = R.L.find(p => p.me), u = LS.get('ra-user', {}) || {}, nm = (me && me.n) || u.name || '';
-    const strong = R.pairs.slice().sort((a, b) => b.s - a.s)[0], weak = R.pairs.filter(p => p.risk.length).sort((a, b) => a.s - b.s)[0];
-    const m = `Здравствуйте, Александр!${nm ? ' Меня зовут ' + nm + '.' : ''}\nЯ сделал(а) разбор команды на ra-dar.club — ${R.L.length} чел., код команды ${R.code}:\n${R.L.map(p => '— ' + p.n + ', ' + p.r + ' (код ' + p.P.join('·') + ')').join('\n')}${R.miss.length ? '\nПустые клетки команды: ' + R.miss.join(', ') + '.' : ''}${strong ? '\nСильная пара: ' + strong.a.n + ' × ' + strong.b.n + '.' : ''}${weak ? '\nЗона трения: ' + weak.a.n + ' × ' + weak.b.n + '.' : ''}\nХочу бизнес-разбор команды: расставить людей по ролям, снять трение и понять, кого нанимать. Подскажите стоимость и ближайшее время.`;
+    const strong = R.pairs.slice().sort((a, b) => b.s - a.s)[0], weak = R.pairs.filter(p => NEG.includes(p.main)).sort((a, b) => a.s - b.s)[0];
+    const m = `Здравствуйте, Александр!${nm ? ' Меня зовут ' + nm + '.' : ''}\nЯ сделал(а) разбор команды на ra-dar.club — ${R.L.length} чел., код команды ${R.code}:\n${R.L.map(p => '— ' + p.n + ', ' + p.r + ' (код ' + p.P.join('·') + ')').join('\n')}${R.miss.length ? '\nПустые клетки команды: ' + R.miss.join(', ') + '.' : ''}${strong ? '\nСильная пара: ' + strong.a.n + ' × ' + strong.b.n + ' (' + TY[strong.main].n.toLowerCase() + ').' : ''}${weak ? '\nЗона трения: ' + weak.a.n + ' × ' + weak.b.n + ' (' + TY[weak.main].n.toLowerCase() + ').' : ''}\nХочу бизнес-разбор команды: расставить людей по ролям, снять трение и понять, кого нанимать. Подскажите стоимость и ближайшее время.`;
     const t = encodeURIComponent(m);
     $('#ctaT').innerHTML = `<div><div class="k">разбор команды с Александром Ра</div><h2>Карта собрана. Александр расставит людей по местам</h2><p class="mu">На разборе Александр смотрит на каждого человека вживую: профайлинг, коды, реальные конфликты — и даёт план, кого куда двигать, как говорить с каждым и кого искать. Сообщение уже собрано из твоей команды.</p>
       <div class="msg">${esc(m)}</div><div class="btns"><a class="btn pri" href="https://t.me/${C.tg}?text=${t}" target="_blank" rel="noopener" data-c>Написать в Telegram</a><a class="btn wa" href="https://wa.me/${C.wa}?text=${t}" target="_blank" rel="noopener" data-c>WhatsApp</a><a class="btn" href="biz">Бизнес-вопросы →</a></div></div>
-      <div>${constellation(R).replace('id="cst"', 'class="cv2"')}</div>`;
+      <div>${constellation(R)}</div>`;
     $('#ctaT').querySelectorAll('[data-c]').forEach(a => a.addEventListener('click', () => { if (window.RALOG) RALOG.add({ k: 'ra-contact', key: 'ra-contact:team', t: 'Запрос на разбор команды · ' + R.L.length + ' чел.' }); }));
   }
   $('#go').onclick = run;

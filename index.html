@@ -12,6 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <script>
 /* фокус-режим: у каждого модуля своя страница (/matrix, /compat, /tracker …) на общем коде главной */
+(function(){if(/[?&]embed=1/.test(location.search))document.documentElement.setAttribute('data-embed','1')})();
 (function () { var F = { matrix: 'calc', compat: 'pair', tracker: 'tracker', system: 'system', products: 'products', community: 'community' }, m = new URLSearchParams(location.search).get('m');
   if (m === 'film') { document.documentElement.setAttribute('data-film', '1'); try { var u0 = new URL(location.href); u0.searchParams.delete('m'); history.replaceState(null, '', u0.pathname.replace(/index\.html$/, '').replace(/\/?$/, '/') + 'reading' + u0.search); } catch (e) {} return; }
   if (!m || !F[m]) return; document.documentElement.setAttribute('data-focus', F[m]); document.documentElement.setAttribute('data-mod', m);
@@ -27,6 +28,7 @@ html[data-focus] #acc,html[data-focus] .hero,html[data-focus] .strip,html[data-f
 .modnx{padding:10px 0 60px}.modnx h3{font-size:22px;margin-bottom:12px}.modnx .row{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px}
 .modnx a{display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:20px;border:1px solid rgba(150,150,160,.22);text-decoration:none;color:inherit;transition:border-color .2s,transform .2s}.modnx a:hover{transform:translateY(-2px);border-color:var(--pc)}
 .modnx a i svg{width:36px;height:36px}.modnx a i{font-style:normal;font-size:22px;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--pc) 18%,transparent);flex:none}.modnx a b{display:block}.modnx a span{font-size:13px;opacity:.6}
+html[data-embed] .rs-h,html[data-embed] .rs-b,html[data-embed] .ranudge{display:none!important}html[data-embed] #film .sc{padding-top:calc(24px + env(safe-area-inset-top))}
 </style>
 <style>
 :root{color-scheme:dark;--bg:#07080A;--fg:#F1EEE6;--mu:rgba(241,238,230,.58);--ln:rgba(241,238,230,.12);--cd:rgba(241,238,230,.04);--ac:#FFB21A;--acT:#FFB21A;--on:#07080A;--ui:"Manrope",system-ui,sans-serif;--num:"JetBrains Mono",ui-monospace,monospace}
@@ -901,7 +903,7 @@ requestAnimationFrame(sdraw);
 .acc .in b{font-size:17px}.acc .in span{color:var(--mu);font-size:14px}.acc .sp{flex:1}.acc .bt{display:flex;gap:8px;flex-wrap:wrap}
 .acc a.b,.acc button.b{display:inline-flex;align-items:center;min-height:42px;padding:0 16px;border-radius:999px;border:1px solid var(--ln);background:none;color:inherit;font:800 14px var(--ui);cursor:pointer;text-decoration:none}.acc .b.p{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 </style>
-<script src="ra-api.js?v=20261226a"></script><script src="ra-shell.js?v=20261226a"></script><script src="ra-emblem.js?v=20261226a"></script>
+<script src="ra-api.js?v=20261226b"></script><script src="ra-shell.js?v=20261226b"></script><script src="ra-emblem.js?v=20261226b"></script>
 <script>
 RAShell('home');
 (async()=>{const el=document.getElementById('acc'),e=raEsc;const draw=u=>{el.innerHTML=u?`<div class="in">${RAEmblem(u.arch||'Пилот',46)}<div><b>Привет, ${e(u.name||u.login)}</b><br><span>${u.tests?`Тестов: ${u.tests}`:'Пройди первый тест — откроется твой архетип'}${u.arch?' · '+e(u.arch):''}</span></div><span class="sp"></span><div class="bt"><a class="b p" href="account">Мой профиль</a><a class="b" href="${RAShell.href.cab}">Кабинет</a><a class="b" href="tests">Тесты</a></div></div>`
@@ -909,7 +911,7 @@ RAShell('home');
  const r=document.getElementById('aR'),l=document.getElementById('aL');if(r)r.onclick=()=>RAShell.auth('reg');if(l)l.onclick=()=>RAShell.auth('login');};
  const s=RA.session();draw(s&&s.user);if(s)draw(await RA.profile());})();
 </script>
-<script src="ra-modules.js?v=20261226a"></script><script src="ra-log.js?v=20261226a"></script><script src="ra-code.js?v=20261226a"></script><script src="ra-deep.js?v=20261226a"></script><script src="ra-film.js?v=20261226a"></script>
+<script src="ra-modules.js?v=20261226b"></script><script src="ra-club.js?v=20261226b"></script><script src="ra-log.js?v=20261226b"></script><script src="ra-code.js?v=20261226b"></script><script src="ra-deep.js?v=20261226b"></script><script src="ra-film.js?v=20261226b"></script>
 <script>
 (function () { var f = document.documentElement.getAttribute('data-focus'), m = document.documentElement.getAttribute('data-mod'); if (!f) return;
   var sec = document.getElementById(f), md = window.raModule && raModule(m); if (!sec || !md) return; document.title = md.n + ' · РаДар';

@@ -306,8 +306,8 @@ body.vert .qt{font-size:clamp(28px,4.6vh,44px)}
 <div class="flash" id="flash"></div>
 <div class="toast" id="toast"></div>
 
-<script src="packs.js?v=20261226a"></script>
-<script src="ra-api.js?v=20261226a"></script><script src="ra-shell.js?v=20261226a"></script><script src="ra-emblem.js?v=20261226a"></script><script src="ra-tests.js?v=20261226a"></script><script src="ra-modules.js?v=20261226a"></script><script src="ra-log.js?v=20261226a"></script><script src="ra-code.js?v=20261226a"></script><script>RAShell('tests', { bar: false })</script>
+<script src="packs.js?v=20261226b"></script>
+<script src="ra-api.js?v=20261226b"></script><script src="ra-shell.js?v=20261226b"></script><script src="ra-emblem.js?v=20261226b"></script><script src="ra-tests.js?v=20261226b"></script><script src="ra-modules.js?v=20261226b"></script><script src="ra-club.js?v=20261226b"></script><script src="ra-log.js?v=20261226b"></script><script src="ra-code.js?v=20261226b"></script><script>RAShell('tests', { bar: false })</script>
 <script>
 (() => {
 'use strict';
@@ -1017,6 +1017,7 @@ async function result() {
   blk.push({ k: 'карточка', t: 'Сохрани и поделись', say: 'Финал. Сохрани карточку для сторис.', h: `<div class="cardp"><canvas id="card" width="1080" height="1920"></canvas><div style="flex:1;min-width:220px"><p class="lead">Карточка 9:16 для сторис и эфира.</p><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><button class="btn pri" id="dlCard">Скачать карточку</button>${ST.blob ? '<button class="btn" id="dlVid">Скачать видео ответов</button>' : ''}<button class="btn" id="again">Пройти ещё раз</button><a class="btn" href="./">На РаДар</a></div><div class="box" style="margin-top:14px"><small>для ведущего</small>Скажи в эфире: «Свобода ${pct(free)}%. Главный тормоз — ${esc(f0.n.toLowerCase())}. Вопрос на подумать: ${esc(f0.ask)}»</div></div></div>` });
 
   $('#app').innerHTML = `<div class="filmbar"><button class="btn pri sm" id="fm">▶ Смотреть как фильм</button><button class="btn sm" id="fmAll">Показать всё</button><span class="k" style="margin-left:auto">${blk.length} глав</span></div>` + blk.map((b, i) => `<section class="rb" id="rb${i}"><div class="rbh"><span class="rbn">${String(i + 1).padStart(2, '0')}</span><div><div class="k">${esc(b.k)}</div><h3>${b.t}</h3></div></div>${b.h}${b.m ? `<div class="box"><small>как читать</small>${b.m}</div>` : ''}</section>`).join('');
+  if (window.raClubBox) $('#app').insertAdjacentHTML('beforeend', raClubBox('tests'));
   const els = [...document.querySelectorAll('.rb')]; els.forEach((e, i) => setTimeout(() => e.classList.add('on'), 200 + i * 500));
   scrollTo(0, 0); drawCard(v, free, top); confetti(); countUp(document.querySelector('#rb0'));
   $('#dlCard').onclick = () => { const c = $('#card'); c.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'rentgen-ra.png'; a.click(); }); };

@@ -173,7 +173,7 @@ a{color:inherit}h1,h2,h3{margin:0;font-weight:800;letter-spacing:-.045em;line-he
 
 <footer class="foot"><div class="w"><span>Система «РаДар» · Александр Ра</span><a href="team">Разбор команды</a><a href="consult">Консультация Александра</a><a href="ask">Вопросы жизни</a><a href="./">Главная</a></div></footer>
 
-<script src="ra-api.js?v=20261226a"></script><script src="ra-shell.js?v=20261226a"></script><script src="ra-code.js?v=20261226a"></script><script src="ra-modules.js?v=20261226a"></script><script src="ra-log.js?v=20261226a"></script><script src="ra-ask.js?v=20261226a"></script><script src="ra-biz.js?v=20261226a"></script>
+<script src="ra-api.js?v=20261226b"></script><script src="ra-shell.js?v=20261226b"></script><script src="ra-code.js?v=20261226b"></script><script src="ra-modules.js?v=20261226b"></script><script src="ra-club.js?v=20261226b"></script><script src="ra-log.js?v=20261226b"></script><script src="ra-ask.js?v=20261226b"></script><script src="ra-biz.js?v=20261226b"></script>
 <script>
 RAShell('biz');
 (function () {
@@ -339,7 +339,7 @@ RAShell('biz');
       ${teamish ? `<a class="tmp" href="team" style="margin-top:28px;display:grid">${$('#tmp').innerHTML.replace('Разобрать мою команду →', 'Разобрать команду по РаДар →')}</a>` : ''}
       <div class="sec" style="padding-top:44px"><div class="k">3 вопроса собственнику</div><h2 style="font-size:clamp(26px,3.4vw,38px);margin:8px 0 0">Ответь честно — здесь начинается решение</h2><div class="q3">${th.q3.map((x, i) => `<div><i>0${i + 1}</i>${esc(tk(x))}</div>`).join('')}</div></div>
       ${rel.length ? `<div class="sec" style="padding-top:44px"><div class="k">копни глубже</div><h2 style="font-size:clamp(26px,3.4vw,38px);margin:8px 0 0">Рядом с этим вопросом</h2><div class="rel">${rel.map(card).join('')}</div></div>` : ''}
-      <div class="cta" id="ctaA">${ctaHTML(qText, ds)}</div>`;
+      <div class="cta" id="ctaA">${ctaHTML(qText, ds)}</div>${window.raClubBox ? raClubBox('biz') : ''}`;
     $('#lib').hidden = true; $('#top').hidden = true; $('#ans').hidden = false; window.scrollTo(0, 0);
     $('#bk').onclick = () => { try { history.pushState(null, '', 'biz'); } catch (e) {} back(); };
     $('#aw').querySelectorAll('.rel .qc').forEach(b => b.onclick = () => open(b.dataset.q));

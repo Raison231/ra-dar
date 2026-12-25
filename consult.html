@@ -94,6 +94,7 @@ a{color:inherit}h1,h2,h3{margin:0;font-weight:800;letter-spacing:-.045em;line-he
  </div>
 </div></section>
 
+<section class="sec"><div class="w" id="clubC"></div></section>
 <section class="sec"><div class="w"><div class="k">вопросы</div><h2>Частые вопросы</h2><div class="faq">
  <details><summary>Чем консультация отличается от разбора на сайте?</summary><p>Сайт показывает общие грани: твой код, типичные сценарии, практики. На консультации Александр разбирает именно твою историю — людей, даты, повторы — и отвечает на вопросы вживую.</p></details>
  <details><summary>Нужно ли что-то готовить?</summary><p>Дату рождения, свой вопрос и, если речь о другом человеке, его дату. Хорошо заранее пройти Рентген Ра и посмотреть свой разбор — тогда встреча сразу пойдёт вглубь.</p></details>
@@ -106,7 +107,7 @@ a{color:inherit}h1,h2,h3{margin:0;font-weight:800;letter-spacing:-.045em;line-he
 
 <footer class="foot"><div class="w"><span>Система «РаДар» · Александр Ра</span><a href="ask">Вопросы жизни</a><a href="ra">Страница Александра</a><a href="club">Клуб РаДар</a><a href="./">Главная</a></div></footer>
 
-<script src="ra-api.js?v=20261226a"></script><script src="ra-shell.js?v=20261226a"></script><script src="ra-code.js?v=20261226a"></script><script src="ra-modules.js?v=20261226a"></script><script src="ra-log.js?v=20261226a"></script><script src="ra-ask.js?v=20261226a"></script>
+<script src="ra-api.js?v=20261226b"></script><script src="ra-shell.js?v=20261226b"></script><script src="ra-code.js?v=20261226b"></script><script src="ra-modules.js?v=20261226b"></script><script src="ra-club.js?v=20261226b"></script><script src="ra-log.js?v=20261226b"></script><script src="ra-ask.js?v=20261226b"></script>
 <script>
 RAShell('consult');
 (function () {
@@ -171,6 +172,7 @@ RAShell('consult');
   $('#hTg').href = `https://t.me/${C.tg}?text=${hm}`; $('#hWa').href = `https://wa.me/${C.wa}?text=${hm}`; $('#cTg').textContent = '@' + C.tg;
   [$('#sTg'), $('#sWa'), $('#hTg'), $('#hWa')].forEach(a => a.addEventListener('click', () => { if (window.RALOG) RALOG.add({ k: 'ra-contact', key: 'ra-contact:consult', t: 'Заявка на консультацию · ' + FMT + (TOP ? ' · ' + TOP : '') }); }));
   ch(); upd();
+  if (window.raClubBox) $('#clubC').innerHTML = raClubBox('consult');
 })();
 </script>
 </body>

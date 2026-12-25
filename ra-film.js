@@ -184,8 +184,8 @@ html[data-film] body{overflow:hidden;height:100%;overscroll-behavior:none}
   function endHTML(M) {
     const nx = [['rentgen', `rentgen?go=1&ds=${encodeURIComponent(M.ds)}`, 'Рентген с кодом', 'Проверь, где тормоза твои, а где выученные'], ['key', 'key', 'Ключ к человеку', 'Как говорить с партнёром, клиентом, начальником'], ['ask', 'ask', 'Вопросы жизни', 'Твой вопрос — с 8 сторон по системе Ра'], ['cab', 'cabinet', 'Дерево профиля', 'Силы, тени и инсайты в одной карте']];
     const nextH = `<div class="next a d3">${nx.map(x => { const m = (window.raModule && raModule(x[0])) || { c: AC }; return `<a href="${x[1]}">${window.raModArt ? raModArt(x[0], m.c) : ''}<div><b>${x[2]}</b><span>${x[3]}</span></div></a>`; }).join('')}</div>`;
-    if (authed()) return `<div class="fk a" style="color:#8EE3B4">финал</div><h2 class="t1 a d1">Разбор сохранён в профиль</h2><div class="a d2"><span class="saved">✓ Единый аккаунт РаДар · ${esc(M.ds)}</span></div><p class="lead a d2">Каждый тест и расчёт дополняют профиль: в кабинете растёт дерево взаимосвязей — силы, тени, навыки и инсайты.</p>${nextH}<div class="btns a d4"><button class="btn" data-again>Смотреть сначала</button><a class="btn" href="./">На главную</a></div>`;
-    return `<div class="fk a">финал</div><h2 class="t1 a d1">Сохрани разбор и получи больше</h2><p class="lead a d2">Войди — разбор ляжет в профиль, откроется второй уровень с пятой энергией, а профиль начнёт расти с каждым тестом.</p><div class="btns a d2"><button class="btn pri" data-login>Войти и сохранить</button><a class="btn" href="./">На главную</a></div>${nextH}`;
+    if (authed()) return `<div class="fk a" style="color:#8EE3B4">финал</div><h2 class="t1 a d1">Разбор сохранён в профиль</h2><div class="a d2"><span class="saved">✓ Единый аккаунт РаДар · ${esc(M.ds)}</span></div><p class="lead a d2">Каждый тест и расчёт дополняют профиль: в кабинете растёт дерево взаимосвязей — силы, тени, навыки и инсайты.</p>${nextH}<div class="btns a d4"><button class="btn" data-again>Смотреть сначала</button><a class="btn" href="./">На главную</a></div>${window.raClubBox ? raClubBox('reading') : ''}`;
+    return `<div class="fk a">финал</div><h2 class="t1 a d1">Сохрани разбор и получи больше</h2><p class="lead a d2">Войди — разбор ляжет в профиль, откроется второй уровень с пятой энергией, а профиль начнёт расти с каждым тестом.</p><div class="btns a d2"><button class="btn pri" data-login>Войти и сохранить</button><a class="btn" href="./">На главную</a></div>${nextH}${window.raClubBox ? raClubBox('reading') : ''}`;
   }
 
   /* сцены разбиты на главы: глава открывается карточкой, после 1-й волны — вход в аккаунт */
@@ -218,7 +218,7 @@ html[data-film] body{overflow:hidden;height:100%;overscroll-behavior:none}
     }
     chap('Уровень 4 · с Александром Ра', 'Три волны позади. Последняя треть — живой разбор с автором системы, лично.', { wave: 66.7 });
     push({ id: 'paid', t: 'Записаться к Александру', cls: 'tall', h: `<div class="in" id="fpaid">${paidHTML(M)}</div>` });
-    push({ id: 'end', t: 'Финал', h: `<div class="in" id="fend">${endHTML(M)}</div>` });
+    push({ id: 'end', t: 'Финал', cls: 'tall', h: `<div class="in" id="fend">${endHTML(M)}</div>` });
     /* карточки глав */
     L.forEach((x, i) => { if (!x.card) return; const items = L.filter(y => y.ch === x.ch && !y.card), more = items.slice(0, 7);
       x.h = `<div class="in center chc">${x.wave ? `<div class="wv a"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" stroke="rgba(241,238,230,.12)" stroke-width="8" fill="none"/><circle cx="60" cy="60" r="52" stroke="${AC}" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="${(326.7 * x.wave / 100).toFixed(1)} 400" transform="rotate(-90 60 60)" class="wvc"/></svg><b>${String(x.wave).replace('.', ',')}%</b><small>раскрыто</small></div>` : ''}

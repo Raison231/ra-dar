@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0E0D11">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="ra-ui.css?v=20261226a">
+<link rel="stylesheet" href="ra-ui.css?v=20261226b">
 <style>
 .th{position:relative;padding:clamp(30px,7vw,84px) 0 30px;isolation:isolate}
 .th::before{content:"";position:absolute;inset:-80px -20vw 0;z-index:-1;background:radial-gradient(60% 70% at 78% 20%,color-mix(in srgb,var(--pc) 34%,transparent),transparent 70%),radial-gradient(40% 50% at 10% 80%,color-mix(in srgb,var(--pc) 14%,transparent),transparent 70%)}
@@ -51,7 +51,7 @@
 <body>
 <header id="nav"></header>
 <main class="wrap" id="main"><div class="empty" style="padding:120px 0">Загружаю тест…</div></main>
-<script src="packs.js?v=20261226a"></script><script src="ra-api.js?v=20261226a"></script><script src="ra-shell.js?v=20261226a"></script><script src="ra-tests.js?v=20261226a"></script><script src="ra-modules.js?v=20261226a"></script>
+<script src="packs.js?v=20261226b"></script><script src="ra-api.js?v=20261226b"></script><script src="ra-shell.js?v=20261226b"></script><script src="ra-tests.js?v=20261226b"></script><script src="ra-modules.js?v=20261226b"></script><script src="ra-club.js?v=20261226b"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script>
 (() => {
@@ -80,10 +80,10 @@ function modePage(p, S) {
   $('#main').innerHTML = `<div class="crumbs"><a href="tests">Тесты</a> / <a href="test?p=${esc(p.id)}">${esc(p.n)}</a> / ${M.n}</div>
    <section class="mp" style="--mc:${M.c}">${RAT.modeArt(MODE)}<div><div class="k">${esc(p.n)} · способ прохождения</div><h1>${M.n}</h1><p class="mu" style="font-size:19px;max-width:50ch;margin:0">${esc(M.how)}</p>
     <div class="st4" style="max-width:520px"><div><b>10</b><span>вопросов</span></div><div><b>${M.base}</b><span>граней</span></div><div><b>${M.plus ? '+' + M.plus : '—'}</b><span>доп. параметров</span></div><div><b>${vid ? '~12' : MODE === 'voice' ? '~10' : '~8'}</b><span>минут</span></div></div>
-    ${off ? `<div class="lockc"><i>🔒</i><div><b>${lock ? 'Сначала пройди Рентген' : esc(V.why)}</b><div class="mu" style="font-size:14px">${vid ? `Видео-разбор — самый глубокий режим. После первого теста открывается ${RAT.VIDEO_MAX} видео-разбора на любые сферы, не чаще одного раза в 3 дня.` : 'Рентген открывает все остальные тесты.'}</div></div></div><a class="btn pri" href="${lock ? 'test?p=rentgen' : 'tests'}">${lock ? 'Пройти Рентген →' : 'Пройти другой тест →'}</a>`
+    ${off ? `<div class="lockc"><i>🔒</i><div><b>${lock ? 'Сначала пройди Рентген' : esc(V.why)}</b><div class="mu" style="font-size:14px">${vid ? `Видео-разбор — самый глубокий режим. После первого теста открывается ${RAT.VIDEO_MAX} видео-разбора на любые сферы, не чаще одного раза в 3 дня. В Клубе RaDar Pro — без ограничений.` : 'Рентген открывает все остальные тесты.'}</div></div></div><a class="btn pri" href="${lock ? 'test?p=rentgen' : 'tests'}">${lock ? 'Пройти Рентген →' : 'Пройти другой тест →'}</a>`
      : `${dsBox()}<div class="go"><a class="btn pri" data-start href="rentgen?pack=${encodeURIComponent(p.id)}&in=${MODE}&go=1">Начать «${esc(p.n)}» · ${M.n} →</a></div>`}</div></section>
    <section class="sec"><div class="k">Что ты получишь</div><h2 style="margin-top:8px">${M.plus ? `${M.base} граней + ${M.plus} параметров` : `${M.base} граней личности`}</h2><div class="gl">${M.gets.map(x => `<div class="${x.startsWith('+') ? 'plus' : ''}">${x.startsWith('+') ? '✦ ' + esc(x.slice(2)) : esc(x)}</div>`).join('')}</div></section>
-   <section class="sec"><div class="k">Другие способы</div><div class="modes" style="margin-top:12px">${modeCards(p, S)}</div></section>`;
+   <section class="sec"><div class="k">Другие способы</div><div class="modes" style="margin-top:12px">${modeCards(p, S)}</div></section>${window.raClubBox ? raClubBox('tests') : ''}`;
   bindDs();
 }
 function render(PUB) {
