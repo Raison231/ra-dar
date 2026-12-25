@@ -106,7 +106,7 @@ a{color:inherit}h1,h2,h3{margin:0;font-weight:800;letter-spacing:-.045em;line-he
 
 <footer class="foot"><div class="w"><span>Система «РаДар» · Александр Ра</span><a href="ask">Вопросы жизни</a><a href="ra">Страница Александра</a><a href="club">Клуб РаДар</a><a href="./">Главная</a></div></footer>
 
-<script src="ra-api.js?v=20261225a"></script><script src="ra-shell.js?v=20261225a"></script><script src="ra-code.js?v=20261225a"></script><script src="ra-modules.js?v=20261225a"></script><script src="ra-log.js?v=20261225a"></script><script src="ra-ask.js?v=20261225a"></script>
+<script src="ra-api.js?v=20261226a"></script><script src="ra-shell.js?v=20261226a"></script><script src="ra-code.js?v=20261226a"></script><script src="ra-modules.js?v=20261226a"></script><script src="ra-log.js?v=20261226a"></script><script src="ra-ask.js?v=20261226a"></script>
 <script>
 RAShell('consult');
 (function () {
@@ -137,8 +137,8 @@ RAShell('consult');
   const F = [['talk', 'Онлайн-консультация', 'самый частый формат', '45–60 минут, видео или аудио, один на один', ['разбор твоего кода и ситуации', 'ответы на вопросы вживую', 'план действий на ближайшие недели'], 1],
     ['doc', 'Письменный разбор по дате', 'можно без созвона', 'готов в течение 5 рабочих дней', ['энергии и сильные стороны', 'рекомендации по сферам жизни', 'совместимость и ответы на 3 твоих вопроса']],
     ['pair', 'Разбор пары', 'отношения и совместимость', 'две даты рождения — одна картина', ['где вы дополняете друг друга', 'откуда конфликты и недоверие', 'как говорить, чтобы слышали']],
-    ['biz', 'Бизнес-разбор', 'партнёры и команда', 'для предпринимателей и руководителей', ['совместимость с партнёром', 'роли в команде по кодам', 'денежные каналы и утечки']]];
-  $('#fmts').innerHTML = F.map(f => `<div class="fm${f[5] ? ' hl' : ''}">${ico(f[0], f[5] ? AC : f[0] === 'pair' ? '#FF7A8A' : f[0] === 'biz' ? '#FFB21A' : '#C9A6FF')}<div><span class="tg">${f[2]}</span><h3>${f[1]}</h3><div class="mu" style="font-size:14.5px">${f[3]}</div><ul>${f[4].map(x => `<li>${x}</li>`).join('')}</ul><button class="btn" data-f="${f[1]}" style="min-height:44px;font-size:14px">Выбрать формат</button></div></div>`).join('');
+    ['biz', 'Бизнес-разбор', 'партнёры и команда', 'для предпринимателей и руководителей', ['совместимость с партнёром', 'роли в команде по кодам', 'денежные каналы и утечки'], 0, 1]];
+  $('#fmts').innerHTML = F.map(f => `<div class="fm${f[5] ? ' hl' : ''}">${ico(f[0], f[5] ? AC : f[0] === 'pair' ? '#FF7A8A' : f[0] === 'biz' ? '#FFB21A' : '#C9A6FF')}<div><span class="tg">${f[2]}</span><h3>${f[1]}</h3><div class="mu" style="font-size:14.5px">${f[3]}</div><ul>${f[4].map(x => `<li>${x}</li>`).join('')}</ul><button class="btn" data-f="${f[1]}" style="min-height:44px;font-size:14px">Выбрать формат</button>${f[6] ? ' <a class="btn" href="team" style="min-height:44px;font-size:14px">Разбор команды</a> <a class="btn" href="biz" style="min-height:44px;font-size:14px">Бизнес-вопросы</a>' : ''}</div></div>`).join('');
   $('#fmts').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { FMT = b.dataset.f; ch(); upd(); document.getElementById('form').scrollIntoView({ behavior: 'smooth' }); });
   /* что получаешь */
   const G = [['Ясность', 'Почему всё складывалось именно так — без самообвинения и мистики.', `<circle cx="21" cy="21" r="15" stroke="${AC}" stroke-width="2"/><circle cx="21" cy="21" r="5" fill="${AC}"><animate attributeName="r" values="3;7;3" dur="2.4s" repeatCount="indefinite"/></circle>`],

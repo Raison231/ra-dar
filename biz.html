@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Бизнес-разбор РаДар · любой вопрос бизнеса с 12 сторон</title>
+<meta name="description" content="Бизнес-разбор РаДар: партнёры, команда, деньги, продажи, апатия, потеря бизнеса. Любой вопрос предпринимателя — с 12 граней по системе Александра Ра. Экспресс-диагностика и разбор команды.">
+<meta name="theme-color" content="#07080A">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#07080A;--fg:#F1EEE6;--mu:rgba(241,238,230,.6);--ln:rgba(241,238,230,.1);--cd:rgba(241,238,230,.04);--ac:#FFB21A;--ui:"Manrope",system-ui,-apple-system,sans-serif;--num:"JetBrains Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}html{background:var(--bg);scroll-behavior:smooth;overflow-x:hidden}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 var(--ui);-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:inherit}h1,h2,h3{margin:0;font-weight:800;letter-spacing:-.045em;line-height:1.04}
+[hidden]{display:none!important}
+.w{max-width:1160px;margin:0 auto;padding:0 18px}
+.k{font:800 11.5px/1.2 var(--ui);letter-spacing:.16em;text-transform:uppercase;color:var(--ac)}
+.mu{color:var(--mu)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:54px;padding:0 24px;border-radius:999px;border:1px solid var(--ln);background:none;color:inherit;font:800 16px var(--ui);text-decoration:none;cursor:pointer;transition:transform .2s,background .2s}
+.btn:hover{transform:translateY(-1px)}.btn.pri{background:var(--ac);color:#07080A;border:0;box-shadow:0 14px 40px rgba(255,178,26,.22)}
+.btn.wa{background:#25D366;color:#07080A;border:0}.btn.sm{min-height:42px;padding:0 16px;font-size:14px}
+/* hero */
+.hero{position:relative;padding:clamp(28px,6vw,70px) 0 20px}
+.hero:before{content:"";position:absolute;inset:-30% 0 auto;height:120%;background:radial-gradient(38% 46% at 76% 34%,rgba(201,166,255,.12),transparent 70%),radial-gradient(30% 40% at 66% 60%,rgba(255,178,26,.10),transparent 70%);pointer-events:none}
+.hg{position:relative;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:30px;align-items:center}
+@media(max-width:880px){.hg{grid-template-columns:minmax(0,1fr)}.hv{order:-1;max-width:400px;margin:0 auto;width:100%}}
+.hero h1{font-size:clamp(40px,6.4vw,78px);margin:12px 0 14px}.hero h1 em{font-style:normal;color:var(--ac)}
+.lead{font-size:clamp(16.5px,1.9vw,19.5px);color:var(--mu);margin:0 0 22px;max-width:50ch}
+.ask{display:grid;gap:10px;padding:14px;border-radius:26px;border:1px solid rgba(255,178,26,.25);background:linear-gradient(180deg,rgba(255,178,26,.06),rgba(241,238,230,.02));box-shadow:0 30px 80px rgba(0,0,0,.35)}
+.ask textarea{width:100%;min-height:96px;resize:vertical;border:0;background:none;color:inherit;font:700 clamp(18px,2.2vw,22px)/1.35 var(--ui);outline:0;padding:6px 6px 0}
+.ask textarea::placeholder{color:rgba(241,238,230,.35)}
+.ask .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;padding:4px;border-radius:999px;border:1px solid var(--ln);background:rgba(0,0,0,.25)}
+.seg button{border:0;background:none;color:var(--mu);font:800 13.5px var(--ui);padding:9px 13px;border-radius:999px;cursor:pointer;white-space:nowrap}.seg button.on{background:var(--fg);color:#07080A}
+.ask input{min-height:42px;border-radius:999px;border:1px solid var(--ln);background:rgba(0,0,0,.25);color:inherit;font:600 14px var(--num);padding:0 14px;outline:0;width:150px}
+.ask input:focus{border-color:var(--ac)}
+.ask .go{margin-left:auto}@media(max-width:560px){.ask .go{width:100%;margin:0}}
+.ex{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.ex button{border:1px solid var(--ln);background:none;color:var(--mu);font:700 13px var(--ui);padding:7px 12px;border-radius:999px;cursor:pointer}.ex button:hover{color:var(--fg);border-color:rgba(255,178,26,.4)}
+.hv svg{width:100%;height:auto;display:block;overflow:visible}
+.hvq{font:800 15px var(--ui);fill:var(--fg)}
+/* numbers */
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:26px 0 0}@media(max-width:640px){.nums{grid-template-columns:repeat(2,1fr)}}
+.nums div{padding:14px 16px;border-radius:18px;border:1px solid var(--ln);background:var(--cd)}.nums b{display:block;font:700 30px/1 var(--num);color:var(--ac)}.nums span{font-size:13px;color:var(--mu)}
+/* sections */
+.sec{padding:clamp(40px,7vw,80px) 0 0}.sec h2{font-size:clamp(30px,4.4vw,50px);margin:10px 0 10px}.sec>.w>p.mu{max-width:60ch;margin:0 0 20px}
+/* depth well */
+.dw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center}@media(max-width:820px){.dw{grid-template-columns:minmax(0,1fr)}}
+.well{display:grid;gap:8px}
+.well button{position:relative;display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;border:1px solid var(--ln);background:var(--cd);color:inherit;text-align:left;cursor:pointer;font:inherit;transition:transform .3s,border-color .3s,background .3s;overflow:hidden}
+.well button:before{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--wv,0%);background:linear-gradient(90deg,rgba(255,178,26,.16),transparent);transition:width 1.2s cubic-bezier(.2,.9,.2,1)}
+.well.on button{--wv:100%}
+.well button i{font-style:normal;flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:rgba(255,178,26,.12);color:var(--ac);font:800 16px var(--num);position:relative}
+.well button b{display:block;font-size:16px;position:relative}.well button span{position:relative;font-size:13.5px;color:var(--mu)}
+.well button em{margin-left:auto;font-style:normal;font:700 12px var(--num);color:var(--mu);position:relative}
+.well button.on{border-color:var(--ac);background:rgba(255,178,26,.08)}
+.well button:nth-child(1){margin:0 0 0 0}.well button:nth-child(2){margin-left:4%}.well button:nth-child(3){margin-left:8%}.well button:nth-child(4){margin-left:12%}.well button:nth-child(5){margin-left:16%}
+.dwv svg{width:100%;height:auto}
+/* library */
+.lt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}.tabs button{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--ln);background:none;color:var(--mu);font:800 14px var(--ui);padding:10px 14px;border-radius:999px;cursor:pointer}
+.tabs button i{font-style:normal}.tabs button small{font:700 11.5px var(--num);opacity:.7}.tabs button.on{background:var(--fg);color:#07080A;border-color:var(--fg)}
+.lt input{flex:1;min-width:200px;min-height:44px;border-radius:999px;border:1px solid var(--ln);background:var(--cd);color:inherit;font:600 15px var(--ui);padding:0 16px;outline:0}
+.dchips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px}.dchips button{border:1px dashed var(--ln);background:none;color:var(--mu);font:700 12.5px var(--ui);padding:7px 12px;border-radius:999px;cursor:pointer}.dchips button.on{border-style:solid;border-color:var(--ac);color:var(--ac)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.qc{position:relative;display:flex;flex-direction:column;gap:12px;padding:16px 16px 14px;border-radius:20px;border:1px solid var(--ln);background:var(--cd);cursor:pointer;text-align:left;color:inherit;font:inherit;overflow:hidden;transition:transform .25s,border-color .25s,background .25s;opacity:0;transform:translateY(12px);animation:qin .6s cubic-bezier(.2,.9,.2,1) forwards}
+@keyframes qin{to{opacity:1;transform:none}}
+.qc:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--sc) 60%,transparent);background:color-mix(in srgb,var(--sc) 7%,transparent)}
+.qc:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--sc);opacity:.8}
+.qc .qt{font:800 17px/1.3 var(--ui);letter-spacing:-.01em}
+.qc .qm{display:flex;align-items:center;gap:10px;margin-top:auto;font:700 12px var(--ui);color:var(--mu)}
+.qc .dd{display:inline-flex;gap:3px}.qc .dd i{width:7px;height:7px;border-radius:50%;background:rgba(241,238,230,.15)}.qc .dd i.f{background:var(--sc)}
+.qc .fl{margin-left:auto;display:flex;align-items:center;gap:6px}.qc .fl s{display:block;width:44px;height:4px;border-radius:3px;background:rgba(241,238,230,.1);overflow:hidden;text-decoration:none}.qc .fl s:after{content:"";display:block;height:100%;width:var(--p);background:linear-gradient(90deg,#FF6A55,var(--ac))}
+.qc .rk{position:absolute;right:12px;top:10px;font:800 11px var(--num);color:var(--ac);opacity:.8}
+.more{display:flex;justify-content:center;margin-top:16px}
+/* answer */
+#ans{position:relative;padding:22px 0 40px}
+.back{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--ln);background:none;color:var(--mu);font:800 13.5px var(--ui);padding:9px 14px;border-radius:999px;cursor:pointer}
+.ah{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:28px;align-items:center;margin-top:18px}@media(max-width:880px){.ah{grid-template-columns:minmax(0,1fr)}}
+.tags{display:flex;flex-wrap:wrap;gap:6px}.tags span{font:800 12px var(--ui);padding:6px 11px;border-radius:999px;background:rgba(241,238,230,.06);color:var(--mu)}.tags span.s{background:color-mix(in srgb,var(--sc) 18%,transparent);color:var(--sc)}
+.ah h1{font-size:clamp(32px,4.8vw,58px);margin:14px 0 14px}
+.core{position:relative;padding:20px 22px;border-radius:22px;background:linear-gradient(120deg,rgba(255,178,26,.12),rgba(255,178,26,.02));border:1px solid rgba(255,178,26,.25);font:700 clamp(17px,2vw,21px)/1.45 var(--ui)}
+.core:before{content:"“";position:absolute;right:16px;top:-8px;font:800 80px/1 serif;color:var(--ac);opacity:.35}
+.core small{display:block;font:800 11px var(--ui);letter-spacing:.14em;text-transform:uppercase;color:var(--ac);margin-bottom:6px}
+.gauge{display:flex;gap:6px;align-items:flex-end;margin:16px 0 0}.gauge div{flex:1}.gauge i{display:block;height:8px;border-radius:5px;background:rgba(241,238,230,.1);position:relative;overflow:hidden}.gauge i:after{content:"";position:absolute;inset:0;background:var(--ac);transform:scaleX(0);transform-origin:left;transition:transform .7s cubic-bezier(.2,.9,.2,1)}.gauge.on .f i:after{transform:none}
+.gauge span{display:block;font:700 11px var(--ui);color:var(--mu);margin-top:6px}.gauge .cur span{color:var(--ac)}
+.prism svg{width:100%;height:auto;display:block;overflow:visible}
+.prism .nd circle{fill:#0B0A0D;stroke:rgba(241,238,230,.2);stroke-width:1.5;transition:all .6s}
+.prism .nd text{fill:rgba(241,238,230,.45);font:800 12px var(--ui);transition:fill .6s}
+.prism .nd.lit circle{stroke:var(--ac);fill:rgba(255,178,26,.15);filter:drop-shadow(0 0 10px rgba(255,178,26,.6))}
+.prism .nd.lit text{fill:var(--fg)}
+.prism .ry{stroke:var(--ac);stroke-width:1.4;stroke-dasharray:200;stroke-dashoffset:200;transition:stroke-dashoffset 1s;opacity:.7}.prism .ry.lit{stroke-dashoffset:0}
+.prism .oc{fill:none;stroke:rgba(241,238,230,.12)}
+.angs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:28px}@media(max-width:820px){.angs{grid-template-columns:minmax(0,1fr)}}
+.ag{position:relative;display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;padding:18px;border-radius:22px;border:1px solid var(--ln);background:var(--cd);overflow:hidden;opacity:0;transform:translateY(24px) scale(.98);transition:opacity .8s,transform .9s cubic-bezier(.2,.9,.2,1),border-color .4s}
+.ag.on{opacity:1;transform:none}.ag:hover{border-color:rgba(255,178,26,.3)}
+.ag .av svg{width:96px;height:96px;display:block}
+.ag .an{display:flex;align-items:baseline;gap:8px;margin-bottom:4px}.ag .an i{font-style:normal;font:800 12px var(--num);color:var(--ac)}.ag .an b{font-size:18px;letter-spacing:-.02em}
+.ag .as{font-size:12.5px;color:var(--mu);margin:0 0 8px}
+.ag p{margin:0 0 8px;font-size:15.5px;line-height:1.55}.ag p:last-child{margin:0}
+.ag ol{margin:4px 0 0;padding-left:18px;font-size:15px}.ag ol li{margin:4px 0}
+.ag.wide{grid-column:1/-1}@media(max-width:560px){.ag{grid-template-columns:56px minmax(0,1fr);gap:12px;padding:16px}.ag .av svg{width:56px;height:56px}}
+.ag .dg{display:flex;gap:6px;margin:8px 0}.ag .dg span{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:rgba(255,178,26,.12);color:var(--ac);font:800 18px var(--num)}
+.ag .dg em{font-style:normal;font-size:11px;color:var(--mu);display:block;text-align:center;margin-top:2px}
+.ag .din{display:flex;gap:6px;margin-top:8px}.ag .din input{min-height:40px;border-radius:999px;border:1px solid var(--ln);background:rgba(0,0,0,.25);color:inherit;font:600 14px var(--num);padding:0 14px;outline:0;width:150px}
+.ag.lk .ab{filter:blur(6px);user-select:none;pointer-events:none}
+.ag .lko{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(180deg,rgba(7,8,10,.2),rgba(7,8,10,.7));z-index:2}
+.ag .lko div{text-align:center;padding:10px}.ag .lko b{display:block;margin-bottom:8px}
+.q3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}@media(max-width:820px){.q3{grid-template-columns:minmax(0,1fr)}}
+.q3 div{padding:18px;border-radius:20px;border:1px solid var(--ln);background:linear-gradient(160deg,rgba(201,166,255,.08),transparent);font:700 16.5px/1.4 var(--ui)}.q3 i{display:block;font-style:normal;font:800 12px var(--num);color:#C9A6FF;margin-bottom:8px}
+.rel{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-top:14px}
+.cta{position:relative;overflow:hidden;margin-top:30px;padding:clamp(22px,4vw,40px);border-radius:28px;border:1px solid rgba(255,178,26,.3);background:radial-gradient(60% 90% at 90% 10%,rgba(255,178,26,.18),transparent 70%),rgba(241,238,230,.03);display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:24px;align-items:center}
+@media(max-width:820px){.cta{grid-template-columns:minmax(0,1fr)}}
+.cta h2{font-size:clamp(26px,3.6vw,40px);margin:10px 0}.cta .msg{white-space:pre-wrap;font-size:14px;line-height:1.5;padding:14px 16px;border-radius:16px;background:rgba(0,0,0,.3);border:1px solid var(--ln);color:rgba(241,238,230,.85);margin:12px 0}
+.cta .btns{display:flex;flex-wrap:wrap;gap:8px}.cta svg.cv{width:100%;max-width:300px;margin:0 auto;display:block}
+.foot{border-top:1px solid var(--ln);margin-top:60px;padding:24px 0 100px;color:var(--mu);font-size:14px}.foot .w{display:flex;flex-wrap:wrap;gap:14px}.foot a{color:var(--mu)}
+
+.stg{display:flex;flex-wrap:wrap;gap:6px}.stg button{border:1px solid var(--ln);background:rgba(0,0,0,.25);color:var(--mu);font:800 12.5px var(--ui);padding:8px 12px;border-radius:999px;cursor:pointer}.stg button.on{background:var(--ac);color:#07080A;border-color:var(--ac)}
+.ask .go{margin-left:0}
+.dg2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}@media(max-width:860px){.dg2{grid-template-columns:minmax(0,1fr)}}
+.sl{display:grid;gap:8px}.zr{padding:12px 14px;border-radius:18px;border:1px solid var(--ln);background:var(--cd)}.zh{display:flex;align-items:baseline;gap:8px}.zh b{font-size:15.5px}.zh em{margin-left:auto;font-style:normal;font:800 14px var(--num);color:var(--ac)}
+.zr>span{display:block;font-size:13px;color:var(--mu);margin:2px 0 8px}.zs{display:flex;gap:5px}.zs button{flex:1;min-height:34px;border-radius:10px;border:1px solid var(--ln);background:none;color:var(--mu);font:800 13px var(--num);cursor:pointer;transition:all .25s}.zs button.on{background:linear-gradient(180deg,var(--ac),#E89A0C);color:#07080A;border-color:transparent}
+.rdr{position:sticky;top:80px}.rdr svg{width:100%;height:auto;display:block}.rp{transition:all .6s cubic-bezier(.2,.9,.2,1)}
+.wk{margin-top:8px}.wz{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.wz span{font:800 13px var(--ui);padding:7px 12px;border-radius:999px;background:rgba(255,106,85,.12);color:#FF8A7A}
+.wq{display:grid;gap:6px;margin-top:8px}.wq button{text-align:left;border:1px solid var(--ln);background:var(--cd);color:inherit;font:700 15px var(--ui);padding:12px 14px;border-radius:14px;cursor:pointer}.wq button:hover{border-color:var(--ac)}
+.tmp{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:20px;align-items:center;padding:clamp(20px,3.6vw,36px);border-radius:28px;border:1px solid rgba(143,211,255,.3);background:radial-gradient(60% 90% at 100% 50%,rgba(143,211,255,.12),transparent 70%),rgba(241,238,230,.03);text-decoration:none;transition:transform .3s,border-color .3s}
+.tmp:hover{transform:translateY(-3px);border-color:rgba(143,211,255,.6)}.tmp h2{font-size:clamp(26px,3.6vw,42px);margin:10px 0}.tmp svg{width:100%;max-width:300px;margin:0 auto;display:block}@media(max-width:760px){.tmp{grid-template-columns:minmax(0,1fr)}}
+.cta svg.cv{max-width:360px}
+</style>
+</head>
+<body>
+<section class="hero" id="top"><div class="w hg">
+ <div>
+  <div class="k">Для предпринимателей · Бизнес-разбор РаДар</div>
+  <h1>Любой вопрос бизнеса — <em>с&nbsp;12&nbsp;сторон</em></h1>
+  <p class="lead">Партнёры, команда, деньги, продажи, апатия, потеря бизнеса. Выбери вопрос или задай свой — РаДар разложит его на 12 граней: от собственника до системы и рисков — и покажет выходы, которых не видно изнутри.</p>
+  <div class="ask">
+   <textarea id="aq" maxlength="300" placeholder="Например: партнёр перестал вкладываться, а доля у нас равная — что делать?"></textarea>
+   <div class="row">
+    <div class="seg" id="gs"><button data-g="f">Я мужчина</button><button data-g="m">Я женщина</button></div>
+    <input id="ad" inputmode="numeric" placeholder="дата рождения" maxlength="10" aria-label="Дата рождения — для грани «Код основателя»">
+   </div>
+   <div class="row"><span class="mu" style="font-size:12.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase">стадия бизнеса</span><div class="stg" id="stg"></div></div>
+   <div class="row"><button class="btn pri go" id="ago">Разобрать с 12 сторон →</button></div>
+  </div>
+  <div class="ex" id="ex"></div>
+ </div>
+ <div class="hv prism" id="hv"></div>
+</div>
+<div class="w"><div class="nums"><div><b id="nq">90</b><span>вопросов предпринимателей</span></div><div><b>12</b><span>граней каждого ответа</span></div><div><b>9</b><span>зон экспресс-диагностики</span></div><div><b>6</b><span>стадий бизнеса</span></div></div></div>
+</section>
+
+<main id="lib">
+<section class="sec" id="diag"><div class="w"><div class="k">экспресс-диагностика · 60 секунд</div><h2>Где у бизнеса тонко</h2>
+ <p class="mu">Оцени 9 зон от 1 до 5 — РаДар построит карту бизнеса, подсветит слабые места и подберёт вопросы, с которых стоит начать.</p>
+ <div class="dg2"><div class="sl" id="sl"></div><div><div class="rdr" id="rdr"></div><div class="wk" id="wk"></div></div></div>
+</div></section>
+
+<section class="sec"><div class="w"><a class="tmp" href="team" id="tmp"></a></div></section>
+
+<section class="sec" id="libs"><div class="w"><div class="k">библиотека предпринимателя</div><h2>С чем сталкивается каждый, кто строит бизнес</h2>
+ <p class="mu">Самые частые вопросы собственников — по зонам бизнеса и глубине: от симптома до смысла. Огонёк — как часто такой вопрос задают.</p>
+ <div class="lt"><div class="tabs" id="tabs"></div><input id="qs" type="search" placeholder="Поиск по вопросам…"></div>
+ <div class="dchips" id="dch"></div>
+ <div class="grid" id="grid"></div>
+ <div class="more"><button class="btn sm" id="more" hidden>Показать ещё</button></div>
+</div></section>
+
+<section class="sec"><div class="w"><div class="cta" id="ctaLib"></div></div></section>
+</main>
+
+<section id="ans" hidden><div class="w" id="aw"></div></section>
+
+<footer class="foot"><div class="w"><span>Система «РаДар» · Александр Ра</span><a href="team">Разбор команды</a><a href="consult">Консультация Александра</a><a href="ask">Вопросы жизни</a><a href="./">Главная</a></div></footer>
+
+<script src="ra-api.js?v=20261226a"></script><script src="ra-shell.js?v=20261226a"></script><script src="ra-code.js?v=20261226a"></script><script src="ra-modules.js?v=20261226a"></script><script src="ra-log.js?v=20261226a"></script><script src="ra-ask.js?v=20261226a"></script><script src="ra-biz.js?v=20261226a"></script>
+<script>
+RAShell('biz');
+(function () {
+  const { SPH, DEPTH, STAGES, ANG, ZONES, T, Q, classify } = RABIZ, PY = RAASK.PY, $ = s => document.querySelector(s), AC = '#FFB21A';
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const authed = () => !!(window.RA && RA.tok && RA.tok());
+  const LS = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+  let G = LS.get('ra-biz-g', ''), STG = LS.get('ra-biz-stage', 'growth'), SP = 'all', DP = 0, QS = '', LIM = 24, DIAG = LS.get('ra-biz-diag', null);
+  const last = LS.get('radar-last', null); if (last && last.d) $('#ad').value = last.d;
+  const tk = s => String(s).replace(/([А-Яа-яЁё]+)ен\(на\)/g, (_, b) => G === 'm' ? b + 'на' : b + 'ен').replace(/([А-Яа-яЁё]+)\((а|ла)\)/g, (_, b, x) => G === 'm' ? b + x : G === 'f' ? b : b + '(' + x + ')');
+  const sph = id => SPH.find(s => s.id === id) || SPH[0];
+  const red = n => { n = Math.abs(+n || 0); while (n > 9) n = String(n).split('').reduce((a, b) => a + +b, 0); return n; };
+  const validDs = s => /^\d{2}\.\d{2}\.\d{4}$/.test(s || '') && (() => { const [d, m, y] = s.split('.').map(Number); const D = new Date(y, m - 1, d); return D.getDate() === d && D.getMonth() === m - 1 && y > 1900 && y <= new Date().getFullYear(); })();
+  const mask = e => { let v = e.target.value.replace(/\D/g, '').slice(0, 8); if (v.length > 4) v = v.slice(0, 2) + '.' + v.slice(2, 4) + '.' + v.slice(4); else if (v.length > 2) v = v.slice(0, 2) + '.' + v.slice(2); e.target.value = v; };
+  $('#ad').addEventListener('input', mask);
+  function seg() { document.querySelectorAll('#gs button').forEach(b => b.classList.toggle('on', b.dataset.g === G)); $('#stg').innerHTML = STAGES.map(s => `<button data-s="${s.id}" class="${STG === s.id ? 'on' : ''}">${s.n}</button>`).join(''); $('#stg').querySelectorAll('button').forEach(b => b.onclick = () => { STG = b.dataset.s; LS.set('ra-biz-stage', STG); seg(); }); }
+  document.querySelectorAll('#gs button').forEach(b => b.onclick = () => { G = G === b.dataset.g ? '' : b.dataset.g; LS.set('ra-biz-g', G); seg(); });
+  seg();
+
+  /* ---------- визуализации 12 граней ---------- */
+  const gear = (cx, cy, r, n) => { let d = ''; for (let i = 0; i < n * 2; i++) { const a = i / (n * 2) * Math.PI * 2, rr = i % 2 ? r : r + 5; d += (i ? 'L' : 'M') + (cx + Math.cos(a) * rr).toFixed(1) + ' ' + (cy + Math.sin(a) * rr).toFixed(1); } return d + 'Z'; };
+  const V = {
+    owner: c => `<g fill="none" stroke="${c}">${[40, 30, 20].map((r, i) => `<circle cx="48" cy="48" r="${r}" stroke-opacity="${.25 + i * .2}"><animate attributeName="r" values="${r};${r + 4};${r}" dur="${3 + i}s" repeatCount="indefinite"/></circle>`).join('')}<path d="M40 54l8-16 8 16z" fill="${c}"><animateTransform attributeName="transform" type="scale" values="1;1.08;1" dur="2.4s" additive="sum" repeatCount="indefinite"/></path></g>`,
+    team: c => { const P = [[48, 18], [78, 66], [18, 66]]; return `<g fill="none" stroke="${c}"><polygon points="48,18 78,66 18,66" stroke-opacity=".4" stroke-dasharray="160" stroke-dashoffset="160"><animate attributeName="stroke-dashoffset" values="160;0;0;160" dur="5s" repeatCount="indefinite"/></polygon>${P.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="9" fill="#0B0A0D" stroke-width="2"><animate attributeName="r" values="8;11;8" dur="2.4s" begin="${i * .5}s" repeatCount="indefinite"/></circle>`).join('')}<circle cx="48" cy="50" r="4" fill="${c}"/></g>`; },
+    client: c => `<g fill="none" stroke="${c}">${[34, 22, 10].map((r, i) => `<circle cx="54" cy="48" r="${r}" stroke-opacity="${.3 + i * .25}"/>`).join('')}<path d="M6 48h40" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="6 6"><animate attributeName="stroke-dashoffset" from="24" to="0" dur="1s" repeatCount="indefinite"/></path><circle cx="54" cy="48" r="4" fill="${c}"><animate attributeName="r" values="3;6;3" dur="1.6s" repeatCount="indefinite"/></circle></g>`,
+    money: c => `<g>${[14, 30, 46, 62, 78].map((x, i) => { const h = [18, 30, 24, 42, 56][i]; return `<rect x="${x - 6}" y="84" width="12" height="0" rx="3" fill="${c}" fill-opacity="${.35 + i * .13}"><animate attributeName="height" values="0;${h};${h}" dur="2s" begin="${i * .15}s" fill="freeze"/><animate attributeName="y" values="84;${84 - h};${84 - h}" dur="2s" begin="${i * .15}s" fill="freeze"/></rect>`; }).join('')}<path d="M8 70L30 56L46 62L62 40L86 22" fill="none" stroke="${c}" stroke-width="2" stroke-dasharray="110" stroke-dashoffset="110"><animate attributeName="stroke-dashoffset" values="110;0" dur="2.4s" begin=".6s" fill="freeze"/></path></g>`,
+    product: c => `<g fill="none" stroke="${c}"><g><animateTransform attributeName="transform" type="rotate" from="0 48 48" to="360 48 48" dur="20s" repeatCount="indefinite"/><polygon points="48,12 76,36 48,84 20,36" stroke-width="2"/><path d="M20 36h56M48 12l-10 24 10 48 10-48z" stroke-opacity=".5"/></g><circle cx="48" cy="40" r="3" fill="${c}"><animate attributeName="opacity" values=".2;1;.2" dur="2s" repeatCount="indefinite"/></circle></g>`,
+    system: c => `<g fill="none" stroke="${c}" stroke-width="1.8"><path d="${gear(36, 42, 18, 9)}"><animateTransform attributeName="transform" type="rotate" from="0 36 42" to="360 36 42" dur="8s" repeatCount="indefinite"/></path><circle cx="36" cy="42" r="6"/><path d="${gear(66, 64, 13, 7)}" stroke-opacity=".7"><animateTransform attributeName="transform" type="rotate" from="360 66 64" to="0 66 64" dur="6s" repeatCount="indefinite"/></path><circle cx="66" cy="64" r="4"/></g>`,
+    partners: c => `<g fill="none" stroke="${c}" stroke-width="2"><circle cx="36" cy="48" r="20"><animate attributeName="cx" values="34;38;34" dur="4s" repeatCount="indefinite"/></circle><circle cx="60" cy="48" r="20" stroke-opacity=".6"><animate attributeName="cx" values="62;58;62" dur="4s" repeatCount="indefinite"/></circle><ellipse cx="48" cy="48" rx="6" ry="15" fill="${c}" fill-opacity=".25" stroke="none"><animate attributeName="fill-opacity" values=".1;.4;.1" dur="2.6s" repeatCount="indefinite"/></ellipse></g>`,
+    code: (c, P) => { const p = P || ['?', '?', '?', '?'], pts = [[48, 14], [80, 48], [48, 82], [16, 48]]; return `<g><polygon points="48,14 80,48 48,82 16,48" fill="${c}" fill-opacity=".06" stroke="${c}" stroke-opacity=".5" stroke-dasharray="140" stroke-dashoffset="140"><animate attributeName="stroke-dashoffset" from="140" to="0" dur="1.6s" fill="freeze"/></polygon>${pts.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="11" fill="#0B0A0D" stroke="${c}" stroke-width="2"><animate attributeName="r" values="0;11" dur=".5s" begin="${.3 + i * .25}s" fill="freeze"/></circle><text x="${x}" y="${y + 4.5}" text-anchor="middle" fill="${c}" font-family="JetBrains Mono" font-weight="700" font-size="12">${p[i]}</text>`).join('')}</g>`; },
+    cycle: c => `<g fill="none" stroke="${c}"><circle cx="48" cy="48" r="34" stroke-opacity=".2"/>${STAGES.map((s, i) => { const a = i / 6 * Math.PI * 2 - Math.PI / 2, on = s.id === STG; return `<circle cx="${(48 + Math.cos(a) * 34).toFixed(1)}" cy="${(48 + Math.sin(a) * 34).toFixed(1)}" r="${on ? 7 : 4}" fill="${on ? c : '#0B0A0D'}" stroke-width="1.6"${on ? '><animate attributeName="r" values="6;9;6" dur="2s" repeatCount="indefinite"/></circle>' : '/>'}`; }).join('')}<path d="M48 48L48 14" stroke-width="2"><animateTransform attributeName="transform" type="rotate" from="0 48 48" to="360 48 48" dur="8s" repeatCount="indefinite"/></path></g>`,
+    risk: c => `<g fill="none" stroke="${c}"><path d="M48 12L86 80H10z" stroke-width="2" stroke-linejoin="round"><animate attributeName="stroke-opacity" values="1;.4;1" dur="1.6s" repeatCount="indefinite"/></path><path d="M48 36v22" stroke-width="3.4" stroke-linecap="round"/><circle cx="48" cy="68" r="2.6" fill="${c}"/><path d="M60 46l-6 10 7 4-6 10" stroke-opacity=".5" stroke-dasharray="40" stroke-dashoffset="40"><animate attributeName="stroke-dashoffset" values="40;0;0;40" dur="4s" repeatCount="indefinite"/></path></g>`,
+    ra: c => `<g fill="none" stroke="${c}"><g><animateTransform attributeName="transform" type="rotate" from="0 48 48" to="360 48 48" dur="24s" repeatCount="indefinite"/>${Array.from({ length: 12 }, (_, i) => { const a = i / 12 * Math.PI * 2; return `<path d="M${(48 + Math.cos(a) * 30).toFixed(1)} ${(48 + Math.sin(a) * 30).toFixed(1)}L${(48 + Math.cos(a) * 42).toFixed(1)} ${(48 + Math.sin(a) * 42).toFixed(1)}" stroke-opacity=".5"/>`; }).join('')}</g><path d="M22 48q26-24 52 0q-26 24-52 0z" stroke-width="2"/><circle cx="48" cy="48" r="8" fill="${c}"><animate attributeName="r" values="6;9;6" dur="3s" repeatCount="indefinite"/></circle></g>`,
+    plan: c => `<g>${Array.from({ length: 7 }, (_, i) => { const a = Math.PI * (1 - i / 6), x = 48 + Math.cos(a) * 34, y = 62 - Math.sin(a) * 34; return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7" fill="none" stroke="${c}" stroke-opacity=".35" stroke-width="1.6"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="${c}" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;${(i / 8).toFixed(2)};${((i + 1) / 8).toFixed(2)};.95;1" dur="5s" repeatCount="indefinite"/></circle>`; }).join('')}<text x="48" y="70" text-anchor="middle" fill="${c}" font-family="JetBrains Mono" font-weight="700" font-size="14">7</text></g>`
+  };
+  const COL = { team: '#8FD3FF', client: '#FF7A8A', money: '#7BE0A6', partners: '#C9A6FF', risk: '#FF6A55', ra: '#FFD27A' };
+  const svg = h => `<svg viewBox="0 0 96 96" aria-hidden="true">${h}</svg>`;
+  /* циферблат 12 граней с радарной развёрткой */
+  function dial() {
+    const R = 136, cx = 170, cy = 170, P = ANG.map((a, i) => { const t = i / 12 * Math.PI * 2 - Math.PI / 2; return [cx + Math.cos(t) * R, cy + Math.sin(t) * R]; });
+    const lab = (p, i) => { const dx = p[0] - cx, dy = p[1] - cy, side = Math.abs(dx) < 12 ? 'middle' : dx > 0 ? 'start' : 'end'; return `<text x="${(p[0] + (side === 'start' ? 24 : side === 'end' ? -24 : 0)).toFixed(1)}" y="${(p[1] + (side === 'middle' ? (dy < 0 ? -26 : 34) : 4)).toFixed(1)}" text-anchor="${side}" style="font-size:11px">${ANG[i].n}</text>`; };
+    return `<svg viewBox="-90 -10 520 360"><defs><radialGradient id="swg"><stop offset="0" stop-color="${AC}" stop-opacity=".0"/><stop offset="1" stop-color="${AC}" stop-opacity=".28"/></radialGradient></defs>
+      <circle cx="${cx}" cy="${cy}" r="158" fill="none" stroke="rgba(255,178,26,.12)" stroke-dasharray="2 7"/>${[100, 64].map(r => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(241,238,230,.07)"/>`).join('')}
+      <path d="M${cx} ${cy}L${cx} ${cy - 150}A150 150 0 0 1 ${(cx + 150 * Math.sin(Math.PI / 5)).toFixed(1)} ${(cy - 150 * Math.cos(Math.PI / 5)).toFixed(1)}Z" fill="url(#swg)"><animateTransform attributeName="transform" type="rotate" from="0 ${cx} ${cy}" to="360 ${cx} ${cy}" dur="6s" repeatCount="indefinite"/></path>
+      <polygon class="oc" points="${P.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ')}"/>
+      ${P.map((p, i) => `<line class="ry" data-r="${i}" x1="${cx}" y1="${cy}" x2="${p[0].toFixed(1)}" y2="${p[1].toFixed(1)}"/>`).join('')}
+      <circle cx="${cx}" cy="${cy}" r="44" fill="rgba(255,178,26,.08)" stroke="${AC}" stroke-opacity=".6"><animate attributeName="r" values="42;48;42" dur="4s" repeatCount="indefinite"/></circle>
+      <text x="${cx}" y="${cy - 2}" text-anchor="middle" fill="${AC}" font-family="JetBrains Mono" font-weight="700" font-size="26">12</text><text x="${cx}" y="${cy + 18}" text-anchor="middle" fill="rgba(241,238,230,.6)" font-family="Manrope" font-weight="800" font-size="10" letter-spacing="1.5">ГРАНЕЙ</text>
+      ${P.map((p, i) => `<g class="nd" data-n="${i}"><circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="17"/><text x="${p[0].toFixed(1)}" y="${(p[1] + 4).toFixed(1)}" text-anchor="middle">${i + 1}</text>${lab(p, i)}</g>`).join('')}</svg>`;
+  }
+  let hT = 0;
+  function hero() {
+    $('#hv').innerHTML = dial();
+    const top = Q.slice().sort((a, b) => b.p - a.p), sv = $('#hv svg'); let k = 0;
+    const box = document.createElementNS('http://www.w3.org/2000/svg', 'foreignObject'); box.setAttribute('x', -40); box.setAttribute('y', 352); box.setAttribute('width', 420); box.setAttribute('height', 70);
+    box.innerHTML = '<div xmlns="http://www.w3.org/1999/xhtml" id="hvq" style="font:800 15px/1.35 Manrope,sans-serif;color:#F1EEE6;text-align:center;transition:opacity .5s"></div>'; sv.setAttribute('viewBox', '-90 -10 520 430'); sv.append(box);
+    clearInterval(hT); const step = () => { const q = top[k++ % 14], el = document.getElementById('hvq'); if (!el) return; el.style.opacity = 0; setTimeout(() => { el.textContent = '«' + tk(q.q) + '»'; el.style.opacity = 1; }, 450);
+      sv.querySelectorAll('.nd,.ry').forEach(e => e.classList.remove('lit')); ANG.forEach((_, i) => setTimeout(() => sv.querySelectorAll(`[data-n="${i}"],[data-r="${i}"]`).forEach(e => e.classList.add('lit')), 400 + i * 200)); };
+    step(); hT = setInterval(step, 4600);
+    $('#ex').innerHTML = top.slice(0, 5).map(q => `<button data-q="${q.id}">${esc(tk(q.q))}</button>`).join('');
+    $('#ex').querySelectorAll('button').forEach(b => b.onclick = () => open(b.dataset.q));
+  }
+  /* ---------- экспресс-диагностика ---------- */
+  function diag() {
+    const D = DIAG || {};
+    $('#sl').innerHTML = ZONES.map((z, i) => `<div class="zr"><div class="zh"><b>${z.n}</b><em id="zv${i}">${D[z.id] || '—'}</em></div><span>${z.q}</span><div class="zs">${[1, 2, 3, 4, 5].map(v => `<button data-z="${z.id}" data-v="${v}" class="${D[z.id] >= v ? 'on' : ''}">${v}</button>`).join('')}</div></div>`).join('');
+    $('#sl').querySelectorAll('.zs button').forEach(b => b.onclick = () => { DIAG = Object.assign({}, DIAG || {}, { [b.dataset.z]: +b.dataset.v }); LS.set('ra-biz-diag', DIAG); diag(); });
+    const n = ZONES.length, cx = 170, cy = 160, R = 120, pt = (i, v) => { const a = i / n * Math.PI * 2 - Math.PI / 2; return [cx + Math.cos(a) * R * v / 5, cy + Math.sin(a) * R * v / 5]; };
+    const vals = ZONES.map(z => D[z.id] || 0), filled = vals.filter(Boolean).length;
+    $('#rdr').innerHTML = `<svg viewBox="-60 0 460 330">${[1, 2, 3, 4, 5].map(l => `<polygon points="${ZONES.map((_, i) => pt(i, l).map(v => v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="rgba(241,238,230,${l === 5 ? .16 : .07})"/>`).join('')}
+      ${ZONES.map((z, i) => { const p = pt(i, 5.9), q = pt(i, 5); return `<line x1="${cx}" y1="${cy}" x2="${q[0].toFixed(1)}" y2="${q[1].toFixed(1)}" stroke="rgba(241,238,230,.07)"/><text x="${p[0].toFixed(1)}" y="${(p[1] + 4).toFixed(1)}" text-anchor="${Math.abs(p[0] - cx) < 14 ? 'middle' : p[0] > cx ? 'start' : 'end'}" fill="${vals[i] && vals[i] <= 2 ? '#FF7A6A' : 'rgba(241,238,230,.6)'}" font-family="Manrope" font-weight="800" font-size="11">${z.n}</text>`; }).join('')}
+      <polygon class="rp" points="${ZONES.map((_, i) => pt(i, vals[i] || .3).map(v => v.toFixed(1)).join(',')).join(' ')}" fill="rgba(255,178,26,.18)" stroke="${AC}" stroke-width="2"/>
+      ${ZONES.map((_, i) => { const p = pt(i, vals[i] || .3); return `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${vals[i] ? 5 : 2}" fill="${vals[i] && vals[i] <= 2 ? '#FF6A55' : AC}">${vals[i] && vals[i] <= 2 ? '<animate attributeName="r" values="4;8;4" dur="1.4s" repeatCount="indefinite"/>' : ''}</circle>`; }).join('')}
+      <text x="${cx}" y="${cy + 5}" text-anchor="middle" fill="${AC}" font-family="JetBrains Mono" font-weight="700" font-size="${filled ? 20 : 12}">${filled ? (vals.reduce((a, b) => a + b, 0) / Math.max(1, filled)).toFixed(1) : 'оцени зоны'}</text></svg>`;
+    if (filled < 3) { $('#wk').innerHTML = `<p class="mu" style="font-size:14px">Оцени хотя бы 3 зоны — и РаДар покажет, с чего начать.</p>`; return; }
+    const weak = ZONES.map((z, i) => ({ z, v: vals[i] })).filter(x => x.v).sort((a, b) => a.v - b.v).slice(0, 3);
+    const themes = Object.keys(T).filter(t => t !== 'any').map(t => ({ t, s: weak.reduce((a, w, k) => a + (T[t].zones.includes(w.z.id) ? 3 - k : 0), 0) })).filter(x => x.s > 0).sort((a, b) => b.s - a.s).slice(0, 4).map(x => x.t);
+    const rec = themes.map(t => Q.filter(q => q.t === t).sort((a, b) => b.p - a.p)[0]).filter(Boolean);
+    $('#wk').innerHTML = `<div class="k" style="color:#FF7A6A">тонкие места</div><div class="wz">${weak.map(w => `<span>${w.z.n} · ${w.v}/5</span>`).join('')}</div><div class="k" style="margin-top:12px">начни с этих вопросов</div><div class="wq">${rec.map(q => `<button data-q="${q.id}">${esc(tk(q.q))} →</button>`).join('')}</div>`;
+    $('#wk').querySelectorAll('[data-q]').forEach(b => b.onclick = () => open(b.dataset.q));
+  }
+  /* промо разбора команды */
+  function teamPromo() {
+    const P = Array.from({ length: 6 }, (_, i) => { const a = i / 6 * Math.PI * 2 - Math.PI / 2; return [130 + Math.cos(a) * 86, 110 + Math.sin(a) * 86]; }), C = ['#FFB21A', '#8FD3FF', '#7BE0A6', '#FF7A8A', '#C9A6FF', '#FFD27A'];
+    $('#tmp').innerHTML = `<div><div class="k">новый инструмент · для собственников</div><h2>Разбор команды по методу РаДар</h2><p class="mu">Впиши людей, их даты и роли — РаДар соберёт карту команды: сильные стороны каждого, слабые места, лучшие пары, зоны трения и кого не хватает. С анимацией, по шагам.</p><span class="btn pri" style="margin-top:6px">Разобрать мою команду →</span></div>
+      <svg viewBox="0 0 260 220" fill="none">${P.map((a, i) => P.slice(i + 1).map((b, j) => `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${(i + j) % 3 ? 'rgba(241,238,230,.12)' : AC}" stroke-opacity="${(i + j) % 3 ? 1 : .6}" stroke-dasharray="200" stroke-dashoffset="200"><animate attributeName="stroke-dashoffset" values="200;0;0;200" dur="6s" begin="${((i * 6 + j) * .12).toFixed(2)}s" repeatCount="indefinite"/></line>`).join('')).join('')}
+      <circle cx="130" cy="110" r="22" fill="rgba(255,178,26,.1)" stroke="${AC}"><animate attributeName="r" values="20;26;20" dur="4s" repeatCount="indefinite"/></circle><text x="130" y="115" text-anchor="middle" fill="${AC}" font-family="JetBrains Mono" font-weight="700" font-size="14">7</text>
+      ${P.map((p, i) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="14" fill="#0B0A0D" stroke="${C[i]}" stroke-width="2"><animate attributeName="r" values="12;16;12" dur="3s" begin="${i * .4}s" repeatCount="indefinite"/></circle><text x="${p[0].toFixed(1)}" y="${(p[1] + 4).toFixed(1)}" text-anchor="middle" fill="${C[i]}" font-family="JetBrains Mono" font-weight="700" font-size="11">${[1, 4, 8, 3, 6, 2][i]}</text>`).join('')}</svg>`;
+  }
+  /* ---------- библиотека ---------- */
+  const rank = Q.slice().sort((a, b) => b.p - a.p).map(q => q.id);
+  function card(q, i) { const s = sph(q.s), r = rank.indexOf(q.id); return `<button class="qc" data-q="${q.id}" style="--sc:${s.c};animation-delay:${Math.min(i, 16) * .03}s">${r < 10 ? `<span class="rk">#${r + 1}</span>` : ''}<div class="qt">${esc(tk(q.q))}</div><div class="qm"><span>${s.i} ${s.n}</span><span class="dd" title="глубина ${q.d} — ${DEPTH[q.d - 1].n}">${[1, 2, 3, 4, 5].map(k => `<i class="${k <= q.d ? 'f' : ''}"></i>`).join('')}</span><span class="fl">🔥<s style="--p:${q.p}%"></s></span></div></button>`; }
+  function renderLib() {
+    $('#tabs').innerHTML = [{ id: 'all', n: 'Все', i: '◎' }].concat(SPH).map(s => `<button data-s="${s.id}" class="${SP === s.id ? 'on' : ''}"><i>${s.i}</i>${s.n}<small>${s.id === 'all' ? Q.length : Q.filter(q => q.s === s.id).length}</small></button>`).join('');
+    $('#tabs').querySelectorAll('button').forEach(b => b.onclick = () => { SP = b.dataset.s; LIM = 24; renderLib(); });
+    $('#dch').innerHTML = ['Любая глубина'].concat(DEPTH.map((d, i) => (i + 1) + ' · ' + d.n)).map((t, i) => `<button data-d="${i}" class="${DP === i ? 'on' : ''}">${t}</button>`).join('');
+    $('#dch').querySelectorAll('button').forEach(b => b.onclick = () => { DP = +b.dataset.d; LIM = 24; renderLib(); });
+    const qs = QS.toLowerCase(), L = Q.filter(q => (SP === 'all' || q.s === SP) && (!DP || q.d === DP) && (!qs || tk(q.q).toLowerCase().includes(qs))).sort((a, b) => b.p - a.p);
+    $('#grid').innerHTML = L.slice(0, LIM).map(card).join('') || `<p class="mu">Такого вопроса пока нет — задай его вверху, РаДар разберёт.</p>`;
+    $('#more').hidden = L.length <= LIM; $('#grid').querySelectorAll('.qc').forEach(b => b.onclick = () => open(b.dataset.q));
+  }
+  $('#more').onclick = () => { LIM += 24; renderLib(); };
+  $('#qs').addEventListener('input', e => { QS = e.target.value; renderLib(); });
+  /* ---------- ответ ---------- */
+  const TG = (window.RA_CONTACT || {}).tg || 'iphonra', WA = (window.RA_CONTACT || {}).wa || '375445457757';
+  const tgI = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M21.5 3.6 2.9 10.8c-1.3.5-1.3 1.2-.2 1.5l4.8 1.5 1.8 5.6c.2.6.1.9.8.9.5 0 .7-.2 1-.5l2.3-2.2 4.8 3.5c.9.5 1.5.2 1.7-.8l3.2-15c.3-1.3-.5-1.9-1.6-1.4z"/></svg>';
+  const waI = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm4.5 12.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.4-.2z"/></svg>';
+  function myName() { try { const u = JSON.parse(localStorage.getItem('ra-user') || 'null'); return (u && (u.name || (u.user && u.user.name))) || (last && last.n) || ''; } catch (e) { return ''; } }
+  function consultMsg(qText, ds, gen) {
+    const nm = myName(), st = STAGES.find(s => s.id === STG), end = G === 'm' ? 'а' : G === 'f' ? '' : '(а)'; let code = ''; if (validDs(ds) && window.RACODE) { try { code = RACODE.code(ds).pos.map(p => red(p.v)).join('·'); } catch (e) {} }
+    const weak = DIAG ? ZONES.filter(z => DIAG[z.id] && DIAG[z.id] <= 2).map(z => z.n.toLowerCase()) : [], team = LS.get('ra-team', null);
+    let m = `Здравствуйте, Александр!${nm ? ' Меня зовут ' + nm + '.' : ''}\n` + (gen ? `Я предприниматель, нашёл${end} вас через бизнес-разбор на ra-dar.club.` : `Я разобрал${end} на ra-dar.club бизнес-вопрос: «${qText}».`);
+    m += `\nСтадия бизнеса: ${st ? st.n.toLowerCase() : '—'}.`;
+    if (weak.length) m += `\nСлабые зоны по экспресс-диагностике: ${weak.join(', ')}.`;
+    if (team && team.length) m += `\nКоманда: ${team.length} чел. (${team.slice(0, 5).map(p => p.n + (p.r ? ' — ' + p.r : '')).join(', ')}).`;
+    if (validDs(ds)) m += `\nМоя дата рождения: ${ds}${code ? ', код ' + code : ''}.`;
+    return m + `\nХочу бизнес-разбор: разобрать ситуацию целиком и получить план. Подскажите стоимость и ближайшее время.`;
+  }
+  function ctaHTML(qText, ds, gen) {
+    const m = consultMsg(qText, ds, gen), t = encodeURIComponent(m);
+    return `<div><div class="k">бизнес-разбор · Александр Ра</div><h2>${gen ? 'Ситуация сложнее, чем вопрос из библиотеки? Разберите её с Александром' : '12 граней подсветили картину. Александр разберёт твой бизнес целиком'}</h2>
+      <p class="mu">На бизнес-разборе Александр смотрит на собственника, команду, партнёров и деньги вместе: коды людей, роли, точки трения — и даёт план, что менять первым. Сообщение уже собрано из твоих ответов.</p>
+      <div class="msg">${esc(m)}</div>
+      <div class="btns"><a class="btn pri" href="https://t.me/${TG}?text=${t}" target="_blank" rel="noopener" data-c="tg">${tgI} Написать в Telegram</a><a class="btn wa" href="https://wa.me/${WA}?text=${t}" target="_blank" rel="noopener" data-c="wa">${waI} WhatsApp</a><a class="btn" href="team">Разобрать команду →</a></div></div>
+      <div>${dial().replace('<svg ', '<svg class="cv" ')}</div>`;
+  }
+  function body(a, th, q, ds) {
+    const P = validDs(ds) && window.RACODE ? (() => { try { return RACODE.code(ds).pos.map(p => red(p.v)); } catch (e) { return null; } })() : null, c = COL[a.id] || AC;
+    if (a.id === 'code') {
+      if (!P) return { v: V.code(c), h: `<p>${esc(tk(th.codeH))}</p><p class="mu">Введи свою дату рождения — РаДар покажет, через какую силу ты ведёшь бизнес и где твоя тень как собственника.</p><div class="din"><input id="cdi" inputmode="numeric" placeholder="ДД.ММ.ГГГГ" maxlength="10"><button class="btn sm pri" id="cdb">Открыть</button></div>` };
+      const E = RACODE.E, r = P[2], s = P[3], er = E[r], es = E[s];
+      return { v: V.code(c, P), h: `<div class="dg">${P.map((v, i) => `<div><span>${v}</span><em>${['созн.', 'действ.', 'реализ.', 'суть'][i]}</em></div>`).join('')}</div><p>${esc(tk(th.codeH))}</p><p>Твоя реализация — <b>${r} · ${esc(er.noun)}</b>: в деле ${esc(er.sph.work)}; в деньгах ${esc(er.sph.money)}. Дар собственника — ${esc(er.gift)}. Тень, которая включается в этой ситуации, — ${esc(er.shadow)}.</p><p class="mu">Суть ${s} (${esc(es.noun)}) — ради чего ты строишь: ${esc(es.ess)}.</p>` };
+    }
+    if (a.id === 'cycle') {
+      const st = STAGES.find(x => x.id === STG); let extra = ''; if (validDs(ds)) { const [d, m] = ds.split('.'); const py = red(red(d) + red(m) + red(new Date().getFullYear())); extra = `<p><b>Твой личный год ${py}</b> — ${PY[py]}.</p>`; }
+      return { v: V.cycle(c), h: `<p><b>Стадия: ${st.n}.</b> ${esc(st.t)}</p><p>${esc(tk(th.cycle))}</p>${extra}` };
+    }
+    if (a.id === 'plan') return { v: V.plan(c), h: `<ol>${th.plan.map(x => `<li>${esc(tk(x))}</li>`).join('')}</ol>` };
+    return { v: V[a.id](c), h: `<p>${esc(tk(th[a.id]))}</p>` };
+  }
+  function open(id, custom) {
+    let q, thId;
+    if (custom) { thId = classify(custom); q = { id: 'custom', s: 'owner', d: 3, p: 0, t: thId, q: custom, custom: true }; const same = Q.find(x => x.t === thId); if (same) q.s = same.s; }
+    else { q = Q.find(x => x.id === id); if (!q) return; thId = q.t; }
+    const th = T[thId], s = sph(q.s), qText = q.custom ? q.q : tk(q.q), ds = $('#ad').value;
+    if (validDs(ds)) LS.set('radar-last', Object.assign({}, last || {}, { d: ds }));
+    const hist = LS.get('ra-ask-hist', []); LS.set('ra-ask-hist', [qText].concat(hist.filter(x => x !== qText)).slice(0, 8));
+    if (window.RALOG) RALOG.add({ k: 'biz', key: 'biz:' + (q.custom ? qText.slice(0, 40) : q.id), t: 'Бизнес-вопрос · ' + qText, sum: tk(th.core), tags: [s.n, DEPTH[q.d - 1].n] });
+    try { history.pushState({ q: q.id }, '', 'biz?' + (q.custom ? 'my=' + encodeURIComponent(qText) : 'q=' + q.id)); } catch (e) {}
+    const free = authed() ? 12 : 9;
+    const blocks = ANG.map((a, i) => { const b = body(a, th, q, ds), lk = i >= free;
+      return `<div class="ag${lk ? ' lk' : ''}" data-i="${i}"><div class="av">${svg(b.v)}</div><div class="ab"><div class="an"><i>${String(i + 1).padStart(2, '0')}</i><b>${a.n}</b></div><div class="as">${a.s}</div>${b.h}</div>${lk ? `<div class="lko"><div><b>Грань ${i + 1} · ${a.n}</b><button class="btn sm pri" data-login>Открыть бесплатно</button></div></div>` : ''}</div>`; }).join('');
+    const rel = Q.filter(x => x.id !== q.id && (x.t === thId || (x.s === q.s && x.d === Math.min(5, q.d + 1)))).sort((a, b) => (b.d > q.d) - (a.d > q.d) || b.p - a.p).slice(0, 6);
+    const teamish = ['trust', 'hiring', 'delegation', 'conflict', 'motivation', 'leader', 'partnerloss', 'scale'].includes(thId);
+    $('#aw').innerHTML = `<button class="back" id="bk">← Все бизнес-вопросы</button>
+      <div class="ah" style="--sc:${s.c}"><div><div class="tags"><span class="s">${s.i} ${s.n}</span><span>глубина ${q.d} · ${DEPTH[q.d - 1].n}</span><span>стадия: ${STAGES.find(x => x.id === STG).n}</span>${q.custom ? '<span>твой вопрос</span>' : `<span>#${rank.indexOf(q.id) + 1} по частоте</span>`}</div>
+        <h1>${esc(qText)}</h1>
+        <div class="core"><small>${q.custom ? 'первый взгляд системы' : 'суть ответа'}</small>${esc(tk(th.core))}</div>
+        <div class="gauge" id="gau">${DEPTH.map((d, i) => `<div class="${i < q.d ? 'f' : ''}${i === q.d - 1 ? ' cur' : ''}"><i style="transition-delay:${i * .15}s"></i><span>${d.n}</span></div>`).join('')}</div>
+        ${q.custom ? '<p class="mu" style="font-size:14px;margin-top:14px">Это ответ по 12 граням РаДар. Каждый бизнес уникален — разбор твоей ситуации целиком даёт Александр (ниже).</p>' : ''}</div>
+        <div class="prism" id="pr">${dial()}</div></div>
+      <div class="angs" id="angs">${blocks}</div>
+      ${teamish ? `<a class="tmp" href="team" style="margin-top:28px;display:grid">${$('#tmp').innerHTML.replace('Разобрать мою команду →', 'Разобрать команду по РаДар →')}</a>` : ''}
+      <div class="sec" style="padding-top:44px"><div class="k">3 вопроса собственнику</div><h2 style="font-size:clamp(26px,3.4vw,38px);margin:8px 0 0">Ответь честно — здесь начинается решение</h2><div class="q3">${th.q3.map((x, i) => `<div><i>0${i + 1}</i>${esc(tk(x))}</div>`).join('')}</div></div>
+      ${rel.length ? `<div class="sec" style="padding-top:44px"><div class="k">копни глубже</div><h2 style="font-size:clamp(26px,3.4vw,38px);margin:8px 0 0">Рядом с этим вопросом</h2><div class="rel">${rel.map(card).join('')}</div></div>` : ''}
+      <div class="cta" id="ctaA">${ctaHTML(qText, ds)}</div>`;
+    $('#lib').hidden = true; $('#top').hidden = true; $('#ans').hidden = false; window.scrollTo(0, 0);
+    $('#bk').onclick = () => { try { history.pushState(null, '', 'biz'); } catch (e) {} back(); };
+    $('#aw').querySelectorAll('.rel .qc').forEach(b => b.onclick = () => open(b.dataset.q));
+    $('#aw').querySelectorAll('[data-login]').forEach(b => b.onclick = () => RAShell.auth('reg', () => open(id, custom), { title: 'Открой все 12 граней', sub: 'Бесплатно. Разбор сохранится в профиль, а «Риски», «Взгляд Ра» и план на 7 дней откроются сразу.' }));
+    $('#aw').querySelectorAll('[data-c]').forEach(b => b.addEventListener('click', () => { if (window.RALOG) RALOG.add({ k: 'ra-contact', key: 'ra-contact:biz:' + qText.slice(0, 30), t: 'Запрос на бизнес-разбор · ' + qText }); }));
+    const cdb = $('#cdb'); if (cdb) { $('#cdi').addEventListener('input', mask); cdb.onclick = () => { const v = $('#cdi').value; if (!validDs(v)) { $('#cdi').style.borderColor = '#FF6A55'; return; } $('#ad').value = v; open(id, custom); setTimeout(() => { const el = document.querySelector('.ag[data-i="7"]'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 400); }; }
+    setTimeout(() => $('#gau').classList.add('on'), 200);
+    const pr = $('#pr svg'), io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; const i = +e.target.dataset.i; e.target.classList.add('on'); pr.querySelectorAll(`[data-n="${i}"]`).forEach(x => x.classList.add('lit')); io.unobserve(e.target); }), { threshold: .25 });
+    $('#aw').querySelectorAll('.ag').forEach(x => io.observe(x));
+    ANG.forEach((_, i) => setTimeout(() => pr.querySelectorAll(`[data-r="${i}"]`).forEach(x => x.classList.add('lit')), 300 + i * 140));
+  }
+  function back() { $('#ans').hidden = true; $('#lib').hidden = false; $('#top').hidden = false; window.scrollTo(0, 0); }
+  addEventListener('popstate', () => { const p = new URLSearchParams(location.search); if (p.get('q')) open(p.get('q')); else if (p.get('my')) open(null, p.get('my')); else back(); });
+  $('#ago').onclick = () => { const t = $('#aq').value.trim(); if (t.length < 6) { $('#aq').focus(); $('#aq').placeholder = 'Опиши ситуацию хотя бы в несколько слов…'; return; } const m = Q.find(x => tk(x.q).toLowerCase() === t.toLowerCase()); m ? open(m.id) : open(null, t); };
+  $('#nq').textContent = Q.length;
+  addEventListener('ra-auth', () => { const p = new URLSearchParams(location.search); if (p.get('q')) open(p.get('q')); else if (p.get('my')) open(null, p.get('my')); });
+  hero(); diag(); teamPromo(); renderLib();
+  $('#ctaLib').innerHTML = ctaHTML('', $('#ad').value, true);
+  const p0 = new URLSearchParams(location.search); if (p0.get('q')) open(p0.get('q')); else if (p0.get('my')) open(null, p0.get('my'));
+})();
+</script>
+</body>
+
+</html>

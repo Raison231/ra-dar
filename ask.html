@@ -134,7 +134,7 @@ a{color:inherit}h1,h2,h3{margin:0;font-weight:800;letter-spacing:-.045em;line-he
  </div>
  <div class="hv prism" id="hv"></div>
 </div>
-<div class="w"><div class="nums"><div><b id="nq">70</b><span>вопросов в библиотеке</span></div><div><b>8</b><span>граней каждого ответа</span></div><div><b>5</b><span>уровней глубины</span></div><div><b>5</b><span>сфер жизни</span></div></div></div>
+<div class="w"><div class="nums"><div><b id="nq">210</b><span>вопросов в библиотеке</span></div><div><b>8</b><span>граней каждого ответа</span></div><div><b>5</b><span>уровней глубины</span></div><div><b>5</b><span>сфер жизни</span></div></div></div>
 </section>
 
 <main id="lib">
@@ -156,9 +156,9 @@ a{color:inherit}h1,h2,h3{margin:0;font-weight:800;letter-spacing:-.045em;line-he
 
 <section id="ans" hidden><div class="w" id="aw"></div></section>
 
-<footer class="foot"><div class="w"><span>Система «РаДар» · Александр Ра</span><a href="consult">Консультация Александра</a><a href="key">Ключ к человеку</a><a href="rentgen">Рентген Ра</a><a href="./">Главная</a></div></footer>
+<footer class="foot"><div class="w"><span>Система «РаДар» · Александр Ра</span><a href="consult">Консультация Александра</a><a href="biz">Бизнес-разбор</a><a href="team">Разбор команды</a><a href="key">Ключ к человеку</a><a href="rentgen">Рентген Ра</a><a href="./">Главная</a></div></footer>
 
-<script src="ra-api.js?v=20261225a"></script><script src="ra-shell.js?v=20261225a"></script><script src="ra-code.js?v=20261225a"></script><script src="ra-modules.js?v=20261225a"></script><script src="ra-log.js?v=20261225a"></script><script src="ra-ask.js?v=20261225a"></script>
+<script src="ra-api.js?v=20261226a"></script><script src="ra-shell.js?v=20261226a"></script><script src="ra-code.js?v=20261226a"></script><script src="ra-modules.js?v=20261226a"></script><script src="ra-log.js?v=20261226a"></script><script src="ra-ask.js?v=20261226a"></script><script src="ra-ask-more.js?v=20261226a"></script>
 <script>
 RAShell('ask');
 (function () {
@@ -171,7 +171,7 @@ RAShell('ask');
   /* пол: токены [м|ж|н] и окончания (а)/(ла) */
   const tk = s => String(s).replace(/\[([^\]|]*)\|([^\]|]*)(?:\|([^\]]*))?\]/g, (_, a, b, c) => G === 'm' ? a : G === 'f' ? b : (c != null ? c : a))
     .replace(/нужен\(на\)/g, G === 'm' ? 'нужна' : G === 'f' ? 'нужен' : 'нужен(на)').replace(/бывшего\(ую\)/g, G === 'f' ? 'бывшую' : 'бывшего')
-    .replace(/([А-Яа-яЁё]+)\((а|ла)\)/g, (_, b, x) => G === 'm' ? b + x : G === 'f' ? b : b + '(' + x + ')');
+    .replace(/([А-Яа-яЁё]+)лся\(лась\)/g, (_, b) => G === 'm' ? b + 'лась' : G === 'f' ? b + 'лся' : b + 'лся(лась)').replace(/([А-Яа-яЁё]+)\((а|ла)\)/g, (_, b, x) => G === 'm' ? b + x : G === 'f' ? b : b + '(' + x + ')');
   const sph = id => SPH.find(s => s.id === id) || SPH[2];
   const red = n => { n = Math.abs(+n || 0); while (n > 9) n = String(n).split('').reduce((a, b) => a + +b, 0); return n; };
   const validDs = s => /^\d{2}\.\d{2}\.\d{4}$/.test(s || '') && (() => { const [d, m, y] = s.split('.').map(Number); const D = new Date(y, m - 1, d); return D.getDate() === d && D.getMonth() === m - 1 && y > 1900 && y <= new Date().getFullYear(); })();
