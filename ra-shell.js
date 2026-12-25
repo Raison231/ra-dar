@@ -118,7 +118,7 @@ body.rs-hs:not(.rs-so) .rs-sb{transform:rotate(180deg);right:23px}body.rs-hs:not
     let el = document.getElementById('nav'); if (!el) { el = document.createElement('header'); el.id = 'nav'; document.body.prepend(el); }
     const s = RA.session(), u = s && s.user, A = k => ACTIVE === k ? 'on' : '';
     el.className = 'rs-h'; el.innerHTML = `<div class="rs-w"><a class="rs-lg" href="${HREF.home}">${LOGO}РаДар</a>
-      <a class="rs-l ${A('tests')}" href="${HREF.tests}">Тесты</a><a class="rs-l ${A('people')}" href="${HREF.people}">Люди</a><a class="rs-l ${A('cab')}" href="${HREF.cab}">Кабинет</a><a class="rs-l ${A('ra')}" href="${HREF.ra}">Александр Ра</a><a class="rs-l ${A('key')}" href="${MIRROR ? 'https://ra-dar.club/key' : 'key'}">Ключ к человеку</a><a class="rs-l ${A('club')}" href="${MIRROR ? 'https://ra-dar.club/club' : 'club'}" style="color:#E8C27A">Клуб</a>
+      <a class="rs-l ${A('tests')}" href="${HREF.tests}">Тесты</a><a class="rs-l ${A('people')}" href="${HREF.people}">Люди</a><a class="rs-l ${A('cab')}" href="${HREF.cab}">Кабинет</a><a class="rs-l ${A('ra')}" href="${HREF.ra}">Александр Ра</a><a class="rs-l ${A('key')}" href="${MIRROR ? 'https://ra-dar.club/key' : 'key'}">Ключ к человеку</a><a class="rs-l ${A('ask')}" href="${MIRROR ? 'https://ra-dar.club/ask' : 'ask'}">Вопросы</a><a class="rs-l ${A('club')}" href="${MIRROR ? 'https://ra-dar.club/club' : 'club'}" style="color:#E8C27A">Клуб</a>
       <span class="rs-sp"></span><button class="rs-ib" id="rsBell" aria-label="Уведомления">${ico('bell', 19)}</button>
       ${u ? `<button class="rs-av" id="rsMe" aria-label="Меню профиля">${avIn(u)}</button>` : `<button class="rs-in g rs-in-s" data-auth="login" aria-label="Войти">${ico('key', 16)}<span>Войти</span></button>`}</div>`;
     el.querySelectorAll('[data-auth]').forEach(b => b.onclick = () => RAShell.auth(b.dataset.auth));
@@ -145,7 +145,7 @@ body.rs-hs:not(.rs-so) .rs-sb{transform:rotate(180deg);right:23px}body.rs-hs:not
     if (!el) { el = document.createElement('aside'); el.id = 'rsSide'; el.className = 'rs-side'; document.body.append(el); addEventListener('resize', () => document.body.classList.toggle('rs-hs', W())); }
     let open; try { open = JSON.parse(localStorage.getItem('ra-side') || 'null'); } catch (e) {} if (open == null) open = innerWidth >= 1440;
     const ext = h => MIRROR ? 'https://ra-dar.club/' + h : h, C = HREF.cab;
-    const G = [['Начать', [['home', 'Главная', 'Карта системы и твой путь', HREF.home, 'home'], ['reading', 'Разбор по дате', 'Матрица, персонаж, 3 уровня', ext('reading'), 'reading'], ['rentgen', 'Рентген Ра', '10 вопросов · 12 граней', ext('rentgen?go=1'), 'rentgen'], ['key', 'Ключ к человеку', 'Как говорить с другими', ext('key'), 'key']]],
+    const G = [['Начать', [['home', 'Главная', 'Карта системы и твой путь', HREF.home, 'home'], ['reading', 'Разбор по дате', 'Матрица, персонаж, 3 уровня', ext('reading'), 'reading'], ['rentgen', 'Рентген Ра', '10 вопросов · 12 граней', ext('rentgen?go=1'), 'rentgen'], ['key', 'Ключ к человеку', 'Как говорить с другими', ext('key'), 'key'], ['ask', 'Вопросы жизни', 'Любой вопрос с 8 сторон', ext('ask'), 'ask']]],
       ['Инструменты', [['matrix', 'Матрица', 'Числа и 12 граней', HREF.matrix, 'matrix'], ['compat', 'Совместимость', 'Две даты — тип союза', ext('compat'), 'compat'], ['scan', 'Считывание лица', 'Эмоции камерой', ext('scan/'), 'scan'], ['tracker', 'Трекер 21 день', 'Привычки по дням', ext('tracker'), 'tracker'], ['tests', 'Все тесты', '13 тестов на торе', HREF.tests, 'tests']]],
       ['Люди', [['people', 'Связи', 'Мэтчинг по коду', HREF.people, 'people'], ['system', 'Александр Ра', 'Автор системы', HREF.ra, 'ra'], ['club', 'Клуб РаДар', 'Полная версия', ext('club'), 'club']]]];
     if (u) G.push(['Мой РаДар', [['cab', 'Профиль', 'Витрина и дерево связей', C + '?tab=profile', 'cab'], ['products', 'Бизнес', 'Услуги и кейсы', C + '?tab=biz', 'biz'], ['tracker', 'Челленджи', '3 · 7 · 21 день', C + '?tab=ch', 'ch']]]);
@@ -174,6 +174,8 @@ body.rs-hs:not(.rs-so) .rs-sb{transform:rotate(180deg);right:23px}body.rs-hs:not
       test: '<ellipse cx="12" cy="12" rx="9" ry="5"/><circle cx="12" cy="12" r="2" fill="currentColor"/>',
       key: '<circle cx="8" cy="12" r="4"/><path d="M12 12h9M17 12v3M20 12v2"/>',
       club: '<path d="M4 17l-1-9 5 4 4-7 4 7 5-4-1 9z"/><path d="M4 20h16"/>',
+      ask: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7"/><circle cx="12" cy="17" r=".8" fill="currentColor"/>',
+      consult: '<circle cx="8.5" cy="12" r="5.5"/><circle cx="15.5" cy="12" r="5.5"/>',
       sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
       moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
       out: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/>'
@@ -181,7 +183,7 @@ body.rs-hs:not(.rs-so) .rs-sb{transform:rotate(180deg);right:23px}body.rs-hs:not
     const light = document.documentElement.dataset.theme === 'light';
     m.innerHTML = `<a class="rs-mh" href="${C}?tab=profile">${ava(u, 52)}<div><b>${esc(u.name || u.login)}</b><small>@${esc(u.login)}</small></div><span class="rs-mgo">${I('<path d="M9 6l6 6-6 6"/>')}</span></a>
       <div class="rs-mq">${[['prof', 'Мой профиль', 'profile'], ['biz', 'Бизнес', 'biz'], ['read', 'Разборы', 'profile#log'], ['link', 'Связи', 'links']].map(x => `<a href="${C}?tab=${x[2]}" class="q">${I(IC[x[0]])}<span>${x[1]}</span></a>`).join('')}</div>
-      <div class="rs-ml">${[['cab', 'Кабинет', C], ['test', 'Тесты', HREF.tests], ['key', 'Ключ к человеку', MIRROR ? 'https://ra-dar.club/key' : 'key'], ['club', 'Клуб РаДар', MIRROR ? 'https://ra-dar.club/club' : 'club']].map(x => `<a href="${x[2]}">${I(IC[x[0]])}<span>${x[1]}</span></a>`).join('')}</div>
+      <div class="rs-ml">${[['cab', 'Кабинет', C], ['test', 'Тесты', HREF.tests], ['key', 'Ключ к человеку', MIRROR ? 'https://ra-dar.club/key' : 'key'], ['ask', 'Вопросы жизни', MIRROR ? 'https://ra-dar.club/ask' : 'ask'], ['consult', 'Консультация Ра', MIRROR ? 'https://ra-dar.club/consult' : 'consult'], ['club', 'Клуб РаДар', MIRROR ? 'https://ra-dar.club/club' : 'club']].map(x => `<a href="${x[2]}">${I(IC[x[0]])}<span>${x[1]}</span></a>`).join('')}</div>
       <div class="rs-mf"><button id="rsTh" class="th ${light ? 'l' : ''}"><i>${I(IC.moon)}${I(IC.sun)}</i><span>${light ? 'Светлая тема' : 'Тёмная тема'}</span><em></em></button><button id="rsOut">${I(IC.out)}<span>Выйти</span></button></div>`;
     document.body.append(m);
     m.querySelector('#rsTh').onclick = ev => { ev.stopPropagation(); const r = document.documentElement; r.dataset.theme = r.dataset.theme === 'light' ? 'dark' : 'light'; try { localStorage.setItem('ra-theme', JSON.stringify(r.dataset.theme)); localStorage.setItem('radar-theme', JSON.stringify(r.dataset.theme)); } catch (x) {} const b = ev.currentTarget, L = r.dataset.theme === 'light'; b.classList.toggle('l', L); b.querySelector('span').textContent = L ? 'Светлая тема' : 'Тёмная тема'; };
