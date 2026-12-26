@@ -39,7 +39,7 @@
       return { sent, left: q.length, id: last && last.id };
     },
     follow(name, contact, source) { return call('POST', '/api/follow', { name, contact, source }); },
-    stream(path, on) { try { const es = new EventSource(base + path); ['result', 'state', 'follower', 'user', 'news'].forEach(ev => es.addEventListener(ev, e => { try { on(ev, JSON.parse(e.data)); } catch (x) {} })); es.onopen = () => on('open'); es.onerror = () => on('error'); return es; } catch (e) { return null; } },
+    stream(path, on) { try { const es = new EventSource(base + path); ['result', 'state', 'follower', 'user', 'news', 'act'].forEach(ev => es.addEventListener(ev, e => { try { on(ev, JSON.parse(e.data)); } catch (x) {} })); es.onopen = () => on('open'); es.onerror = () => on('error'); return es; } catch (e) { return null; } },
     me: () => LSg('ra-me', { name: '', contact: '' }), setMe: m => LSs('ra-me', m),
     /* пакеты: встроенные + из кабинета Ра (кабинет может переписать встроенный) */
     packs(pub) {

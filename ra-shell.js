@@ -290,7 +290,7 @@ body.rs-hs:not(.rs-so) .rs-sb{transform:rotate(180deg);right:23px}body.rs-hs:not
   window.raEsc = esc;
   /* карточка теста для сетки */
   window.raTestCard = (p, pub) => {
-    const n = (pub && pub.packCounts && pub.packCounts[p.id]) || 0, live = pub && pub.state && pub.state.activePack === p.id, tags = [];
+    const n = (pub && pub.packCounts && pub.packCounts[p.id]) || 0, live = pub && pub.state && pub.state.live && pub.state.live.on && pub.state.live.pack === p.id, tags = [];
     if (live) tags.push(['В эфире', '#FF4B3E']); if (p.st && RA.PST[p.st] && p.st !== 'new') tags.push(RA.PST[p.st]); if (RA.isNew(p)) tags.push(['NEW', '#FF6A55']);
     const qn = (p.id === 'rentgen' && !(p.q || []).length) ? 10 : Math.min(10, (p.q || []).length);
     return `<a class="tc" href="test?p=${esc(p.id)}" style="--pc:${esc(p.c || '#E8C27A')}"><div class="tags">${tags.map(t => `<span class="pst" style="--pc:${t[1]}">${t[0]}</span>`).join('')}</div><span class="em">${esc(p.em || '✦')}</span><h3>${esc(p.n)}</h3><p>${esc(p.d || '')}</p>

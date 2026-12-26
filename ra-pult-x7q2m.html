@@ -102,6 +102,18 @@ svg.viz{width:100%;height:auto;display:block;overflow:visible;font-family:var(--
 .pf{display:grid;gap:10px}.pf .li{align-items:flex-start}
 .ustat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px 0}.ustat div{border:1px solid var(--ln);border-radius:14px;padding:8px;text-align:center}.ustat b{display:block;font:800 20px var(--num)}.ustat span{font-size:11px;color:var(--mu)}
 @media(min-width:900px){.pg{max-width:1180px}}
+
+.studio{border:1px solid color-mix(in srgb,var(--ac) 45%,transparent);border-radius:26px;padding:18px;margin-bottom:12px;background:radial-gradient(80% 90% at 100% 0%,color-mix(in srgb,var(--ac) 14%,transparent),transparent 70%),var(--cd)}
+.st-h{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:10px}.st-h h3{margin:2px 0 0;font-size:22px;letter-spacing:-.02em}
+.st-g{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}.st-g>.st-pv{order:-1}
+.st-sc,.st-ly{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.st-sc button,.st-ly button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 8px;text-align:left;padding:10px;border-radius:14px;border:1px solid var(--ln);background:var(--bg2);color:var(--fg);cursor:pointer;font:inherit}.st-sc i,.st-ly i{grid-row:1/3;font-style:normal;font-size:20px}.st-sc b,.st-ly b{font-size:14px}.st-sc span,.st-ly span{font-size:11px;color:var(--mu);line-height:1.25}
+.st-sc button.on,.st-ly button.on{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 14%,var(--bg2));box-shadow:0 0 0 1px var(--ac) inset}
+@media(max-width:520px){.st-sc,.st-ly{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.st-sp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:6px}@media(max-width:520px){.st-sp{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.st-sp .btn{grid-column:1/-1}}
+.st-on{display:flex;align-items:center;gap:10px;margin-top:8px;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--ac) 14%,transparent);border:1px solid color-mix(in srgb,var(--ac) 50%,transparent);font-size:14px}.st-on span{flex:1}
+.st-hint{margin-top:8px;font-size:13px;color:var(--mu)}
+.st-pv{display:flex;flex-direction:column;align-items:center;gap:6px}.st-box{position:relative;width:100%;border-radius:16px;overflow:hidden;border:1px solid var(--ln);background:#000}.st-box.v{aspect-ratio:9/16;max-width:260px}.st-box.h{max-width:560px}.st-box.sq{max-width:340px}.st-box.h{aspect-ratio:16/9}.st-box.sq{aspect-ratio:1}.st-box iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}.st-cap{font-size:11.5px;color:var(--mu);text-align:center}
+.btn.sm{min-height:34px;padding:0 12px;font-size:13px}.rc.ac{cursor:pointer}.rc .spotb{margin-left:auto;flex:none}
 </style>
 </head>
 <body>
@@ -144,10 +156,10 @@ svg.viz{width:100%;height:auto;display:block;overflow:visible;font-family:var(--
 </nav>
 </div>
 <div class="toast" id="toast"></div><div class="flash" id="flash"></div>
-<script src="packs.js?v=20261227a"></script>
-<script src="ra-api.js?v=20261227a"></script>
+<script src="packs.js?v=20261227b"></script>
+<script src="ra-api.js?v=20261227b"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
-<script src="ra-emblem.js?v=20261227a"></script>
+<script src="ra-emblem.js?v=20261227b"></script>
 <script>
 (() => {
 'use strict';
@@ -189,7 +201,8 @@ function connect() {
     if (ev === 'open') $('#conn').className = 'dot on'; else if (ev === 'error') $('#conn').className = 'dot err';
     else if (ev === 'result') { d._new = true; ST.feed.unshift(d); ST.feed = ST.feed.slice(0, 100); if (ST.stats) { ST.stats.total++; ST.stats.today++; ST.stats.hour++; } ding(); const f = $('#flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); toast(`🆕 ${d.name} · ${d.arch}`); if (ST.tab !== 'live') { ST.unread++; badge(); } else RENDER.live(true); }
     else if (ev === 'follower') { toast(`⭐ Новый подписчик: ${d.name || d.contact}`); if (ST.stats) ST.stats.followers++; if (ST.tab === 'live') RENDER.live(true); }
-    else if (ev === 'state') { ST.state = d; }
+    else if (ev === 'state') { ST.state = d; if (ST.tab === 'live') studio(); }
+    else if (ev === 'act') { d._new = true; ST.acts = [d, ...(ST.acts || [])].slice(0, 200); ding(); toast(`${(AK[d.kind] || AK.other)[0]} ${d.name || 'Гость'} · ${(AK[d.kind] || AK.other)[2]}`); if (ST.tab === 'live') RENDER.live(true); else { ST.unread++; badge(); } }
     else if (ev === 'user') { ding(); toast(`👤 Новый аккаунт: ${d.name} @${d.login}`); if (ST.stats) { ST.stats.users++; ST.stats.usersToday++; } if (ST.tab === 'live') kpis(); }
   });
 }
@@ -198,6 +211,7 @@ async function boot() {
   try { await api('GET', '/api/admin/me'); } catch (e) { if (e.status !== 401) { $('#conn').className = 'dot err'; toast('Нет связи с сервером'); } return; }
   const [pub, st, feed] = await Promise.all([RA.pub(), api('GET', '/api/admin/stats'), api('GET', '/api/admin/results?limit=40')]);
   ST.pub = pub; ST.state = pub && pub.state; ST.stats = st; ST.feed = feed.map(r => ({ ...r, packTitle: r.pack_title }));
+  try { const A0 = await api('GET', '/api/admin/live/acts?limit=150'); ST.acts = A0.rows; ST.actsToday = A0.today; } catch (e) { ST.acts = []; }
   connect(); go(ST.tab);
   setInterval(async () => { try { ST.stats = await api('GET', '/api/admin/stats'); if (ST.tab === 'live') kpis(); } catch (e) {} }, 30000);
 }
@@ -218,6 +232,39 @@ function sheet(html, onMount) { const d = document.createElement('div'); d.class
 const delta = (a, b) => { if (b == null) return ''; const d = a - b; return d ? `<em class="${d > 0 ? 'up' : 'dn'}">${d > 0 ? '▲' : '▼'} ${Math.abs(d)}</em>` : '<em>＝</em>'; };
 function kpis() { const s = ST.stats || {}; const k = $('#kpi'); if (k) k.innerHTML = `<div class="hot"><b>${s.today || 0}</b><span>тестов сегодня ${delta(s.today || 0, s.yesterday)}</span></div><div><b>${s.hour || 0}</b><span>за час</span></div><div><b>${s.users || 0}</b><span>аккаунтов${s.usersToday ? ` <em class="up">+${s.usersToday}</em>` : ''}</span></div><div><b>${s.followers || 0}</b><span>подписчиков</span></div>`;
   const pz = $('#pulse'); if (pz) pz.innerHTML = (s.topToday || []).length ? `<span class="k">пульс дня · главные тормоза</span><div class="chips" style="margin-top:6px">${s.topToday.map(([t, n]) => `<span class="chip">${esc(t)} <b>${n}</b></span>`).join('')}</div>` : ''; }
+
+/* ---------- ЦЕНТР ЭФИРА v2: сцены, форматы TikTok, прожектор, единая лента ---------- */
+const AK = { date: ['🧬', '#FFB21A', 'разбор по дате'], team: ['👥', '#5E9BFF', 'разбор команды'], biz: ['💼', '#2FB57A', 'бизнес-разбор'], ask: ['❓', '#C9A6FF', 'вопрос жизни'], key: ['🗝', '#F2665A', 'ключ к человеку'], pair: ['💞', '#FF8AD8', 'совместимость'], test: ['🧪', '#1FA3BA', 'тест'], lead: ['✉️', '#7CE0B0', 'заявка Александру'], other: ['✦', '#FFB21A', 'разбор'] };
+const SCENES = [['auto', '✨', 'Авто', 'вопрос, прожектор или лента — само'], ['question', '❓', 'Вопрос', 'крупно текущий вопрос'], ['spot', '🎯', 'Прожектор', 'матрица человека на весь экран'], ['dates', '🧬', 'Даты', 'только разборы по дате'], ['tests', '🧪', 'Тесты', 'только карточки тестов'], ['feed', '🌊', 'Всё подряд', 'вся активность сайта']];
+const LAYOUTS = [['v', '📱', 'Телефон', '9:16 · TikTok Live с телефона'], ['h', '🖥', 'Компьютер', '16:9 · TikTok Live Studio / OBS'], ['sq', '⬛', 'Квадрат', '1:1 · в углу или для постов']];
+function ac(a) { const k = AK[a.kind] || AK.other; return `<div class="rc ac${a._new ? ' new' : ''}" data-act="${a.id}"><span class="av" style="background:${k[1]}">${k[0]}</span><span><b>${esc(a.name || 'Гость')}${a.ds ? ` <span style="font:700 13px var(--num);color:${k[1]}">${esc(a.ds)}</span>` : ''}</b><span class="m">${esc(k[2])}${a.code ? ' · код ' + esc(a.code) : ''}${a.login ? ' · @' + esc(a.login) : ''}</span><span class="m">${hhmm(a.at)} · ${esc(String(a.title || '').slice(0, 90))}</span></span>${a.ds ? `<button class="btn sm spotb" data-spot="${a.id}">🎯 На экран</button>` : ''}</div>`; }
+function bindAc(root) { root.querySelectorAll('[data-spot]').forEach(b => b.onclick = e => { e.stopPropagation(); const a = (ST.acts || []).find(x => x.id === +b.dataset.spot); if (a) setSpot({ name: a.name || 'Гость', ds: a.ds, tool: a.tool }); }); root.querySelectorAll('.ac').forEach(c => c.onclick = () => { const a = (ST.acts || []).find(x => x.id === +c.dataset.act); if (a) actSheet(a); }); }
+function actSheet(a) { const k = AK[a.kind] || AK.other; sheet(`<h2>${k[0]} ${esc(a.name || 'Гость')}</h2><p style="color:var(--mu)">${esc(k[2])} · ${new Date(a.at).toLocaleString('ru-RU')}</p><div class="card"><b>${esc(a.title || '')}</b>${a.sum ? `<p style="margin:8px 0 0">${esc(a.sum)}</p>` : ''}${(a.tags || []).length ? `<div class="chips" style="margin-top:8px">${a.tags.map(t => `<span class="chip">${esc(t)}</span>`).join('')}</div>` : ''}</div>${a.ds ? `<p>Дата рождения: <b style="font-family:var(--num)">${esc(a.ds)}</b>${a.code ? ` · код <b>${esc(a.code)}</b>` : ''}</p>` : ''}${a.login ? `<p>Аккаунт: <a href="u?l=${esc(a.login)}" target="_blank">@${esc(a.login)}</a></p>` : '<p style="color:var(--mu)">Гость без аккаунта</p>'}<div class="row" style="gap:8px;flex-wrap:wrap">${a.ds ? `<button class="btn pri" id="asSpot">🎯 Вывести на экран</button><a class="btn" href="reading?d=${esc(a.ds)}&n=${encodeURIComponent(a.name || '')}" target="_blank">Открыть разбор</a>` : ''}<button class="btn" data-close>Закрыть</button></div>`, (d, close) => { const b = d.querySelector('#asSpot'); if (b) b.onclick = () => { setSpot({ name: a.name || 'Гость', ds: a.ds, tool: a.tool }); close(); }; }); }
+function setLive(patch, msg) { const lv = { ...((ST.state && ST.state.live) || {}), ...patch }; return api('PUT', '/api/admin/state', { live: lv }).then(s => { ST.state = s; studio(); if (msg) toast(msg); }).catch(() => toast('Не отправилось')); }
+function setSpot(sp) { setLive({ spot: sp ? { ...sp, at: Date.now() } : null, scene: sp ? (((ST.state || {}).live || {}).scene === 'question' ? 'spot' : (((ST.state || {}).live || {}).scene || 'auto')) : ((ST.state || {}).live || {}).scene }, sp ? `🎯 На экране: ${sp.name} · ${sp.ds}` : 'Прожектор убран'); }
+const ovURL = (L, extra) => new URL(`live?layout=${L}${extra || ''}`, location.href).href;
+function studio() {
+  const el = $('#studio'); if (!el) return; const lv = ((ST.state || {}).live) || {}, sc = lv.scene || 'auto', L = lv.layout || 'v', sp = lv.spot, td = ST.actsToday || {};
+  const keep = el.querySelector('#stFrame'); const keepSrc = keep && keep.dataset.l === L;
+  el.innerHTML = `<div class="st-h"><div><div class="k">центр эфира · v2</div><h3>Что видят зрители</h3></div><span class="sp"></span><span class="chip">🧬 ${td.date || 0} дат · ❓ ${td.ask || 0} · 👥 ${(td.team || 0) + (td.biz || 0)} · ✉️ ${td.lead || 0} сегодня</span></div>
+   <div class="st-g"><div>
+    <div class="k" style="margin:4px 0 8px">Сцена</div><div class="st-sc">${SCENES.map(([k, i, n, d]) => `<button data-sc="${k}" class="${sc === k ? 'on' : ''}"><i>${i}</i><b>${n}</b><span>${d}</span></button>`).join('')}</div>
+    <div class="k" style="margin:14px 0 8px">Формат экрана</div><div class="st-ly">${LAYOUTS.map(([k, i, n, d]) => `<button data-ly="${k}" class="${L === k ? 'on' : ''}"><i>${i}</i><b>${n}</b><span>${d}</span></button>`).join('')}</div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><a class="btn sm" href="${ovURL(L)}" target="_blank">📺 Открыть экран</a><button class="btn sm" id="stObs">🔗 Ссылка для OBS / TikTok Studio</button><button class="btn sm" id="stQr">📱 QR на телефон</button><label class="row" style="gap:6px;font-size:13px;font-weight:700"><input type="checkbox" class="sw" id="stY" ${lv.showYear !== false ? 'checked' : ''}>год рождения на экране</label></div>
+    <div class="k" style="margin:16px 0 8px">🎯 Прожектор · дата из чата</div>
+    <form class="st-sp" id="stF"><input class="f" id="stN" placeholder="Имя (ник из чата)" maxlength="40"><input class="f" id="stD" placeholder="ДД.ММ.ГГГГ" inputmode="numeric" maxlength="10"><button class="btn pri">На экран</button></form>
+    ${sp && sp.ds ? `<div class="st-on"><span>На экране: <b>${esc(sp.name || 'Гость')}</b> · <span style="font-family:var(--num)">${esc(sp.ds)}</span></span><button class="btn sm" id="stOff">Убрать</button></div>` : '<div class="st-hint">Зритель пишет дату в чат TikTok → вводишь её здесь → на экране собирается его матрица РаДар. Или жми «🎯 На экран» у любого разбора в ленте справа.</div>'}
+   </div><div class="st-pv"><div class="st-box ${L}"><iframe id="stFrame" data-l="${L}" title="Предпросмотр эфира" ${keepSrc ? '' : `src="${ovURL(L, '&pv=1')}"`}></iframe></div><div class="st-cap">живой предпросмотр · ${LAYOUTS.find(x => x[0] === L)[3]}</div></div></div>`;
+  if (keepSrc) { el.querySelector('.st-box').replaceChild(keep, el.querySelector('#stFrame')); }
+  el.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => setLive({ scene: b.dataset.sc }, 'Сцена: ' + SCENES.find(x => x[0] === b.dataset.sc)[2]));
+  el.querySelectorAll('[data-ly]').forEach(b => b.onclick = () => setLive({ layout: b.dataset.ly }, 'Формат: ' + LAYOUTS.find(x => x[0] === b.dataset.ly)[2]));
+  $('#stObs').onclick = () => shareLink(ovURL(L, '&bg=0'), 'Экран эфира — вставь как «Источник браузера» (прозрачный фон)');
+  $('#stQr').onclick = () => shareLink(ovURL(L), 'Экран эфира на телефоне');
+  $('#stY').onchange = e => setLive({ showYear: e.target.checked });
+  const d = $('#stD'); d.oninput = () => { let v = d.value.replace(/\D/g, '').slice(0, 8); if (v.length > 4) v = v.slice(0, 2) + '.' + v.slice(2, 4) + '.' + v.slice(4); else if (v.length > 2) v = v.slice(0, 2) + '.' + v.slice(2); d.value = v; };
+  $('#stF').onsubmit = e => { e.preventDefault(); const ds = d.value.trim(); if (!/^\d{2}\.\d{2}\.\d{4}$/.test(ds)) return toast('Дата в формате ДД.ММ.ГГГГ'); setSpot({ name: $('#stN').value.trim() || 'Гость эфира', ds, tool: 'manual' }); };
+  const off = $('#stOff'); if (off) off.onclick = () => setSpot(null);
+}
 const RENDER = {};
 const packQs = p => !p ? [] : (p.id === 'rentgen' && !(p.q || []).length ? RENTGEN_Q.map(t => ({ t })) : (p.q || []).map(RA_PARSE).concat((p.r || []).map(x => ({ ...RA_PARSE(x), res: true }))));
 RENDER.live = (onlyFeed) => {
@@ -227,6 +274,7 @@ RENDER.live = (onlyFeed) => {
     let pack = packs.find(p => p.id === lv.pack) || packs.find(p => p.id === st.activePack) || packs[0], list = packQs(pack), qi = lv.pack === pack.id ? (lv.qi || 0) : -1;
     el.innerHTML = `<div class="kpi" id="kpi"></div>
     <div class="lgrid"><div>
+     <div class="studio" id="studio"></div>
      <div class="remote2" style="--pc:${esc(pack.c || AC)}" id="rmt">
       <div class="rhead"><span class="onair${lv.on ? ' on' : ''}" id="onair"><i></i>${lv.on ? 'В ЭФИРЕ' : 'ЭФИР ВЫКЛ'}</span><span class="sp"></span><span class="chip">👁 ${ST.stats ? ST.stats.live : 0} на оверлее</span><label class="row" style="gap:8px"><input type="checkbox" class="sw" id="qOn" ${lv.on ? 'checked' : ''}><span style="font-size:13px;font-weight:700">Показывать</span></label></div>
       <div class="k" style="margin:14px 0 8px">Тема эфира</div>
@@ -238,10 +286,10 @@ RENDER.live = (onlyFeed) => {
      <div class="qa4"><button class="qa" id="aQR"><i>🔗</i><b>QR темы</b><span>ссылка на тест</span></button><button class="qa" id="aSite"><i>🌐</i><b>${st.activePack === pack.id ? 'Тема сайта ✓' : 'На сайт'}</b><span>по умолчанию</span></button><button class="qa" id="aAnn"><i>📣</i><b>Баннер</b><span>${st.announce ? 'включён' : 'на сайте'}</span></button><button class="qa" id="aNews"><i>🔔</i><b>Новость</b><span>всем пользователям</span></button><a class="qa" href="live" target="_blank"><i>📺</i><b>Оверлей</b><span>для OBS</span></a><a class="qa" href="test?p=${esc(pack.id)}" target="_blank"><i>👁</i><b>Страница</b><span>как видят люди</span></a></div>
      <div class="card" id="pulse" style="margin-top:12px"></div>
     </div><div>
-     <div class="row" style="margin:2px 2px 10px"><div class="k sp">Живая лента</div><div class="chips"><button class="chip${ST.ff === 'all' ? ' on' : ''}" data-ff="all">Все</button><button class="chip${ST.ff === 'c' ? ' on' : ''}" data-ff="c">С контактом</button><button class="chip${ST.ff === 'u' ? ' on' : ''}" data-ff="u">Аккаунты</button></div></div>
+     <div class="row" style="margin:2px 2px 10px"><div class="k sp">Живая лента</div><div class="chips" style="flex-wrap:wrap">${[['all', 'Всё'], ['t', '🧪 Тесты'], ['d', '🧬 Даты'], ['q', '❓ Вопросы'], ['tb', '👥 Команды/бизнес'], ['l', '✉️ Заявки'], ['c', 'С контактом'], ['u', 'Аккаунты']].map(([k, n]) => `<button class="chip${ST.ff === k ? ' on' : ''}" data-ff="${k}">${n}</button>`).join('')}</div></div>
      <div class="feed" id="feedL"></div></div></div>`;
     const push = on => { const q = list[qi] ? list[qi].t : ''; $('#qbig').textContent = q || '—'; $('#qNo').textContent = `вопрос ${qi + 1} из ${list.length}`; $$('.qlist [data-qi]').forEach(b => b.classList.toggle('on', +b.dataset.qi === qi));
-      api('PUT', '/api/admin/state', { live: { on: on ?? $('#qOn').checked, pack: pack.id, packTitle: pack.n, qi, n: list.length, q, em: pack.em, c: pack.c } }).then(s => { ST.state = s; const oa = $('#onair'); oa.classList.toggle('on', s.live.on); oa.innerHTML = `<i></i>${s.live.on ? 'В ЭФИРЕ' : 'ЭФИР ВЫКЛ'}`; }).catch(() => toast('Не отправилось')); };
+      api('PUT', '/api/admin/state', { live: { ...((ST.state && ST.state.live) || {}), on: on ?? $('#qOn').checked, pack: pack.id, packTitle: pack.n, qi, n: list.length, q, em: pack.em, c: pack.c } }).then(s => { ST.state = s; const oa = $('#onair'); oa.classList.toggle('on', s.live.on); oa.innerHTML = `<i></i>${s.live.on ? 'В ЭФИРЕ' : 'ЭФИР ВЫКЛ'}`; }).catch(() => toast('Не отправилось')); };
     $$('[data-lp]').forEach(b => b.onclick = () => { pack = packs.find(p => p.id === b.dataset.lp); ST.state = { ...st, live: { ...lv, pack: pack.id, qi: -1 } }; RENDER.live(); });
     $('#qNext').onclick = () => { $('#qOn').checked = true; qi = (qi + 1) % list.length; push(true); };
     $('#qPrev').onclick = () => { qi = qi <= 0 ? list.length - 1 : qi - 1; push(); };
@@ -253,9 +301,14 @@ RENDER.live = (onlyFeed) => {
     $('#aAnn').onclick = () => annSheet(); $('#aNews').onclick = () => newsSheet({ title: '', text: '', link: '' });
     $$('[data-ff]').forEach(b => b.onclick = () => { ST.ff = b.dataset.ff; RENDER.live(); });
   }
-  kpis();
-  const flt = ST.feed.filter(r => ST.ff === 'c' ? r.contact : ST.ff === 'u' ? r.user || r.user_id : true);
-  const f = $('#feedL'); f.innerHTML = flt.length ? flt.slice(0, 40).map(rc).join('') : '<div class="empty">Пока пусто. Как только кто-то пройдёт тест, карточка прилетит сюда со звуком.</div>'; bindRc(f); ST.feed.forEach(r => r._new = false);
+  kpis(); studio();
+  const KF = { d: /^(date|key|pair)$/, q: /^ask$/, tb: /^(team|biz)$/, l: /^lead$/ };
+  const acts = (ST.acts || []).filter(a => a.kind !== 'test');
+  let rows = ST.feed.map(r => ({ at: r.at, r }));
+  if (ST.ff === 'c') rows = rows.filter(x => x.r.contact); else if (ST.ff === 'u') rows = rows.filter(x => x.r.user || x.r.user_id).concat(acts.filter(a => a.uid).map(a => ({ at: a.at, a })));
+  else if (ST.ff === 'all') rows = rows.concat(acts.map(a => ({ at: a.at, a }))); else if (ST.ff !== 't') rows = acts.filter(a => KF[ST.ff] && KF[ST.ff].test(a.kind)).map(a => ({ at: a.at, a }));
+  rows.sort((x, y) => y.at - x.at);
+  const f = $('#feedL'); f.innerHTML = rows.length ? rows.slice(0, 60).map(x => x.r ? rc(x.r) : ac(x.a)).join('') : '<div class="empty">Пока пусто. Любой разбор на сайте — дата, команда, бизнес, вопросы, тесты — прилетит сюда со звуком.</div>'; bindRc(f); bindAc(f); ST.feed.forEach(r => r._new = false); (ST.acts || []).forEach(a => a._new = false);
 };
 function annSheet() { const st = ST.state || {}; sheet(`<h2>Баннер на сайте</h2><p style="color:var(--mu);font-size:14px">Появится сверху на странице теста у всех посетителей.</p>${field('an', st.announce || '', 'Например: «Сегодня в 20:00 эфир — проходи тест заранее»', true)}<div class="row" style="margin-top:10px"><button class="btn pri" id="anS">Опубликовать</button><button class="btn" id="anC">Убрать</button><button class="btn" data-close>Отмена</button></div>`, (d, close) => {
   d.querySelectorAll('.inp').forEach(w => micFor(w.querySelector('input,textarea'), w.querySelector('.mic')));
@@ -472,6 +525,6 @@ try { const t = LS.get('ra-admin-theme', null); if (t) document.documentElement.
 if (TOK) boot(); else showLogin();
 })();
 </script>
-<script src="ra-pult-plus.js?v=20261227a"></script>
+<script src="ra-pult-plus.js?v=20261227b"></script>
 </body>
 </html>

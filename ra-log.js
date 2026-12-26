@@ -15,6 +15,7 @@
   const RALOG = {
     add(it) {
       it = Object.assign({ at: Date.now() }, it); it.key = it.key || it.k;
+      try { if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname) || /[?&]track=1/.test(location.search)) { const ds = it.ds || (String(it.key || '').match(/\d{2}\.\d{2}\.\d{4}/) || [''])[0]; let nm = it.nm || ''; try { const u = window.RA && RA.session && RA.session(); if (!nm && u && u.user) nm = u.user.name || u.user.login || ''; } catch (e) {} fetch(base() + '/api/live/act', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ tool: it.k, title: it.t || '', ds, name: nm, code: it.code || '', sum: it.sum || '', tags: it.tags || [], vid: (window.RATRACK && RATRACK.vid) || '', tok: tok(), page: location.pathname }) }).catch(() => {}); } } catch (e) {}
       const a = get().filter(x => x.key !== it.key); a.unshift(Object.assign({ synced: false }, it)); set(a);
       if (!tok()) return Promise.resolve(false);
       return post([it]).then(() => { set(get().map(x => x.key === it.key ? Object.assign(x, { synced: true }) : x)); return true; }).catch(() => false);

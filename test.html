@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0E0D11">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="ra-ui.css?v=20261227a">
+<link rel="stylesheet" href="ra-ui.css?v=20261227b">
 <style>
 .th{position:relative;padding:clamp(30px,7vw,84px) 0 30px;isolation:isolate}
 .th::before{content:"";position:absolute;inset:-80px -20vw 0;z-index:-1;background:radial-gradient(60% 70% at 78% 20%,color-mix(in srgb,var(--pc) 34%,transparent),transparent 70%),radial-gradient(40% 50% at 10% 80%,color-mix(in srgb,var(--pc) 14%,transparent),transparent 70%)}
@@ -47,12 +47,12 @@
 .dsi{max-width:260px;margin:0 0 14px;width:100%;min-height:48px;border-radius:14px;border:1px solid var(--ln);background:var(--cd);color:inherit;font:700 18px var(--num);text-align:center}
 .crumbs{font-size:14px;color:var(--mu);margin-top:18px}.crumbs a{text-decoration:underline}
 </style>
-<script src="/ra-track.js?v=20261227a" defer></script>
+<script src="/ra-track.js?v=20261227b" defer></script>
 </head>
 <body>
 <header id="nav"></header>
 <main class="wrap" id="main"><div class="empty" style="padding:120px 0">Загружаю тест…</div></main>
-<script src="packs.js?v=20261227a"></script><script src="ra-api.js?v=20261227a"></script><script src="ra-shell.js?v=20261227a"></script><script src="ra-tests.js?v=20261227a"></script><script src="ra-modules.js?v=20261227a"></script><script src="ra-club.js?v=20261227a"></script>
+<script src="packs.js?v=20261227b"></script><script src="ra-api.js?v=20261227b"></script><script src="ra-shell.js?v=20261227b"></script><script src="ra-tests.js?v=20261227b"></script><script src="ra-modules.js?v=20261227b"></script><script src="ra-club.js?v=20261227b"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script>
 (() => {
@@ -93,7 +93,7 @@ function render(PUB) {
   document.title = `${p.n} — тест · РаДар`; document.documentElement.style.setProperty('--pc', p.c || '#E8C27A');
   if (MODE && RAT.MODES[MODE]) return modePage(p, S);
   const lock = RAT.isLocked(p, S), done = S.passed.has(p.id);
-  const qs = (p.q || []).map(RA_PARSE), n = (PUB && PUB.packCounts && PUB.packCounts[p.id]) || 0, live = PUB && PUB.state && PUB.state.activePack === p.id;
+  const qs = (p.q || []).map(RA_PARSE), n = (PUB && PUB.packCounts && PUB.packCounts[p.id]) || 0, live = PUB && PUB.state && PUB.state.live && PUB.state.live.on && PUB.state.live.pack === p.id;
   const fac = {}; qs.forEach(q => (q.o || []).forEach(o => Object.entries(o[1]).forEach(([k, w]) => { if (w > 0) fac[k] = (fac[k] || 0) + w; })));
   const topF = p.id === 'rentgen' ? Object.values(FN) : Object.entries(fac).sort((a, b) => b[1] - a[1]).slice(0, 6).map(x => FN[x[0]]);
   const prev = qs.length ? qs.slice(0, 3).map(q => q.t) : RQ, tags = [];

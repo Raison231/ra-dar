@@ -397,7 +397,7 @@ html[data-film] body{overflow:hidden;height:100%;overscroll-behavior:none}
     /* продолжить с того же места */
     try { const p = JSON.parse(localStorage.getItem('ra-film-pos') || 'null'); if (p && p.d === DS && p.i > 2 && p.i < LIST.length && !locked(p.i) && Date.now() - p.at < 30 * 864e5) { const r = document.createElement('div'); r.id = 'fres'; r.innerHTML = `<span>Ты остановился на модуле ${p.i + 1}</span><button>Продолжить</button><button aria-label="Закрыть">✕</button>`; document.body.append(r); const bs = r.querySelectorAll('button'); bs[0].onclick = () => { r.remove(); pause(); goTo(p.i); }; bs[1].onclick = () => r.remove(); setTimeout(() => r.remove(), 12000); } } catch (e) {}
     if (window.RA && RA.call) RA.call('GET', '/api/cab/config', null, null, 5000).then(c => { if (c && c.contact) { CONTACT = { tg: c.contact.tg || CONTACT.tg, wa: c.contact.wa || CONTACT.wa }; const pd = $('#fpaid'); if (pd) { pd.innerHTML = paidHTML(M); bind(); } } }).catch(() => {});
-    if (window.RALOG) RALOG.add({ k: 'reading', key: 'reading:' + DS, t: 'Разбор по дате · ' + DS + (NM ? ' · ' + NM : ''), ds: DS, sum: M.persona.name + ' · код ' + M.c.str, tags: [...M.persona.strengths.slice(0, 3), ...M.persona.shadows.slice(0, 2)] });
+    if (window.RALOG) RALOG.add({ k: 'reading', key: 'reading:' + DS, t: 'Разбор по дате · ' + DS + (NM ? ' · ' + NM : ''), ds: DS, nm: NM || '', code: M.c.str, sum: M.persona.name + ' · код ' + M.c.str, tags: [...M.persona.strengths.slice(0, 3), ...M.persona.shadows.slice(0, 2)] });
   }
   addEventListener('popstate', () => { if (document.documentElement.hasAttribute('data-film') && !/reading/.test(location.pathname)) location.reload(); });
   addEventListener('ra-auth', () => { if (LIST.length) refresh(); });

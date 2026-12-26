@@ -3,52 +3,149 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>РаДар · оверлей эфира</title>
+<title>РаДар · эфир</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
-:root{--ac:#FFB21A;--fg:#F1EEE6;--bad:#FF6A55}
-*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;font-family:Manrope,system-ui,sans-serif;color:var(--fg)}
-body{background:radial-gradient(120% 80% at 100% 0%,#3a2706,#07080A 60%)}body.clear{background:transparent}
-.wrap{position:fixed;inset:0;display:flex;flex-direction:column;padding:4vh 5vw;gap:3vh}
-.top{display:flex;align-items:center;gap:14px}.top svg{width:44px;height:44px}.top b{font-size:26px;letter-spacing:-.03em}.top .sp{flex:1}
-.cnt{font:700 18px 'JetBrains Mono';background:rgba(7,8,10,.6);padding:8px 14px;border-radius:999px}.cnt i{color:var(--ac);font-style:normal}
-.q{flex:1;display:flex;flex-direction:column;justify-content:center}
-.q .tag{display:inline-flex;align-self:flex-start;gap:8px;align-items:center;font-weight:800;font-size:20px;padding:8px 16px;border-radius:999px;background:rgba(7,8,10,.65)}
-.q .tag i{font-style:normal}.q .n{font:700 22px 'JetBrains Mono';color:var(--ac);margin:18px 0 6px}
-.q h1{font-size:clamp(34px,6.4vw,84px);line-height:1.04;letter-spacing:-.04em;margin:0;text-shadow:0 4px 30px rgba(0,0,0,.6)}
-.q h1 .w{display:inline-block;opacity:0;transform:translateY(20px);filter:blur(8px);animation:w .55s forwards}@keyframes w{to{opacity:1;transform:none;filter:none}}
-.feed{display:flex;flex-direction:column-reverse;gap:10px;max-height:38vh;overflow:hidden}
-.c{display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:22px;background:rgba(7,8,10,.78);backdrop-filter:blur(10px);border:1px solid rgba(255,178,26,.4);animation:in .7s cubic-bezier(.2,.8,.2,1)}
-@keyframes in{from{transform:translateX(-40px) scale(.95);opacity:0}}
-.c .a{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:22px;color:#07080A;background:var(--ac);flex:none}
-.c b{display:block;font-size:22px}.c span{font-size:16px;opacity:.75}.c .f{margin-left:auto;font:700 26px 'JetBrains Mono';color:var(--ac)}
-.cta{display:flex;align-items:center;gap:16px;background:rgba(7,8,10,.7);border-radius:22px;padding:12px 16px;align-self:flex-start}.cta .qr{background:#fff;padding:6px;border-radius:12px}.cta .qr img{display:block;width:110px;height:110px}.cta b{font-size:22px;display:block}.cta span{opacity:.75}
+:root{--ac:#FFB21A;--fg:#F1EEE6;--mu:rgba(241,238,230,.62);--bad:#FF6A55;--ok:#7CE0B0;--vi:#C9A6FF;--ui:Manrope,system-ui,sans-serif;--num:'JetBrains Mono',ui-monospace,monospace}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;font-family:var(--ui);color:var(--fg);background:#000}
+body.clear{background:transparent}body.green{background:#00B140}
+/* сцена фиксированного размера, масштабируется под окно (OBS, телефон, ПК) */
+#stage{position:absolute;left:50%;top:50%;transform-origin:0 0;overflow:hidden}
+#stage.v{width:1080px;height:1920px}#stage.h{width:1920px;height:1080px}#stage.sq{width:1080px;height:1080px}
+.bgfx{position:absolute;inset:0;background:radial-gradient(70% 50% at 85% 0%,rgba(255,178,26,.28),transparent 70%),radial-gradient(60% 50% at 0% 100%,rgba(201,166,255,.18),transparent 70%),#07080A}
+body.clear .bgfx,body.green .bgfx{display:none}
+.grid{position:absolute;inset:0;background-image:linear-gradient(rgba(241,238,230,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(241,238,230,.04) 1px,transparent 1px);background-size:60px 60px;animation:gm 20s linear infinite;mask:radial-gradient(80% 70% at 50% 40%,#000,transparent)}@keyframes gm{to{background-position:60px 60px}}
+body.clear .grid,body.green .grid{display:none}
+.scan{position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,178,26,.07),transparent);width:30%;animation:sc 9s linear infinite}@keyframes sc{from{transform:translateX(-100%)}to{transform:translateX(430%)}}
+body.clear .scan,body.green .scan{display:none}
+.lay{position:absolute;inset:0;display:grid;padding:70px 64px;gap:36px}
+.v .lay{grid-template-rows:auto minmax(0,1fr) auto auto}
+.h .lay{grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);grid-template-rows:auto minmax(0,1fr) auto;padding:54px 64px;gap:28px 48px}
+.sq .lay{grid-template-rows:auto minmax(0,1fr) auto;padding:50px;gap:24px}
+.h .top{grid-column:1/-1}.h .side{grid-row:2/4;grid-column:2}.h .cta{grid-column:1}
+.sq .side{display:none}
+/* шапка */
+.top{display:flex;align-items:center;gap:20px}.top svg{width:64px;height:64px;flex:none}.top b{font-size:40px;letter-spacing:-.03em;font-weight:800}.top b small{display:block;font:700 18px var(--num);letter-spacing:.2em;color:var(--ac);margin-top:2px}.top .sp{flex:1}
+.lv{display:inline-flex;align-items:center;gap:12px;padding:12px 22px;border-radius:999px;background:rgba(255,75,62,.16);border:2px solid rgba(255,75,62,.55);font:800 24px var(--ui);letter-spacing:.1em}.lv i{width:16px;height:16px;border-radius:50%;background:#FF4B3E;animation:pl 1.6s infinite}@keyframes pl{0%{box-shadow:0 0 0 0 rgba(255,75,62,.8)}70%{box-shadow:0 0 0 18px rgba(255,75,62,0)}100%{box-shadow:0 0 0 0 rgba(255,75,62,0)}}
+.cnts{display:flex;gap:12px}.cnt{padding:12px 20px;border-radius:20px;background:rgba(7,8,10,.62);border:1px solid rgba(241,238,230,.14);font:700 22px var(--num);text-align:center}.cnt i{display:block;font:700 13px var(--ui);font-style:normal;color:var(--mu);letter-spacing:.06em;text-transform:uppercase}.cnt u{text-decoration:none;color:var(--ac)}
+.v .cnts .cnt{padding:10px 14px;font-size:20px}.v .cnts .cnt i{font-size:11px}.v .lv{padding:10px 16px;font-size:20px}.v .top b{font-size:34px}.sq .cnts .cnt:nth-child(2){display:none}
+/* главное поле */
+.main{position:relative;min-height:0;display:flex;flex-direction:column;justify-content:center}
+.scene{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:safe center;overflow:hidden;opacity:0;transform:translateY(30px) scale(.98);transition:opacity .6s,transform .7s cubic-bezier(.2,.9,.2,1);pointer-events:none}.scene.on{opacity:1;transform:none}
+.tag{display:inline-flex;align-self:flex-start;gap:12px;align-items:center;font-weight:800;font-size:30px;padding:12px 24px;border-radius:999px;background:rgba(7,8,10,.65);border:1px solid rgba(255,178,26,.4)}
+.qn{font:700 30px var(--num);color:var(--ac);margin:30px 0 12px}
+.qt{font-size:96px;line-height:1.03;letter-spacing:-.045em;margin:0;font-weight:800;text-shadow:0 6px 40px rgba(0,0,0,.6)}.h .qt{font-size:84px}.sq .qt{font-size:72px}
+.qt .w{display:inline-block;opacity:0;transform:translateY(24px);filter:blur(10px);animation:w .6s forwards}@keyframes w{to{opacity:1;transform:none;filter:none}}
+.hint{margin-top:30px;font-size:30px;color:var(--mu)}
+/* прожектор */
+.spot{display:grid;gap:26px;align-content:center}.h .spot{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}
+.sph .k{font:700 22px var(--num);letter-spacing:.2em;color:var(--ac);text-transform:uppercase}.sph h2{font-size:104px;line-height:1;margin:12px 0 10px;letter-spacing:-.05em}.sph .ds{font:700 40px var(--num);color:var(--mu)}
+.sph .code{display:flex;gap:12px;margin:24px 0 0;flex-wrap:wrap}.sph .code span{display:grid;place-items:center;min-width:110px;padding:14px 18px;border-radius:24px;background:rgba(255,178,26,.12);border:2px solid rgba(255,178,26,.5);font:700 52px var(--num);color:var(--ac)}.sph .code span i{font:700 14px var(--ui);font-style:normal;color:var(--mu);letter-spacing:.08em;text-transform:uppercase}
+.sph .ess{margin-top:24px;font-size:34px;line-height:1.3}.sph .ess b{color:var(--ac)}
+.v .sph h2{font-size:110px}.sq .sph h2{font-size:80px}.sq .sph .ess{font-size:26px}
+.mxw{position:relative;min-height:0}.mxw .mx{width:100%}.mxw svg{display:block;width:100%;height:auto;max-height:980px}.v .mxw svg{max-height:800px}.v .sph h2{font-size:96px}.sq .mxw svg{max-height:560px}.h .mxw svg{max-height:900px}
+.sq .spot{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:center}
+/* лента */
+.feed{display:flex;flex-direction:column;gap:16px}
+.c{display:flex;align-items:center;gap:22px;padding:20px 24px;border-radius:30px;background:rgba(12,12,16,.82);backdrop-filter:blur(14px);border:2px solid var(--cc,rgba(255,178,26,.45));animation:in .8s cubic-bezier(.2,.9,.2,1);box-shadow:0 20px 60px rgba(0,0,0,.45)}
+@keyframes in{from{transform:translateX(-80px) scale(.94);opacity:0}}
+.c .a{width:84px;height:84px;border-radius:26px;display:grid;place-items:center;font-size:40px;flex:none;background:color-mix(in srgb,var(--cc,#FFB21A) 20%,transparent)}
+.c b{display:block;font-size:34px;letter-spacing:-.02em;line-height:1.15}.c span{display:block;font-size:24px;color:var(--mu);margin-top:4px}.c .f{margin-left:auto;font:700 42px var(--num);color:var(--cc,var(--ac));white-space:nowrap}
+.side .c{padding:14px 18px;border-radius:24px;gap:14px}.side .c .a{width:58px;height:58px;font-size:28px;border-radius:18px}.side .c b{font-size:24px}.side .c span{font-size:17px}.side .c .f{font-size:28px}
+.side{display:flex;flex-direction:column;gap:16px;min-height:0}.side h3{margin:0;font:700 18px var(--num);letter-spacing:.2em;color:var(--mu);text-transform:uppercase}.side .feed{overflow:hidden;flex:1}
+.v .strip{max-height:640px;overflow:hidden}.sq .strip{display:none}
+.h .big .c{padding:18px 24px}.h .big .c b{font-size:36px}.h .big .c .a{width:80px;height:80px}.big .c{padding:26px 30px}.big .c b{font-size:42px}.big .c span{font-size:28px}.big .c .a{width:100px;height:100px;font-size:48px}
+/* вспышка нового */
+.pop{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) scale(.8);opacity:0;padding:34px 44px;border-radius:40px;background:linear-gradient(160deg,rgba(255,178,26,.28),rgba(12,12,16,.94));border:3px solid var(--ac);text-align:center;box-shadow:0 0 120px rgba(255,178,26,.4);z-index:10;width:min(86%,900px);pointer-events:none}
+.pop.go{animation:pop 3.2s cubic-bezier(.2,.9,.2,1)}@keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.7)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.04)}20%{transform:translate(-50%,-50%) scale(1)}85%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) scale(.96)}}
+.pop small{font:700 22px var(--num);letter-spacing:.2em;color:var(--ac);text-transform:uppercase}.pop b{display:block;font-size:56px;letter-spacing:-.03em;margin:10px 0 6px}.pop span{font-size:30px;color:var(--mu)}
+/* призыв */
+.cta{display:flex;align-items:center;gap:26px;padding:20px 26px;border-radius:32px;background:rgba(7,8,10,.74);border:1px solid rgba(241,238,230,.14);backdrop-filter:blur(10px)}.cta .qr{background:#fff;padding:10px;border-radius:18px;flex:none}.cta .qr img{display:block;width:150px;height:150px}.cta b{display:block;font-size:44px;letter-spacing:-.03em}.cta span{display:block;font-size:26px;color:var(--mu);margin-top:4px}.cta em{font-style:normal;color:var(--ac)}
+.h .cta .qr img{width:120px;height:120px}.h .cta b{font-size:36px}.sq .cta .qr img{width:110px;height:110px}.sq .cta b{font-size:34px}.sq .cta span{font-size:20px}
+.tick{overflow:hidden;white-space:nowrap;border-top:1px solid rgba(241,238,230,.1);padding-top:16px;font:700 22px var(--num);color:var(--mu)}.tick div{display:inline-block;animation:tk 40s linear infinite;padding-left:100%}.tick em{font-style:normal;color:var(--ac)}@keyframes tk{to{transform:translateX(-100%)}}
+.h .tick,.sq .tick{display:none}
 .hide{display:none!important}
+.empty{font-size:36px;color:var(--mu);line-height:1.3}
 </style>
-<script src="/ra-track.js?v=20261227a" defer></script>
 </head>
 <body>
-<div class="wrap">
- <div class="top"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="none" stroke="#F1EEE6" stroke-opacity=".35"/><path d="M20 20L20 2A18 18 0 0 1 35.6 11z" fill="#FFB21A"><animateTransform attributeName="transform" type="rotate" from="0 20 20" to="360 20 20" dur="4s" repeatCount="indefinite"/></path><circle cx="20" cy="20" r="3" fill="#FFB21A"/></svg><b>РаДар · эфир</b><span class="sp"></span><span class="cnt">прошли тест: <i id="tot">0</i></span></div>
- <div class="q" id="qBox"><span class="tag" id="qTag"><i>✦</i> Рентген Ра</span><div class="n" id="qN"></div><h1 id="qT">Проходи тест прямо сейчас — твоя карточка появится здесь</h1></div>
- <div class="feed" id="feed"></div>
- <div class="cta" id="cta"><div class="qr" id="qr"></div><div><b>ra-dar.club</b><span>10 вопросов · 12 граней · карточка в эфир</span></div></div>
+<div id="stage" class="v">
+ <div class="bgfx"></div><div class="grid"></div><div class="scan"></div>
+ <div class="lay">
+  <div class="top"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="none" stroke="#F1EEE6" stroke-opacity=".35"/><circle cx="20" cy="20" r="11" fill="none" stroke="#F1EEE6" stroke-opacity=".2"/><path d="M20 20L20 2A18 18 0 0 1 35.6 11z" fill="#FFB21A" fill-opacity=".8"><animateTransform attributeName="transform" type="rotate" from="0 20 20" to="360 20 20" dur="4s" repeatCount="indefinite"/></path><circle cx="20" cy="20" r="3" fill="#FFB21A"/></svg><b>РаДар<small>АЛЕКСАНДР РА</small></b><span class="sp"></span><span class="lv" id="lvb"><i></i>LIVE</span>
+   <div class="cnts"><div class="cnt"><u id="cA">0</u><i>разборов сегодня</i></div><div class="cnt"><u id="cT">0</u><i>прошли тест</i></div></div></div>
+  <div class="main">
+   <div class="scene" id="sQ"><span class="tag" id="qTag">✦ Рентген</span><div class="qn" id="qN"></div><h1 class="qt" id="qT"></h1><div class="hint" id="qH">Отвечай в чате — или пройди тест по QR</div></div>
+   <div class="scene" id="sS"><div class="spot"><div class="sph" id="spH"></div><div class="mxw"><div class="mx" id="spM"></div></div></div></div>
+   <div class="scene big" id="sF"><div class="feed" id="fBig"></div></div>
+  </div>
+  <div class="side" id="side"><h3 id="sideH">Живая лента</h3><div class="feed" id="fSide"></div></div>
+  <div class="cta" id="cta"><div class="qr" id="qr"></div><div><b>ra-dar.club</b><span id="ctaS">Сделай разбор по дате — <em>твоя карточка появится здесь</em></span></div></div>
+  <div class="tick" id="tick"><div id="tickT">РаДар · система Александра Ра · сознание · действие · реализация · суть</div></div>
+ </div>
+ <div class="pop" id="pop"></div>
 </div>
-<script src="ra-api.js?v=20261227a"></script>
+<script src="ra-api.js?v=20261227b"></script>
+<script src="ra-code.js?v=20261227b"></script>
+<script src="ra-matrix.js?v=20261227b"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script>
 (() => {
+'use strict';
 const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const p = new URLSearchParams(location.search); if (p.get('bg') === '0') document.body.classList.add('clear'); if (p.get('qr') === '0') $('#cta').classList.add('hide');
-try { const q = qrcode(0, 'M'); q.addData(new URL('rentgen', location.href).href); q.make(); $('#qr').innerHTML = q.createImgTag(4, 0); } catch (e) { $('#cta').classList.add('hide'); }
-let total = 0; const fit = () => { document.body.style.zoom = Math.max(1, Math.min(innerWidth / 540, innerHeight / 960)); }; fit(); addEventListener('resize', fit);
-const setQ = st => { const l = st && st.live; if (!l || !l.on || !l.q) return; $('#qTag').innerHTML = `<i>${esc(l.em || '✦')}</i> ${esc(l.packTitle || '')}`; $('#qN').textContent = l.n ? `вопрос ${(l.qi || 0) + 1} из ${l.n}` : ''; $('#qT').innerHTML = esc(l.q).split(' ').map((w, i) => `<span class="w" style="animation-delay:${i * .06}s">${w}</span>`).join(' '); };
-const card = r => { const d = document.createElement('div'); d.className = 'c'; d.innerHTML = `<span class="a">${esc((r.name || '?')[0]).toUpperCase()}</span><div><b>${esc(r.name)} · ${esc(r.arch || '')}</b><span>${esc(r.packTitle || '')} · тормоз: ${esc((r.top || [])[0] || '—')}</span></div><span class="f">${Math.round((r.free || 0) * 100)}%</span>`; const f = $('#feed'); f.prepend(d); while (f.children.length > 4) f.lastChild.remove(); };
-RA.pub().then(x => { if (!x) return; total = x.total || 0; $('#tot').textContent = total; setQ(x.state); });
-RA.call('GET', '/api/feed').then(rows => rows.slice(0, 3).reverse().forEach(card)).catch(() => {});
-RA.stream('/api/live/stream', (ev, d) => { if (ev === 'result') { total++; $('#tot').textContent = total; card(d); } else if (ev === 'state') setQ(d); });
+const P = new URLSearchParams(location.search);
+if (P.get('bg') === '0') document.body.classList.add('clear'); if (P.get('bg') === 'green') document.body.classList.add('green');
+const KI = { date: ['🧬', '#FFB21A', 'разбор по дате'], team: ['👥', '#5E9BFF', 'разбор команды'], biz: ['💼', '#2FB57A', 'бизнес-разбор'], ask: ['❓', '#C9A6FF', 'вопрос жизни'], key: ['🗝', '#F2665A', 'ключ к человеку'], pair: ['💞', '#FF8AD8', 'совместимость'], test: ['🧪', '#1FA3BA', 'тест'], lead: ['✉️', '#7CE0B0', 'заявка Александру'], other: ['✦', '#FFB21A', 'разбор'] };
+const SCN = { auto: 'Авто', question: 'Вопрос', feed: 'Лента всего', tests: 'Тесты', dates: 'Даты рождения', spot: 'Прожектор' };
+let ST = {}, ACTS = [], RES = [], total = 0, today = 0, curScene = '', spotKey = '';
+/* масштаб сцены под окно */
+const stage = $('#stage');
+function layout() { const st = ST.live || {}; const L = P.get('layout') || st.layout || (innerWidth > innerHeight * 1.2 ? 'h' : 'v'); stage.className = ({ v: 'v', h: 'h', sq: 'sq' })[L] || 'v'; fit(); }
+function fit() { const w = stage.offsetWidth, h = stage.offsetHeight, k = Math.min(innerWidth / w, innerHeight / h); stage.style.transform = `scale(${k}) translate(-50%,-50%)`; stage.style.left = '50%'; stage.style.top = '50%'; stage.style.transform = `translate(-50%,-50%) scale(${k})`; stage.style.transformOrigin = 'center center'; }
+addEventListener('resize', fit);
+try { const q = qrcode(0, 'M'); q.addData(new URL('/', location.href).href); q.make(); $('#qr').innerHTML = q.createImgTag(5, 0); } catch (e) { $('#qr').classList.add('hide'); }
+if (P.get('qr') === '0') $('#cta').classList.add('hide');
+/* карточки */
+const card = it => { if (it._r) { const r = it._r; return `<div class="c" style="--cc:#1FA3BA"><span class="a">🧪</span><div><b>${esc(r.name || 'Гость')} · ${esc(r.arch || '')}</b><span>${esc(r.packTitle || 'тест')} · тормоз: ${esc((r.top || [])[0] || '—')}</span></div><span class="f">${Math.round((r.free || 0) * 100)}%</span></div>`; }
+  const k = KI[it.kind] || KI.other; return `<div class="c" style="--cc:${k[1]}"><span class="a">${k[0]}</span><div><b>${esc(it.name || 'Гость')}${it.dm ? ` · <span style="display:inline;font:700 .8em var(--num);color:${k[1]}">${esc(it.dm)}</span>` : ''}</b><span>${esc(k[2])}${it.code ? ' · код ' + esc(it.code) : ''}${!it.code && it.sum ? ' · ' + esc(it.sum.slice(0, 60)) : ''}</span></div>${it.code ? `<span class="f">${esc(String(it.code).split('·').pop())}</span>` : ''}</div>`; };
+const items = sc => { const a = ACTS.filter(x => x.kind !== 'test').map(x => ({ ...x })), r = RES.map(x => ({ at: x.at, kind: 'test', _r: x })); let all = [...a, ...r].sort((x, y) => y.at - x.at); if (sc === 'tests') all = r; if (sc === 'dates') all = a.filter(x => /^(date|key|pair|team)$/.test(x.kind)); return all; };
+function feeds() { const sc = scene(); const n = stage.classList.contains('h') ? 5 : stage.classList.contains('sq') ? 4 : 6; $('#fBig').innerHTML = items(sc === 'auto' ? 'feed' : sc).slice(0, n).map(card).join('') || '<div class="empty">Пока тихо. Сделай разбор на <b style="color:var(--ac)">ra-dar.club</b> — и твоя карточка появится здесь</div>';
+  const mainFeed = curScene === 'feed', sideSc = mainFeed ? (sc === 'tests' ? 'dates' : 'tests') : (sc === 'tests' ? 'tests' : sc === 'dates' ? 'dates' : 'feed'); const sl = items(sideSc); $('#fSide').innerHTML = sl.slice(0, stage.classList.contains('v') ? 4 : 6).map(card).join('') || '<div class="empty" style="font-size:24px">Скоро здесь появятся карточки</div>'; $('#sideH').textContent = sideSc === 'tests' ? 'Прошли тест' : sideSc === 'dates' ? 'Даты рождения' : 'Живая лента'; }
+const scene = () => { const l = ST.live || {}; return P.get('scene') || l.scene || 'auto'; };
+function apply() {
+  layout(); const l = ST.live || {}; let sc = scene();
+  $('#lvb').classList.toggle('hide', !l.on && !l.spot && sc === 'auto');
+  let show = sc; if (sc === 'auto') show = l.spot && l.spot.ds ? 'spot' : (l.on && l.q ? 'question' : 'feed'); if (sc === 'spot' && !(l.spot && l.spot.ds)) show = 'feed';
+  /* вопрос */
+  if (l.q) { $('#qTag').innerHTML = `${esc(l.em || '✦')} ${esc(l.packTitle || '')}`; $('#qN').textContent = l.n ? `вопрос ${(l.qi || 0) + 1} из ${l.n}` : ''; if ($('#qT').dataset.q !== l.q) { $('#qT').dataset.q = l.q; $('#qT').innerHTML = esc(l.q).split(' ').map((w, i) => `<span class="w" style="animation-delay:${i * .07}s">${w}</span>`).join(' '); } }
+  else if (show === 'question') { $('#qTag').textContent = '✦ Вопрос эфира'; $('#qT').textContent = 'Скоро первый вопрос'; $('#qN').textContent = ''; }
+  /* прожектор */
+  if (show === 'spot') spot(l.spot);
+  ['sQ', 'sS', 'sF'].forEach(id => $('#' + id).classList.toggle('on', ({ question: 'sQ', spot: 'sS' })[show] === id || (show !== 'question' && show !== 'spot' && id === 'sF')));
+  curScene = show; $('#side').classList.toggle('hide', stage.classList.contains('v') ? show !== 'question' : false);
+  $('#ctaS').innerHTML = show === 'spot' || sc === 'dates' ? 'Напиши дату рождения в чат — <em>Александр разберёт в эфире</em>' : show === 'question' ? 'Пройди тест по QR — <em>карточка появится в эфире</em>' : sc === 'tests' ? 'Тест за 8 минут — <em>карточка прилетит сюда</em>' : 'Сделай разбор по дате — <em>твоя карточка появится здесь</em>';
+  if (curScene !== show) { curScene = show; } feeds();
+}
+function spot(s) { if (!s || !s.ds) return; const key = s.ds + '|' + (s.name || ''); if (key === spotKey) return; spotKey = key;
+  let c = null; try { c = RACODE.code(s.ds); } catch (e) {} const red = v => { v = +v; while (v > 9) v = String(v).split('').reduce((a, b) => a + +b, 0); return v; };
+  const pos = c ? c.pos.map(p => red(p.v)) : []; const E = window.RACODE && RACODE.E && pos[2] ? RACODE.E[pos[2]] : null;
+  const showY = (ST.live || {}).showYear !== false;
+  $('#spH').innerHTML = `<div class="k">разбор в эфире · РаДар</div><h2>${esc(s.name || 'Гость эфира')}</h2><div class="ds">${esc(showY ? s.ds : s.ds.slice(0, 5))}</div>${pos.length ? `<div class="code">${['сознание', 'действие', 'реализация', 'суть'].map((n, i) => `<span>${pos[i]}<i>${n}</i></span>`).join('')}</div>` : ''}${E ? `<div class="ess"><b>${esc(E.noun)}</b> — ${esc(E.gift)}</div>` : ''}`;
+  const box = $('#spM'); box.innerHTML = ''; try { const o = RAMX.rd(s.ds); if (o) RAMX.buildMatrix(box, o, s.name || ''); } catch (e) { console.error(e); } }
+function pop(it) { if (P.get('pop') === '0') return; const k = it._r ? KI.test : (KI[it.kind] || KI.other); const el = $('#pop'); el.innerHTML = `<small>${k[0]} только что</small><b>${esc((it._r ? it._r.name : it.name) || 'Гость')}</b><span>${esc(it._r ? (it._r.packTitle || 'тест') + ' · ' + Math.round((it._r.free || 0) * 100) + '% свободы' : k[2] + (it.code ? ' · код ' + it.code : ''))}</span>`; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
+function tick() { const a = ACTS.slice(0, 8).map(x => `<em>${esc(x.name || 'Гость')}</em> · ${esc((KI[x.kind] || KI.other)[2])}`).join('   ✦   '); $('#tickT').innerHTML = (a || 'РаДар · система Александра Ра') + '   ✦   ra-dar.club   ✦   Клуб RaDar Pro'; }
+/* данные */
+RA.pub().then(x => { if (!x) return; ST = x.state || {}; total = x.total || 0; $('#cT').textContent = total; apply(); });
+RA.call('GET', '/api/live/acts').then(r => { ACTS = r || []; const d0 = new Date(); d0.setHours(0, 0, 0, 0); today = ACTS.filter(a => a.at >= +d0).length; $('#cA').textContent = today; tick(); feeds(); }).catch(() => {});
+RA.call('GET', '/api/feed').then(r => { RES = (r || []).slice(0, 12); feeds(); }).catch(() => {});
+RA.stream('/api/live/stream', (ev, d) => {
+  if (ev === 'state') { ST = d || {}; apply(); }
+  else if (ev === 'act') { ACTS.unshift(d); ACTS = ACTS.slice(0, 40); today++; $('#cA').textContent = today; tick(); feeds(); if (d.kind !== 'test') pop(d); }
+  else if (ev === 'result') { RES.unshift(d); RES = RES.slice(0, 20); total++; $('#cT').textContent = total; feeds(); pop({ _r: d }); }
+});
+layout(); apply();
 })();
 </script>
 </body>

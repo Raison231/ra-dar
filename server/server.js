@@ -220,6 +220,8 @@ require('./social')({ db, route, json, body, clip, limited, ipOf, userOf, pubUse
 /* стена Ра, восстановление доступа, полный профиль, аналитика, расширенный профиль */
 require('./ra-plus')({ db, route, A, json, body, clip, limited, ipOf, userOf, pubUser, hashPw, checkPw, emit, SUBS, kvGet });
 
+/* единый центр эфира: все разборы сайта → кабинет Ра и оверлей */
+require('./ra-live')({ db, route, A, json, body, clip, limited, ipOf, userOf, emit, SUBS });
 /* своя веб-аналитика: визиты, источники, устройства, цели */
 require('./ra-stats')({ db, route, A, json, body, clip, limited, ipOf, userOf });
 
