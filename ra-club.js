@@ -23,13 +23,25 @@
 .rclub .pr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px}.rclub .pr a{display:block;padding:12px;border-radius:16px;border:1px solid rgba(241,238,230,.12);background:rgba(0,0,0,.25);text-decoration:none;color:inherit;transition:transform .2s,border-color .2s}.rclub .pr a:hover{transform:translateY(-2px);border-color:#FFB21A}
 .rclub .pr a.hl{border-color:#FFB21A;background:linear-gradient(160deg,rgba(255,178,26,.18),rgba(0,0,0,.2))}.rclub .pr small{display:block;font:700 11.5px Manrope,sans-serif;color:rgba(241,238,230,.6)}.rclub .pr b{display:block;font:700 22px/1.2 'JetBrains Mono',monospace;color:#FFB21A;margin:2px 0}.rclub .pr em{font-style:normal;font-size:11.5px;color:rgba(241,238,230,.55)}
 .rclub .bt{display:flex;flex-wrap:wrap;gap:8px}.rclub .bt a{display:inline-flex;align-items:center;gap:8px;min-height:52px;padding:0 22px;border-radius:999px;font:800 15.5px Manrope,sans-serif;text-decoration:none;color:#F1EEE6;border:1px solid rgba(241,238,230,.14)}.rclub .bt a.p{background:#FFB21A;color:#07080A;border:0;box-shadow:0 14px 40px rgba(255,178,26,.25)}
-.rclub svg{width:100%;max-width:280px;margin:0 auto;display:block}
-@media(max-width:520px){.rclub .pr b{font-size:18px}}`;
+.rcart{align-self:center}.rclub svg{width:100%;max-width:420px;margin:0 auto;display:block}.rccap{text-align:center;font:800 12px Manrope,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:rgba(241,238,230,.6);margin-top:4px}
+@media(max-width:520px){.rclub .pr b{font-size:18px}.rclub svg{width:118%;max-width:none;margin-left:-9%}}`;
+  const SKILLS = ['Чтение людей', 'Интуиция', 'Уверенность', 'Отношения', 'Деньги', 'Влияние', 'Эмоции', 'Переговоры', 'Физиогномика', 'Самопонимание'];
   function art() {
-    return `<svg viewBox="0 0 240 240" fill="none"><circle cx="120" cy="120" r="108" stroke="rgba(255,178,26,.18)" stroke-dasharray="2 7"><animateTransform attributeName="transform" type="rotate" from="0 120 120" to="360 120 120" dur="50s" repeatCount="indefinite"/></circle>
-      ${Array.from({ length: 15 }, (_, i) => { const a = i / 15 * Math.PI * 2, x = 120 + Math.cos(a) * 92, y = 120 + Math.sin(a) * 92; return `<line x1="120" y1="120" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#FFB21A" stroke-opacity=".18"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="${i % 3 ? '#FFB21A' : '#C9A6FF'}"><animate attributeName="opacity" values=".2;1;.2" dur="3s" begin="${(i * .2).toFixed(1)}s" repeatCount="indefinite"/></circle>`; }).join('')}
-      <circle cx="120" cy="120" r="46" fill="rgba(255,178,26,.12)" stroke="#FFB21A"><animate attributeName="r" values="44;50;44" dur="4s" repeatCount="indefinite"/></circle>
-      <path d="M96 132l-6-26 16 10 14-20 14 20 16-10-6 26z" fill="#FFB21A"/><path d="M96 138h48" stroke="#FFB21A" stroke-width="3" stroke-linecap="round"/></svg>`;
+    const N = SKILLS.length, cx = 210, cy = 210, rd = 118, L = 158;
+    const pts = SKILLS.map((w, i) => { const a = i / N * Math.PI * 2 - Math.PI / 2, x = cx + Math.cos(a) * rd, y = cy + Math.sin(a) * rd, lx = cx + Math.cos(a) * L, ly = cy + Math.sin(a) * L, an = Math.abs(Math.cos(a)) < .25 ? 'middle' : Math.cos(a) > 0 ? 'start' : 'end', c = i % 3 === 2 ? '#C9A6FF' : '#FFB21A', b = (i * .45).toFixed(2);
+      return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${c}" stroke-opacity=".16"/><line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${c}" stroke-width="2" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"><animate attributeName="stroke-dashoffset" values="1;0;0;1" keyTimes="0;.25;.6;1" dur="4.5s" begin="${b}s" repeatCount="indefinite"/></line>
+        <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="13" fill="#0E0D11" stroke="${c}" stroke-width="1.5"/><text x="${x.toFixed(1)}" y="${(y + 4.5).toFixed(1)}" text-anchor="middle" fill="${c}" font-family="JetBrains Mono,monospace" font-weight="700" font-size="12">${i + 1}</text>
+        <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="13" fill="none" stroke="${c}"><animate attributeName="r" values="13;24;13" dur="4.5s" begin="${b}s" repeatCount="indefinite"/><animate attributeName="stroke-opacity" values=".8;0;0" dur="4.5s" begin="${b}s" repeatCount="indefinite"/></circle>
+        <text x="${lx.toFixed(1)}" y="${(ly + 5).toFixed(1)}" text-anchor="${an}" fill="#F1EEE6" font-family="Manrope,sans-serif" font-weight="800" font-size="17">${w}<animate attributeName="fill-opacity" values=".55;1;1;.55" keyTimes="0;.25;.6;1" dur="4.5s" begin="${b}s" repeatCount="indefinite"/></text>`; }).join('');
+    return `<div class="rcart"><svg viewBox="-75 10 570 400" fill="none" role="img" aria-label="Что прокачаешь в клубе RaDar Pro"><defs><path id="rcTp" d="M${cx} ${cy} m-92 0 a92 92 0 1 1 184 0 a92 92 0 1 1 -184 0"/></defs>
+      <circle cx="${cx}" cy="${cy}" r="${rd}" stroke="rgba(255,178,26,.2)" stroke-dasharray="2 7"><animateTransform attributeName="transform" type="rotate" from="0 ${cx} ${cy}" to="360 ${cx} ${cy}" dur="60s" repeatCount="indefinite"/></circle>
+      ${pts}
+      <g><text fill="rgba(255,178,26,.65)" font-family="JetBrains Mono,monospace" font-weight="700" font-size="10.5" letter-spacing="3"><textPath href="#rcTp">КЛУБ RADAR PRO · 48 ЛЕТ ОПЫТА · БАЗА ЗНАНИЙ АЛЕКСАНДРА РА ·</textPath></text><animateTransform attributeName="transform" type="rotate" from="0 ${cx} ${cy}" to="-360 ${cx} ${cy}" dur="40s" repeatCount="indefinite"/></g>
+      <circle cx="${cx}" cy="${cy}" r="74" fill="rgba(255,178,26,.1)" stroke="#FFB21A"><animate attributeName="r" values="72;78;72" dur="4s" repeatCount="indefinite"/></circle>
+      <path d="M${cx - 22} ${cy - 10}l-6-24 15 9 13-19 13 19 15-9-6 24z" fill="#FFB21A"/>
+      <text x="${cx}" y="${cy + 18}" text-anchor="middle" fill="#F1EEE6" font-family="Manrope,sans-serif" font-weight="800" font-size="21" letter-spacing="-.5">RaDar</text>
+      <text x="${cx}" y="${cy + 40}" text-anchor="middle" fill="#FFB21A" font-family="JetBrains Mono,monospace" font-weight="700" font-size="16" letter-spacing="5">PRO</text></svg>
+      <div class="rccap">10 навыков, которые прокачаешь в клубе</div></div>`;
   }
   window.RACLUB = { URL, PRICES, INCL, PERK };
   window.raClubBox = function (tool) {
