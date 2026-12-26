@@ -63,7 +63,10 @@ function sse(req, res, set) {
   res.write('retry: 3000\n\n'); set.add(res); const ka = setInterval(() => res.write(': ka\n\n'), 25000);
   req.on('close', () => { clearInterval(ka); set.delete(res); });
 }
-const emit = (set, ev, data) => { const s = `event: ${ev}\ndata: ${JSON.stringify(data)}\n\n`; for (const r of set) r.write(s); };
+const RING = new Map(); let SEQ = Date.now();
+const emit = (set, ev, data) => { const s = `event: ${ev}\ndata: ${JSON.stringify(data)}\n\n`; for (const r of set) r.write(s); let rg = RING.get(set); if (!rg) { rg = []; RING.set(set, rg); } rg.push({ id: ++SEQ, ev, data }); if (rg.length > 200) rg.splice(0, rg.length - 200); };
+/* короткий опрос вместо постоянного соединения: браузер держит максимум 6 соединений на сервер */
+const pollOf = (set, q, s) => { const since = +new URL(q.url, 'http://x').searchParams.get('since') || 0, rg = RING.get(set) || []; json(s, 200, { seq: SEQ, ev: since ? rg.filter(x => x.id > since) : [] }); };
 const cabAva = id => { try { const r = db.prepare('SELECT data FROM cab_profiles WHERE uid=?').get(id); return r ? (JSON.parse(r.data).profile || {}).avatar || '' : ''; } catch (e) { return ''; } };
 const pubUser = u => u && ({ id: u.id, login: u.login, name: u.name || u.login, avatar: u.avatar === 'cab' ? cabAva(u.id) : (u.avatar || ''), city: u.city, bio: u.bio, status: u.status || '', badges: JSON.parse(u.badges || '[]'), arch: u.arch, free: u.phi, at: u.at, tags: JSON.parse(u.tags || '[]'), role: u.role || 'user' });
 const userOf = req => { const h = req.headers.authorization || '', t = h.startsWith('Bearer ') ? h.slice(7) : ''; if (!t) return null; const s = db.prepare("SELECT uid, at FROM sessions WHERE token=? AND kind='user'").get(t); if (!s || Date.now() - s.at > 90 * 864e5) return null; if (Date.now() - s.at > 864e5) db.prepare('UPDATE sessions SET at=? WHERE token=?').run(Date.now(), t); return db.prepare('SELECT * FROM users WHERE id=?').get(s.uid) || null; };
@@ -101,6 +104,7 @@ route('GET', '/api/public', (q, s) => {
 });
 route('GET', '/api/feed', (q, s) => json(s, 200, db.prepare('SELECT * FROM results ORDER BY id DESC LIMIT 30').all().map(pubResult)));
 route('GET', '/api/live/stream', (q, s) => sse(q, s, SUBS.live));
+route('GET', '/api/live/poll', (q, s) => pollOf(SUBS.live, q, s));
 route('POST', '/api/results', async (q, s) => {
   if (limited(ipOf(q), 'r', 20)) return json(s, 429, { error: 'Слишком часто. Попробуйте позже.' });
   const b = await body(q), name = clip(b.name, 60).trim(); if (!name) return json(s, 400, { error: 'name' });
@@ -138,6 +142,7 @@ A('POST', '/api/admin/password', async (q, s) => {
   kvSet('admin', { login: clip(b.login || a.login, 40).trim() || a.login, ...hashPw(b.password) }); db.prepare("DELETE FROM sessions WHERE kind='admin'").run(); json(s, 200, { ok: true });
 });
 A('GET', '/api/admin/stream', (q, s) => sse(q, s, SUBS.admin));
+A('GET', '/api/admin/poll', (q, s) => pollOf(SUBS.admin, q, s));
 A('GET', '/api/admin/stats', (q, s) => json(s, 200, stats()));
 A('GET', '/api/admin/results', (q, s) => {
   const u = new URL(q.url, 'http://x').searchParams, lim = Math.min(200, +u.get('limit') || 50), before = +u.get('before') || 9e15, f = u.get('q') || '', pack = u.get('pack') || '', st = u.get('status') || '';
