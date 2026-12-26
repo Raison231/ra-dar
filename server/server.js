@@ -220,6 +220,9 @@ require('./social')({ db, route, json, body, clip, limited, ipOf, userOf, pubUse
 /* стена Ра, восстановление доступа, полный профиль, аналитика, расширенный профиль */
 require('./ra-plus')({ db, route, A, json, body, clip, limited, ipOf, userOf, pubUser, hashPw, checkPw, emit, SUBS, kvGet });
 
+/* своя веб-аналитика: визиты, источники, устройства, цели */
+require('./ra-stats')({ db, route, A, json, body, clip, limited, ipOf, userOf });
+
 /* ---------- сервер ---------- */
 http.createServer(async (req, res) => {
   cors(req, res); if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }

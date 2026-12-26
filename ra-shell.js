@@ -254,7 +254,7 @@ body.rs-hs:not(.rs-so) .rs-sb{transform:rotate(180deg);right:23px}body.rs-hs:not
           const w = reg && p.querySelector('#rsW').value.trim(); if (w) await RA.u('PUT', '/api/me/secret', { password: data.password, word: w }).catch(() => {});
           try { localStorage.setItem('rc-token', RA.tok()); } catch (x) {}
           if (window.RALOG) await RALOG.sync();
-          try { dispatchEvent(new CustomEvent('ra-auth', { detail: u })); } catch (x) {}
+          try { dispatchEvent(new CustomEvent('ra-auth', { detail: Object.assign({}, u, { mode: reg ? 'register' : 'login' }) })); } catch (x) {}
           p.innerHTML = `<div class="ok"><svg viewBox="0 0 100 100" fill="none"><circle cx="50" cy="50" r="44" stroke="#E8C27A" stroke-width="4"/><path d="M31 51l13 13 26-28" stroke="#F4F1EB" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><h2 style="margin-top:14px">${reg ? 'Профиль создан' : 'Ты вошёл'}</h2><p class="sub">Единый аккаунт РаДар: разборы, тесты и связи теперь в одном профиле.</p></div>`;
           setTimeout(() => { close(); if (done) { done(u); RAShell(ACTIVE, OPTS); } else location.reload(); }, 1100);
         } catch (x) { er.textContent = x.status ? x.message : 'Сервер недоступен, попробуй чуть позже'; go.disabled = false; go.classList.remove('ld'); }
