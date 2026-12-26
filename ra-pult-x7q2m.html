@@ -157,10 +157,10 @@ svg.viz{width:100%;height:auto;display:block;overflow:visible;font-family:var(--
 </nav>
 </div>
 <div class="toast" id="toast"></div><div class="flash" id="flash"></div>
-<script src="packs.js?v=20261227d"></script>
-<script src="ra-api.js?v=20261227d"></script>
+<script src="packs.js?v=20261227e"></script>
+<script src="ra-api.js?v=20261227e"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
-<script src="ra-emblem.js?v=20261227d"></script>
+<script src="ra-emblem.js?v=20261227e"></script>
 <script>
 (() => {
 'use strict';
@@ -210,9 +210,10 @@ function connect() {
 async function boot() {
   $('#login').classList.add('hide'); $('#appW').classList.remove('hide'); $('#snd').textContent = ST.sound ? '🔔' : '🔕';
   try { await api('GET', '/api/admin/me'); } catch (e) { if (e.status !== 401) { $('#conn').className = 'dot err'; toast('Нет связи с сервером'); } return; }
-  const [pub, st, feed] = await Promise.all([RA.pub(), api('GET', '/api/admin/stats'), api('GET', '/api/admin/results?limit=40')]);
+  const safe = (pr, d) => pr.catch(e => { console.warn(e); return d; });
+  const [pub, st, feed] = await Promise.all([safe(RA.pub(), null), safe(api('GET', '/api/admin/stats'), {}), safe(api('GET', '/api/admin/results?limit=40'), [])]);
   ST.pub = pub; ST.state = pub && pub.state; ST.stats = st; ST.feed = feed.map(r => ({ ...r, packTitle: r.pack_title }));
-  try { const A0 = await api('GET', '/api/admin/live/acts?limit=150'); ST.acts = A0.rows; ST.actsToday = A0.today; } catch (e) { ST.acts = []; }
+  try { const A0 = await api('GET', '/api/admin/live/acts?limit=150', null, 6000); ST.acts = A0.rows; ST.actsToday = A0.today; } catch (e) { ST.acts = []; }
   connect(); go(ST.tab);
   setInterval(async () => { try { ST.stats = await api('GET', '/api/admin/stats'); if (ST.tab === 'live') kpis(); } catch (e) {} }, 30000);
 }
@@ -529,6 +530,6 @@ try { const t = LS.get('ra-admin-theme', null); if (t) document.documentElement.
 if (TOK) boot(); else showLogin();
 })();
 </script>
-<script src="ra-pult-plus.js?v=20261227d"></script>
+<script src="ra-pult-plus.js?v=20261227e"></script>
 </body>
 </html>

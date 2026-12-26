@@ -94,9 +94,9 @@ body.clear .scan,body.green .scan{display:none}
  </div>
  <div class="pop" id="pop"></div>
 </div>
-<script src="ra-api.js?v=20261227d"></script>
-<script src="ra-code.js?v=20261227d"></script>
-<script src="ra-matrix.js?v=20261227d"></script>
+<script src="ra-api.js?v=20261227e"></script>
+<script src="ra-code.js?v=20261227e"></script>
+<script src="ra-matrix.js?v=20261227e"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script>
 (() => {
@@ -164,7 +164,11 @@ function tick() { const a = ACTS.slice(0, 8).map(x => `<em>${esc(x.name || 'Го
 RA.pub().then(x => { if (!x) return; ST = x.state || {}; total = x.total || 0; $('#cT').textContent = total; apply(); });
 RA.call('GET', '/api/live/acts').then(r => { ACTS = r || []; const d0 = new Date(); d0.setHours(0, 0, 0, 0); today = ACTS.filter(a => a.at >= +d0).length; $('#cA').textContent = today; tick(); feeds(); }).catch(() => {});
 RA.call('GET', '/api/feed').then(r => { RES = (r || []).slice(0, 12); feeds(); }).catch(() => {});
-RA.stream('/api/live/stream', (ev, d) => {
+/* предпросмотр в пульте — без постоянного соединения, чтобы не занимать каналы браузера */
+const PV = P.get('pv') === '1';
+if (PV) { let lastS = ''; setInterval(() => RA.call('GET', '/api/public', null, null, 6000).then(x => { const k = JSON.stringify(x.state || {}); if (k !== lastS) { lastS = k; ST = x.state || {}; apply(); } }).catch(() => {}), 2500);
+  setInterval(() => { RA.call('GET', '/api/live/acts', null, null, 6000).then(r => { if (r && r.length && (!ACTS[0] || r[0].id !== ACTS[0].id)) { ACTS = r; tick(); feeds(); } }).catch(() => {}); RA.call('GET', '/api/feed', null, null, 6000).then(r => { RES = (r || []).slice(0, 12); feeds(); }).catch(() => {}); }, 9000); }
+else RA.stream('/api/live/stream', (ev, d) => {
   if (ev === 'state') { ST = d || {}; apply(); }
   else if (ev === 'act') { ACTS.unshift(d); ACTS = ACTS.slice(0, 40); today++; $('#cA').textContent = today; tick(); feeds(); if (d.kind !== 'test') pop(d); }
   else if (ev === 'result') { RES.unshift(d); RES = RES.slice(0, 20); total++; $('#cT').textContent = total; feeds(); pop({ _r: d }); }
