@@ -156,7 +156,7 @@ function fill() {
   $('#ava').innerHTML = P.avatar ? `<img src="${esc(P.avatar)}" alt="">` : '<span>Ра</span>';
   $('#sT').textContent = PUB ? PUB.total : '—'; $('#sF').textContent = PUB ? PUB.followers : '—'; $('#sW').textContent = POSTS ? POSTS.length : '—'; $('#sU').textContent = PUB ? (PUB.users || 0) : '—';
   $('#tg').href = tg();
-  const live = PUB && PUB.state && packs.find(p => p.id === PUB.state.activePack);
+  const live = PUB && PUB.state && PUB.state.live && PUB.state.live.on && packs.find(p => p.id === PUB.state.live.pack);
   $('#liveB').innerHTML = live ? `<a class="livebar" href="test?p=${esc(live.id)}"><i></i><div><b>В эфире: ${esc(live.em || '')} ${esc(live.n)}</b><div class="mu" style="font-size:13px">Пройди — карточка появится в трансляции</div></div></a>` : '';
   $('#hl').innerHTML = packs.map(p => `<a class="hi${live && live.id === p.id ? ' lv' : ''}" href="test?p=${esc(p.id)}" title="${esc(p.n)}"><div class="c"><span>${window.RAT && RAT.art ? RAT.art(p) : esc(p.em || '✦')}</span></div><em>${esc(p.n)}</em></a>`).join('');
   const f = followed(); $('#fol').textContent = f ? '✓ Вы подписаны' : 'Подписаться'; $('#fol').classList.toggle('on', f);
