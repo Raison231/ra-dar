@@ -24,7 +24,7 @@ body.clear .scan,body.green .scan{display:none}
 .v .lay{grid-template-rows:auto minmax(0,1fr) auto auto}
 .h .lay{grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);grid-template-rows:auto minmax(0,1fr) auto;padding:54px 64px;gap:28px 48px}
 .sq .lay{grid-template-rows:auto minmax(0,1fr) auto;padding:50px;gap:24px}
-.h .top{grid-column:1/-1}.h .side{grid-row:2/4;grid-column:2}.h .cta{grid-column:1}
+.h .top{grid-column:1/-1}.h.spotm .main,.h.spotm .cta{grid-column:1/-1}.h.spotm .cta{justify-self:start;min-width:900px}.h .sph .code span{min-width:96px;font-size:46px}.h .side{grid-row:2/4;grid-column:2}.h .cta{grid-column:1}
 .sq .side{display:none}
 /* шапка */
 .top{display:flex;align-items:center;gap:20px}.top svg{width:64px;height:64px;flex:none}.top b{font-size:40px;letter-spacing:-.03em;font-weight:800}.top b small{display:block;font:700 18px var(--num);letter-spacing:.2em;color:var(--ac);margin-top:2px}.top .sp{flex:1}
@@ -46,6 +46,13 @@ body.clear .scan,body.green .scan{display:none}
 .sph .ess{margin-top:24px;font-size:34px;line-height:1.3}.sph .ess b{color:var(--ac)}
 .v .sph h2{font-size:110px}.sq .sph h2{font-size:80px}.sq .sph .ess{font-size:26px}
 .mxw{position:relative;min-height:0}.mxw .mx{width:100%}.mxw svg{display:block;width:100%;height:auto;max-height:980px}.v .mxw svg{max-height:800px}.v .sph h2{font-size:96px}.sq .mxw svg{max-height:560px}.h .mxw svg{max-height:900px}
+.sl{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;opacity:0;transform:translateX(60px);transition:opacity .6s,transform .7s cubic-bezier(.2,.9,.2,1);pointer-events:none}.mxw.slides .sl{opacity:1;transform:none}.mxw .mx{transition:opacity .5s}.mxw.slides .mx{opacity:0}
+.sl .sn{display:flex;align-items:center;gap:20px}.sl .sn b{display:grid;place-items:center;width:120px;height:120px;border-radius:34px;background:rgba(255,178,26,.14);border:3px solid var(--ac);font:700 64px var(--num);color:var(--ac);flex:none}.sl .sn div{font:700 24px var(--num);letter-spacing:.18em;text-transform:uppercase;color:var(--ac)}.sl .sn div small{display:block;font:600 20px var(--ui);letter-spacing:0;text-transform:none;color:var(--mu);margin-top:4px}
+.sl h3{font-size:76px;line-height:1.02;letter-spacing:-.045em;margin:34px 0 18px}.sl p{font-size:38px;line-height:1.3;margin:0 0 14px}.sl p b{color:var(--ac)}.sl .chips{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}.sl .chips span{padding:10px 20px;border-radius:999px;background:rgba(241,238,230,.08);font-weight:800;font-size:26px}
+.sl .row3{display:grid;gap:14px}.sl .row3 div{padding:18px 22px;border-radius:24px;background:rgba(12,12,16,.7);border:1px solid rgba(241,238,230,.12);font-size:30px;line-height:1.3}.sl .row3 i{display:block;font:700 18px var(--num);font-style:normal;letter-spacing:.16em;text-transform:uppercase;color:var(--ac);margin-bottom:4px}.sl .row3 div.sh i{color:#FF8A7A}
+.h .sl h3{font-size:58px;margin:22px 0 12px}.h .sl p{font-size:30px}.h .sl .row3{gap:10px}.h .sl .row3 div{font-size:24px;padding:12px 18px}.h .sl .sn b{width:96px;height:96px;font-size:52px}.sq .sl h3{font-size:48px}.sq .sl p{font-size:24px}.sq .sl .sn b{width:80px;height:80px;font-size:44px}.sq .sl .row3 div{font-size:20px;padding:12px 16px}
+.sld{position:absolute;left:0;right:0;bottom:-8px;display:flex;gap:10px;justify-content:center}.sld i{width:14px;height:14px;border-radius:50%;background:rgba(241,238,230,.2);transition:all .4s}.sld i.on{width:46px;border-radius:8px;background:var(--ac)}.sld i.dn{background:rgba(255,178,26,.5)}
+.sld u{position:absolute;left:50%;bottom:-16px;transform:translateX(-50%);width:200px;height:4px;border-radius:2px;background:rgba(241,238,230,.1);overflow:hidden}.sld u em{display:block;height:100%;background:var(--ac);width:0}.sld u em.run{animation:pr var(--t) linear forwards}@keyframes pr{to{width:100%}}
 .sq .spot{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:center}
 /* лента */
 .feed{display:flex;flex-direction:column;gap:16px}
@@ -78,7 +85,7 @@ body.clear .scan,body.green .scan{display:none}
    <div class="cnts"><div class="cnt"><u id="cA">0</u><i>разборов сегодня</i></div><div class="cnt"><u id="cT">0</u><i>прошли тест</i></div></div></div>
   <div class="main">
    <div class="scene" id="sQ"><span class="tag" id="qTag">✦ Рентген</span><div class="qn" id="qN"></div><h1 class="qt" id="qT"></h1><div class="hint" id="qH">Отвечай в чате — или пройди тест по QR</div></div>
-   <div class="scene" id="sS"><div class="spot"><div class="sph" id="spH"></div><div class="mxw"><div class="mx" id="spM"></div></div></div></div>
+   <div class="scene" id="sS"><div class="spot"><div class="sph" id="spH"></div><div class="mxw"><div class="mx" id="spM"></div><div class="sl" id="spSl"></div><div class="sld" id="spD"></div></div></div></div>
    <div class="scene big" id="sF"><div class="feed" id="fBig"></div></div>
   </div>
   <div class="side" id="side"><h3 id="sideH">Живая лента</h3><div class="feed" id="fSide"></div></div>
@@ -87,9 +94,9 @@ body.clear .scan,body.green .scan{display:none}
  </div>
  <div class="pop" id="pop"></div>
 </div>
-<script src="ra-api.js?v=20261227b"></script>
-<script src="ra-code.js?v=20261227b"></script>
-<script src="ra-matrix.js?v=20261227b"></script>
+<script src="ra-api.js?v=20261227d"></script>
+<script src="ra-code.js?v=20261227d"></script>
+<script src="ra-matrix.js?v=20261227d"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script>
 (() => {
@@ -124,16 +131,33 @@ function apply() {
   /* прожектор */
   if (show === 'spot') spot(l.spot);
   ['sQ', 'sS', 'sF'].forEach(id => $('#' + id).classList.toggle('on', ({ question: 'sQ', spot: 'sS' })[show] === id || (show !== 'question' && show !== 'spot' && id === 'sF')));
-  curScene = show; $('#side').classList.toggle('hide', stage.classList.contains('v') ? show !== 'question' : false);
+  curScene = show; stage.classList.toggle('spotm', show === 'spot'); $('#side').classList.toggle('hide', stage.classList.contains('v') ? show !== 'question' : show === 'spot');
   $('#ctaS').innerHTML = show === 'spot' || sc === 'dates' ? 'Напиши дату рождения в чат — <em>Александр разберёт в эфире</em>' : show === 'question' ? 'Пройди тест по QR — <em>карточка появится в эфире</em>' : sc === 'tests' ? 'Тест за 8 минут — <em>карточка прилетит сюда</em>' : 'Сделай разбор по дате — <em>твоя карточка появится здесь</em>';
   if (curScene !== show) { curScene = show; } feeds();
 }
-function spot(s) { if (!s || !s.ds) return; const key = s.ds + '|' + (s.name || ''); if (key === spotKey) return; spotKey = key;
-  let c = null; try { c = RACODE.code(s.ds); } catch (e) {} const red = v => { v = +v; while (v > 9) v = String(v).split('').reduce((a, b) => a + +b, 0); return v; };
-  const pos = c ? c.pos.map(p => red(p.v)) : []; const E = window.RACODE && RACODE.E && pos[2] ? RACODE.E[pos[2]] : null;
-  const showY = (ST.live || {}).showYear !== false;
-  $('#spH').innerHTML = `<div class="k">разбор в эфире · РаДар</div><h2>${esc(s.name || 'Гость эфира')}</h2><div class="ds">${esc(showY ? s.ds : s.ds.slice(0, 5))}</div>${pos.length ? `<div class="code">${['сознание', 'действие', 'реализация', 'суть'].map((n, i) => `<span>${pos[i]}<i>${n}</i></span>`).join('')}</div>` : ''}${E ? `<div class="ess"><b>${esc(E.noun)}</b> — ${esc(E.gift)}</div>` : ''}`;
-  const box = $('#spM'); box.innerHTML = ''; try { const o = RAMX.rd(s.ds); if (o) RAMX.buildMatrix(box, o, s.name || ''); } catch (e) { console.error(e); } }
+const PN = [['сознание', 'кто ты внутри'], ['действие', 'как ты действуешь'], ['реализация', 'во что воплощаешься'], ['суть', 'твоя главная задача']];
+let SL = { key: '', n: 0, i: 0, auto: false, t: 0, slides: [] };
+function slidesOf(pos) { const E = (window.RACODE && RACODE.E) || {}, e = i => E[pos[i]] || {}, cap = x => x ? x[0].toUpperCase() + x.slice(1) : '';
+  return [
+    { n: pos[0], k: PN[0], h: `${e(0).adj || ''} ${e(0).noun || ''}`.trim(), body: `<p>Внутри тебя — <b>${esc(e(0).ess || '')}</b>.</p><div class="chips">${(e(0).skills || []).map(x => `<span>${esc(x)}</span>`).join('')}${e(0).el ? `<span>стихия: ${esc(e(0).el)}</span>` : ''}</div>` },
+    { n: pos[1], k: PN[1], h: `Ты ${esc(e(1).v2 || 'действуешь')}`, body: `<p>Твой способ действовать — как <b>${esc(String(e(1).noun || '').toLowerCase())}</b>: ${esc(e(1).gift || '')}.</p><p style="color:var(--mu)">${esc(cap(e(1).sph && e(1).sph.work || ''))}</p>` },
+    { n: pos[2], k: PN[2], h: esc(e(2).noun || ''), body: `<p>Твой дар — <b>${esc(e(2).gift || '')}</b>.</p><p style="color:var(--mu)">Суперсила: ${esc(e(2).sup || '')}</p>` },
+    { n: pos[3], k: PN[3], h: esc(cap(e(3).ess || '')), body: `<p>Задача этой жизни — через <b>${esc(String(e(3).noun || '').toLowerCase())}</b>: ${esc(e(3).sup || e(3).gift || '')}.</p><p style="color:var(--mu)">Ключ роста: ${esc(e(3).sph && e(3).sph.growth || '')}</p>` },
+    { n: '✦', k: ['деньги · любовь · тень', 'что важно знать прямо сейчас'], h: 'Карта жизни', body: `<div class="row3"><div><i>деньги</i>${esc(cap(e(2).sph && e(2).sph.money || ''))}</div><div><i>отношения</i>${esc(cap(e(0).sph && e(0).sph.love || ''))}</div><div class="sh"><i>тень</i>${esc(cap(e(2).shadow || ''))}</div></div>` }
+  ]; }
+function drawSlide() { const w = $('.mxw'), i = SL.i; w.classList.toggle('slides', i > 0); $('#spD').innerHTML = [0, 1, 2, 3, 4, 5].map(k => `<i class="${k === i ? 'on' : k < i ? 'dn' : ''}"></i>`).join('') + (SL.auto ? `<u><em class="run" style="--t:${i === 0 ? 7 : 8}s"></em></u>` : '');
+  if (i > 0) { const x = SL.slides[i - 1]; $('#spSl').innerHTML = `<div class="sn"><b>${esc(x.n)}</b><div>${esc(x.k[0])}<small>${esc(x.k[1])}</small></div></div><h3>${x.h}</h3>${x.body}`; } }
+function runSlides() { clearTimeout(SL.t); if (!SL.auto) return; if (SL.i >= 5) { SL.auto = false; drawSlide(); return; } SL.t = setTimeout(() => { SL.i++; drawSlide(); runSlides(); }, SL.i === 0 ? 7000 : 8000); }
+function spot(s) { if (!s || !s.ds) return; const key = s.ds + '|' + (s.name || '') + '|' + (s.at || '');
+  const red = v => { v = +v; while (v > 9) v = String(v).split('').reduce((a, b) => a + +b, 0); return v; };
+  if (key !== spotKey) { spotKey = key;
+    let c = null; try { c = RACODE.code(s.ds); } catch (e) {} const pos = c ? c.pos.map(p => red(p.v)) : []; const E = window.RACODE && RACODE.E && pos[2] ? RACODE.E[pos[2]] : null;
+    const showY = (ST.live || {}).showYear !== false;
+    $('#spH').innerHTML = `<div class="k">разбор в эфире · РаДар</div><h2>${esc(s.name || 'Гость эфира')}</h2><div class="ds">${esc(showY ? s.ds : s.ds.slice(0, 5))}</div>${pos.length ? `<div class="code">${['сознание', 'действие', 'реализация', 'суть'].map((n, i) => `<span>${pos[i]}<i>${n}</i></span>`).join('')}</div>` : ''}${E ? `<div class="ess"><b>${esc(E.noun)}</b> — ${esc(E.gift)}</div>` : ''}`;
+    const box = $('#spM'); box.innerHTML = ''; try { const o = RAMX.rd(s.ds); if (o) RAMX.buildMatrix(box, o, s.name || ''); } catch (e) { console.error(e); }
+    SL = { key, i: 0, auto: true, t: 0, slides: pos.length ? slidesOf(pos) : [], ctl: s.ss }; drawSlide(); runSlides(); return; }
+  /* управление из пульта: номер слайда */
+  if (s.ss && s.ss !== SL.ctl) { SL.ctl = s.ss; SL.auto = s.slide < 0; SL.i = s.slide < 0 ? 0 : Math.max(0, Math.min(5, s.slide)); drawSlide(); runSlides(); } }
 function pop(it) { if (P.get('pop') === '0') return; const k = it._r ? KI.test : (KI[it.kind] || KI.other); const el = $('#pop'); el.innerHTML = `<small>${k[0]} только что</small><b>${esc((it._r ? it._r.name : it.name) || 'Гость')}</b><span>${esc(it._r ? (it._r.packTitle || 'тест') + ' · ' + Math.round((it._r.free || 0) * 100) + '% свободы' : k[2] + (it.code ? ' · код ' + it.code : ''))}</span>`; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
 function tick() { const a = ACTS.slice(0, 8).map(x => `<em>${esc(x.name || 'Гость')}</em> · ${esc((KI[x.kind] || KI.other)[2])}`).join('   ✦   '); $('#tickT').innerHTML = (a || 'РаДар · система Александра Ра') + '   ✦   ra-dar.club   ✦   Клуб RaDar Pro'; }
 /* данные */
