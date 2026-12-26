@@ -26,7 +26,7 @@ a{color:inherit}h1,h2,h3{margin:0;font-weight:800;letter-spacing:-.045em;line-he
 .badge{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;border:1px solid rgba(255,178,26,.35);background:rgba(255,178,26,.08);font:800 12.5px var(--ui)}.badge i{width:8px;height:8px;border-radius:50%;background:#7BE0A6;box-shadow:0 0 12px #7BE0A6;animation:pl 1.6s infinite}@keyframes pl{50%{opacity:.3}}
 .hero h1{font-size:clamp(44px,7vw,92px);margin:16px 0}.hero h1 em{font-style:normal;background:linear-gradient(90deg,#FFD27A,#FFB21A 40%,#C9A6FF);-webkit-background-clip:text;background-clip:text;color:transparent}
 .lead{font-size:clamp(17px,2vw,21px);color:var(--mu);margin:0 0 24px;max-width:52ch}.lead b{color:var(--fg)}
-.price1{display:flex;align-items:baseline;gap:10px;margin:0 0 18px}.price1 b{font:700 44px/1 var(--num);color:var(--ac)}.price1 span{color:var(--mu)}
+.price1{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;margin:0 0 18px}.price1 b{font:700 clamp(34px,6vw,44px)/1 var(--num);color:var(--ac);white-space:nowrap}.price1 span{color:var(--mu)}
 .stat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:26px}@media(max-width:600px){.stat{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .stat div{padding:14px;border-radius:18px;border:1px solid var(--ln);background:var(--cd)}.stat b{display:block;font:700 26px/1 var(--num);color:var(--ac);margin-bottom:4px}.stat span{font-size:12.5px;color:var(--mu)}
 .orb svg{width:100%;height:auto;display:block;overflow:visible}
@@ -69,7 +69,7 @@ section.s{padding:clamp(54px,8vw,100px) 0 0}section.s h2{font-size:clamp(34px,5.
 .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}@media(max-width:760px){.steps{grid-template-columns:minmax(0,1fr)}}.steps div{padding:20px;border-radius:22px;border:1px solid var(--ln)}.steps b{display:block;font:700 34px var(--num);color:var(--ac);margin-bottom:8px}
 details{border-top:1px solid var(--ln);padding:16px 0}details summary{cursor:pointer;font-weight:800;font-size:17px;list-style:none}details summary::-webkit-details-marker{display:none}details summary:after{content:"+";float:right;color:var(--ac)}details[open] summary:after{content:"–"}details p{color:var(--mu);margin:10px 0 0}
 .fin{margin:clamp(54px,8vw,100px) 0 60px;padding:clamp(28px,5vw,60px);border-radius:36px;text-align:center;border:1px solid rgba(255,178,26,.45);background:radial-gradient(60% 100% at 50% 0%,rgba(255,178,26,.24),transparent 70%),var(--cd)}.fin h2{font-size:clamp(34px,5.6vw,64px);margin:12px 0}.fin .btns{justify-content:center;margin-top:22px}
-.stk{position:fixed;left:12px;right:12px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:39;display:none;align-items:center;gap:10px;padding:10px 10px 10px 18px;border-radius:999px;background:rgba(14,13,17,.94);border:1px solid rgba(255,178,26,.4);box-shadow:0 20px 50px rgba(0,0,0,.5);transform:translateY(140%);transition:transform .4s}.stk.on{transform:none}.stk b{font:700 18px var(--num);color:var(--ac)}.stk span{font-size:12.5px;color:var(--mu)}.stk .btn{margin-left:auto;min-height:44px;padding:0 18px;font-size:14px}
+.stk{position:fixed;left:12px;right:12px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:39;display:none;align-items:center;gap:10px;padding:10px 10px 10px 18px;border-radius:999px;background:#0E0D11;border:1px solid rgba(255,178,26,.4);box-shadow:0 20px 50px rgba(0,0,0,.5);transform:translateY(140%);transition:transform .4s}.stk.on{transform:none}.stk b{font:700 18px var(--num);color:var(--ac)}.stk span{font-size:12.5px;color:var(--mu)}.stk .btn{margin-left:auto;min-height:44px;padding:0 18px;font-size:14px}
 @media(max-width:760px){.stk{display:flex}}
 .foot{border-top:1px solid var(--ln);padding:24px 0 120px;color:var(--mu);font-size:14px}.foot .w{display:flex;flex-wrap:wrap;gap:14px}.foot a{color:var(--mu)}
 </style>
@@ -140,7 +140,7 @@ details{border-top:1px solid var(--ln);padding:16px 0}details summary{cursor:poi
 <div class="stk" id="stk"><div><b>от 12 €</b><br><span>Клуб RaDar Pro</span></div><a class="btn pri" data-join target="_blank" rel="noopener">Вступить</a></div>
 <footer class="foot"><div class="w"><span>Система «РаДар» · Александр Ра</span><a href="author">Об авторе</a><a href="consult">Консультация</a><a href="ask">Вопросы жизни</a><a href="team">Разбор команды</a><a href="./">Главная</a></div></footer>
 
-<script src="ra-api.js?v=20261226c"></script><script src="ra-shell.js?v=20261226c"></script><script src="ra-modules.js?v=20261226c"></script><script src="ra-club.js?v=20261226c"></script><script src="ra-log.js?v=20261226c"></script>
+<script src="ra-api.js?v=20261226d"></script><script src="ra-shell.js?v=20261226d"></script><script src="ra-modules.js?v=20261226d"></script><script src="ra-club.js?v=20261226d"></script><script src="ra-log.js?v=20261226d"></script>
 <script>
 RAShell('club');
 (function () {
