@@ -229,6 +229,8 @@ require('./ra-plus')({ db, route, A, json, body, clip, limited, ipOf, userOf, pu
 require('./ra-live')({ db, route, A, json, body, clip, limited, ipOf, userOf, emit, SUBS });
 /* своя веб-аналитика: визиты, источники, устройства, цели */
 require('./ra-stats')({ db, route, A, json, body, clip, limited, ipOf, userOf });
+/* игра «Ра»: комнаты до 6 человек, ходы, чат, голос */
+require('./ra-game')({ db, route, json, body, clip, limited, ipOf, userOf });
 
 /* ---------- сервер ---------- */
 http.createServer(async (req, res) => {

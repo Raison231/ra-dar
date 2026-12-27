@@ -4,3 +4,6 @@ social.js
 ra-plus.js
 ra-stats.js
 ra-live.js
+ra-game-core.js
+ra-game-cards.js
+ra-game.js
