@@ -10,7 +10,9 @@
    POST /api/game/rooms/:code/act       {t, …} ход, см. act() в правилах
    POST /api/game/rooms/:code/poll      {v, since, sinceAll, voice, muted, speaking} состояние, чат, кто на связи, сигналы голоса
    POST /api/game/rooms/:code/msg       {text, all} сообщение в комнату или в общий чат игры
-   POST /api/game/rooms/:code/signal    {to, data} WebRTC-сигналинг */
+   POST /api/game/rooms/:code/signal    {to, data} WebRTC-сигналинг
+   GET  /api/game/rooms/:code/ear       звук тех, с кем нет прямого соединения: непрерывный поток [длина u16][длина логина u8][логин][пакет]
+   POST /api/game/rooms/:code/say       один звуковой пакет (двоичный). Уходит только тем, кто попросил его в poll.need. Звук не хранится */
 'use strict';
 const G = require('./ra-game-core'), CARDS = require('./ra-game-cards');
 module.exports = function install({ db, route, json, body, clip, limited, ipOf, userOf }) {
@@ -19,7 +21,7 @@ CREATE TABLE IF NOT EXISTS game_players(code TEXT, uid INTEGER, PRIMARY KEY(code
 CREATE INDEX IF NOT EXISTS game_players_uid ON game_players(uid);
 CREATE TABLE IF NOT EXISTS game_msgs(id INTEGER PRIMARY KEY, at INTEGER, room TEXT, uid INTEGER, name TEXT, text TEXT);
 CREATE INDEX IF NOT EXISTS game_msgs_room ON game_msgs(room, id);`);
-  const HOT = new Map(), PRES = new Map(), SIG = new Map(); // партии в памяти; кто на связи; сигналы: 'код:кому' → []
+  const HOT = new Map(), PRES = new Map(), SIG = new Map(), EAR = new Map(); // партии в памяти; кто на связи; сигналы: 'код:кому' → []
   const load = code => {
     let h = HOT.get(code); if (h) { h.used = Date.now(); return h.g; }
     const r = db.prepare('SELECT state FROM game_rooms WHERE code=?').get(code); if (!r) return null;
@@ -74,10 +76,10 @@ CREATE INDEX IF NOT EXISTS game_msgs_room ON game_msgs(room, id);`);
   const msgs = (rm, since) => db.prepare('SELECT id,at,name,text FROM game_msgs WHERE room=? AND id>? ORDER BY id DESC LIMIT 60').all(rm, since).reverse();
   U('POST', '/api/game/rooms/:code/poll', async (q, s, u, p) => {
     const b = await body(q, 4e3), g = room(s, u, p, true); if (!g) return;
-    const m = here(g.id); m.set(u.login, { at: Date.now(), voice: !!b.voice, muted: !!b.muted, speaking: !!b.speaking });
+    const m = here(g.id); m.set(u.login, { at: Date.now(), voice: !!b.voice, muted: !!b.muted, speaking: !!b.speaking, need: Array.isArray(b.need) ? b.need.slice(0, 6).map(x => clip(x, 60)) : [] });
     if (G.tick(g, Date.now())) save(g);
     const k = g.id + ':' + u.login, sig = SIG.get(k) || []; SIG.delete(k);
-    json(s, 200, { me: u.login, now: Date.now(), v: g.v, g: +b.v === g.v ? undefined : g, msgs: msgs(g.id, +b.since || 0), all: msgs('*', +b.sinceAll || 0), members: [...m].map(([id, v]) => ({ id, voice: v.voice, muted: v.muted, speaking: v.speaking })), signals: sig });
+    json(s, 200, { me: u.login, now: Date.now(), v: g.v, g: +b.v === g.v ? undefined : g, msgs: msgs(g.id, +b.since || 0), all: msgs('*', +b.sinceAll || 0), members: [...m].map(([id, v]) => ({ id, voice: v.voice, muted: v.muted, speaking: v.speaking, need: v.need })), signals: sig });
   });
   U('POST', '/api/game/rooms/:code/msg', async (q, s, u, p) => {
     if (limited(ipOf(q), 'gm', 200)) return json(s, 429, { error: 'Слишком часто' });
@@ -88,5 +90,17 @@ CREATE INDEX IF NOT EXISTS game_msgs_room ON game_msgs(room, id);`);
   U('POST', '/api/game/rooms/:code/signal', async (q, s, u, p) => {
     const b = await body(q, 4e4), g = room(s, u, p, true); if (!g) return; if (!g.players.some(x => x.id === b.to)) return json(s, 400, { error: 'Нет такого игрока' });
     const k = g.id + ':' + b.to, a = SIG.get(k) || []; a.push({ from: u.login, data: b.data, at: Date.now() }); SIG.set(k, a.slice(-200)); json(s, 200, { ok: true });
+  });
+  /* голос через сервер: запасной путь, когда сети игроков не пускают их друг к другу напрямую */
+  U('GET', '/api/game/rooms/:code/ear', (q, s, u, p) => {
+    const g = room(s, u, p, true); if (!g) return; const k = g.id + ':' + u.login, old = EAR.get(k); if (old) old.end();
+    s.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store, no-transform', 'X-Accel-Buffering': 'no' }); s.write(Buffer.alloc(2)); EAR.set(k, s);
+    const ka = setInterval(() => s.write(Buffer.alloc(2)), 5000); s.on('close', () => { clearInterval(ka); if (EAR.get(k) === s) EAR.delete(k); });
+  });
+  U('POST', '/api/game/rooms/:code/say', async (q, s, u, p) => {
+    const g = room(s, u, p, true); if (!g) return; const ch = []; let n = 0; for await (const c of q) { n += c.length; if (n > 16e3) return json(s, 413, { error: 'Слишком большой пакет' }); ch.push(c); }
+    const id = Buffer.from(u.login), h = Buffer.alloc(3), f = Buffer.concat([h, id, ...ch]); h.writeUInt16BE(1 + id.length + n); h[2] = id.length; h.copy(f);
+    let to = 0; if (n) for (const [login, m] of here(g.id)) { const e = login !== u.login && m.need.includes(u.login) && EAR.get(g.id + ':' + login); if (e && e.writableLength < 48e3) { e.write(f); to++; } }
+    json(s, 200, { to });
   });
 };

@@ -55,6 +55,12 @@ test('API: комната, вход, ход, приватность', async t =>
   assert.equal((await call('POST', R + '/act', { t: 'roll', e: 400 }, a)).j.g.phase, 'dir'); assert.equal((await call('POST', R + '/act', { t: 'dir', d: 1 }, a)).j.g.phase, 'card');
   await call('POST', R + '/msg', { text: 'привет' }, a); const p2 = (await call('POST', R + '/poll', { v: 0 }, b)).j; assert.equal(p2.msgs[0].text, 'привет'); assert.ok(p2.g.card.id);
   await call('POST', R + '/signal', { to: 'boris', data: { ice: 1 } }, a); assert.equal((await call('POST', R + '/poll', { v: p2.v }, b)).j.signals.length, 1);
+  /* голос через сервер: пакет получает только тот, кто его попросил, чужой в комнату не попадает */
+  const raw = (p, tok, o = {}) => fetch(B + R + p, { ...o, headers: { Authorization: 'Bearer ' + tok } }); assert.equal((await raw('/ear', c)).status, 403); assert.equal((await raw('/say', c, { method: 'POST', body: Buffer.from([1]) })).status, 403);
+  const stop = new AbortController(), ear = await raw('/ear', b, { signal: stop.signal }), rd = ear.body.getReader(); assert.equal((await rd.read()).value.length, 2);
+  assert.equal((await (await raw('/say', a, { method: 'POST', body: Buffer.from([9, 8, 7]) })).json()).to, 0); await call('POST', R + '/poll', { voice: true, need: ['anna'] }, b);
+  assert.equal((await (await raw('/say', a, { method: 'POST', body: Buffer.from([9, 8, 7]) })).json()).to, 1); assert.deepEqual([...(await rd.read()).value], [0, 8, 4, ...Buffer.from('anna'), 9, 8, 7]);
+  assert.equal((await raw('/say', a, { method: 'POST', body: Buffer.alloc(17e3) })).status, 413); stop.abort();
   assert.equal((await call('GET', '/api/game/rooms', null, b)).j.mine.length, 1); assert.equal((await call('GET', '/api/game/rooms', null, c)).j.open.length, 0);
 });
 

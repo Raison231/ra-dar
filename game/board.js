@@ -2,7 +2,7 @@
    RABoard(el, opts) → { setGame, intro, roll, hop, up, focus, choose, ping, view, portrait, pause } — методы с анимацией возвращают Promise. */
 (function () {
   'use strict';
-  const T = window.THREE, G = window.RA_GAME, ART = window.RA_ART, X = window.RASpace, { figure, portrait } = window.RAHero, TAU = Math.PI * 2, PHI = G.PHI;
+  const T = window.THREE, G = window.RA_GAME, ART = window.RA_ART, X = window.RASpace, { figure, portrait } = window.RAHero, TAU = Math.PI * 2, PHI = G.PHI, D13 = window.RADice;
   const RO = i => 10 - i * 1.4, W = 1.24, MID = i => RO(i) - W / 2, H = .7; // внешний радиус, ширина, середина, подъём кольца
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, out = t => 1 - Math.pow(1 - t, 3), clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -18,20 +18,20 @@
       m.set(...N[i].toArray(), ...N[j].toArray(), ...N[k].toArray()); if (Math.abs(m.determinant()) < 1e-6) continue; const p = new T.Vector3(1, 1, 1).applyMatrix3(m.clone().invert());
       if (N.every(n => n.dot(p) < 1 + 1e-6)) [i, j, k].forEach(f => F[f].push(p));
     }
-    const g = new T.Group(), pos = [], edge = [], basis = [];
-    const body = new T.MeshStandardMaterial({ color: '#17111F', metalness: .85, roughness: .16, emissive: '#3A1F52', emissiveIntensity: .25, flatShading: true });
+    const g = new T.Group(), pos = [], edge = [], labels = [];
+    const body = new T.MeshStandardMaterial({ color: '#2B1C40', metalness: .7, roughness: .22, emissive: '#5A2F86', emissiveIntensity: .42, flatShading: true });
     F.forEach((P, f) => {
       const n = N[f], c = P.reduce((a, p) => a.add(p), new T.Vector3()).divideScalar(P.length), u = P[0].clone().sub(c).normalize(), v = n.clone().cross(u);
       P.sort((a, b) => Math.atan2(a.clone().sub(c).dot(v), a.clone().sub(c).dot(u)) - Math.atan2(b.clone().sub(c).dot(v), b.clone().sub(c).dot(u)));
       P.forEach((p, i) => { const q = P[(i + 1) % P.length]; pos.push(...c.toArray(), ...p.toArray(), ...q.toArray()); edge.push(...p.toArray(), ...q.toArray()); });
       const inr = Math.min(...P.map((p, i) => { const q = P[(i + 1) % P.length], d = q.clone().sub(p).normalize(), w = c.clone().sub(p); return w.sub(d.multiplyScalar(w.dot(d))).length(); }));
       const tex = canvasTex(128, 128, x => { x.fillStyle = '#FFE3A8'; x.font = '800 84px Manrope, system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(f + 1, 64, 68); if (f === 5 || f === 8) x.fillRect(42, 108, 44, 7); });
-      const pl = new T.Mesh(new T.PlaneGeometry(inr * 1.75, inr * 1.75), new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })); pl.position.copy(c).addScaledVector(n, .012); pl.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(u, v, n)); g.add(pl);
-      basis.push(new T.Matrix4().makeBasis(u, v, n));
+      const pl = new T.Mesh(new T.PlaneGeometry(inr * 2, inr * 2), new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })); pl.position.copy(c).addScaledVector(n, .012); pl.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(u, v, n)); g.add(pl);
+      labels.push({ pl, tex, q: pl.quaternion.clone() });
     });
     const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals(); g.add(new T.Mesh(geo, body));
     const eg = new T.BufferGeometry(); eg.setAttribute('position', new T.Float32BufferAttribute(edge, 3)); g.add(new T.LineSegments(eg, new T.LineBasicMaterial({ color: '#E8C27A' })));
-    g.userData.basis = basis; return g;
+    g.userData.labels = labels; return g;
   }
 
   window.RABoard = function (el, opts = {}) {
@@ -86,7 +86,7 @@
     };
     function aim() {
       const f = fit() * user.zoom; D.ph = mode ? (w < h ? .66 : .86) + Math.sin(now / 9000) * .02 : .0001; D.d = f; D.th = mode ? -.35 + turn() + user.th + idle : 0; D.tx = user.px; D.tz = user.pz; D.ty = mode ? 1.1 : 0;
-      if (foc.on) { D.tx = foc.p.x * .82; D.tz = foc.p.z * .82; D.ty = mode ? foc.p.y * .8 + .3 : 0; D.d = f * foc.z; if (mode) D.ph = 1.02; }
+      if (foc.on) { D.tx = foc.p.x * .82; D.tz = foc.p.z * .82; D.ty = mode ? foc.p.y * .8 + .3 : 0; D.d = f * foc.z; if (mode) D.ph = foc.ph || 1.02; }
     }
     function resize() { w = el.clientWidth || 1; h = el.clientHeight || 1; R.setSize(w, h, false); fx.size(Math.round(w * dpr), Math.round(h * dpr)); space.U.px.value = dpr; cam.aspect = w / h; cam.setViewOffset(w, h, -pad.l / 2, (pad.b - pad.t) / 2, w, h); }
     const ro = new ResizeObserver(resize); ro.observe(el); resize();
@@ -116,7 +116,7 @@
 
     /* точка на радаре */
     const pg = new T.Group(), pd = new T.Sprite(new T.SpriteMaterial({ map: glow, color: '#FFF1CF', transparent: true, depthTest: false, blending: T.AdditiveBlending })), pr = [0, 1].map(() => new T.Mesh(new T.RingGeometry(.9, 1, 48), new T.MeshBasicMaterial({ color: '#FFD27A', transparent: true, depthTest: false, blending: T.AdditiveBlending, side: T.DoubleSide }))), pb = new T.Mesh(new T.CylinderGeometry(.05, .16, 5, 12, 1, true), new T.MeshBasicMaterial({ color: '#FFD27A', transparent: true, opacity: .5, depthWrite: false, blending: T.AdditiveBlending })); pr.forEach(x => { x.rotation.x = -Math.PI / 2; x.renderOrder = 7; }); pd.renderOrder = 8; pd.scale.setScalar(1.5); pb.position.y = 2.5; const hit = new T.Mesh(new T.SphereGeometry(1.15, 12, 8), new T.MeshBasicMaterial({ visible: false })); pg.add(pd, ...pr, pb, hit); pg.visible = false; world.add(pg);
-    const die = die13(); die.scale.setScalar(1.05); die.visible = false; S.add(die); const dl = new T.PointLight('#FFD79A', 0, 9); S.add(dl);
+    const die = die13(); die.visible = false; S.add(die); const shade = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: glow, color: '#000000', transparent: true, depthWrite: false })); shade.rotation.x = -Math.PI / 2; shade.renderOrder = 3; shade.visible = false; S.add(shade); const dl = new T.PointLight('#FFD79A', 0, 9); S.add(dl);
     const sparks = []; const burst = (pos, col, n = 34) => { if (calm) return; const p = new Float32Array(n * 3), v = []; for (let i = 0; i < n; i++) { p.set(pos.toArray(), i * 3); const a = i * 2.399963, y = .2 + (i * PHI % 1); v.push([Math.cos(a) * 3 * (1.2 - y * .6), y * 6, Math.sin(a) * 3 * (1.2 - y * .6)]); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); const m = new T.Points(g, new T.PointsMaterial({ size: .3, map: glow, color: col, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); S.add(m); sparks.push({ m, v, t: 0 }); };
 
     function layTiles(k) { // k: 0 — клетки рассеяны по космосу, 1 — на местах
@@ -188,12 +188,20 @@
       reset() { built = 0; layTiles(0); game = null; men.forEach(m => world.remove(m.g)); men.clear(); unmark(); setBridge(null); startG.visible = pg.visible = false; foc.on = false; boardKey = ''; icons.splice(0).forEach(m => world.remove(m)); },
       view(v) { if (v !== undefined) { mode = v === '2d' ? 0 : 1; user = { th: 0, zoom: 1, px: 0, pz: 0 }; } return mode ? '3d' : '2d'; },
       focus(p, z) { if (!p) { foc.on = false; return; } foc.on = true; foc.z = z || .55; foc.p.copy(spot(p)); },
+      /* бросок считает dice.js: настоящая физика на форме поля. Здесь только показ и подпись граней */
       async roll(n, s) {
-        const a = s[0] * TAU, from = new T.Vector3(Math.cos(a) * 15, 9, Math.sin(a) * 15), b = a + Math.PI + (s[1] - .5) * 1.6, rr = 2.6 + s[1] * 4.6, to = new T.Vector3(Math.cos(b) * rr * .7, 0, Math.sin(b) * rr * .7), ax = new T.Vector3(s[1] - .5, 1, s[0] - .5).normalize(), q0 = new T.Quaternion().setFromAxisAngle(ax, s[0] * 9), q1 = new T.Quaternion(), qs = new T.Quaternion(), f = new T.Matrix4(); let bounced = -1;
-        foc.on = false; die.visible = true; die.scale.setScalar(1.05); const flr = () => (mode ? 2.1 : .4) + 1.3;
-        const face = () => { const z = cam.position.clone().sub(die.position).normalize(), x = cam.up.clone().normalize().cross(z).normalize(), y = z.clone().cross(x); q1.setFromRotationMatrix(f.makeBasis(x, y, z).multiply(die.userData.basis[n - 1].clone().invert())); };
-        await tween(2100, k => { const t = out(k), bn = Math.abs(Math.cos(k * Math.PI * 3.5)) * Math.pow(1 - k, 1.7); die.position.lerpVectors(from, to, t); die.position.y = flr() + bn * 8; const j = Math.floor(k * 3.5 + .5); if (j !== bounced) { bounced = j; if (j > 0 && j < 4) opts.onBounce && opts.onBounce(j); } qs.setFromAxisAngle(ax, (1 - t) * 26); die.quaternion.copy(q0).multiply(qs); face(); const m = clamp((k - .55) / .45, 0, 1); die.quaternion.slerp(q1, ease(m)); dl.position.copy(die.position); dl.position.y += 2; dl.intensity = 26; });
-        burst(die.position, '#FFD27A', 26); await tween(850, k => { face(); die.quaternion.copy(q1); die.scale.setScalar(1.05 + Math.sin(k * Math.PI) * .28); }); tween(320, k => { die.scale.setScalar(1.05 * (1 - k) + .001); dl.intensity = 26 * (1 - k); if (k >= 1) die.visible = false; });
+        const F = mode ? { ro: Array.from({ length: 6 }, (_, r) => RO(r) - .03), h: Array.from({ length: 6 }, (_, r) => r * H + .185), core: 1.52 } : { ro: [RO(0) - .03], h: [.19], core: 1.52, flat: true }, SZ = .7;
+        const men_ = game ? game.players.filter(p => !p.done).map(p => { const v = spot(p); return [v.x, v.z]; }) : [], t = D13.plan(F, SZ, s, men_, Math.atan2(Math.cos(C.th), Math.sin(C.th))); if (!t) return tween(600, () => { });
+        const L = die.userData.labels, last = t.frames[t.frames.length - 1], Z = new T.Quaternion(last[3], last[4], last[5], last[6]); L.forEach((l, i) => { l.pl.material.map = L[i].tex; l.pl.material.color.set('#ffffff'); l.pl.quaternion.copy(l.q); }); L[t.face].pl.material.map = L[n - 1].tex; L[n - 1].pl.material.map = L[t.face].tex;
+        /* верхнее число сразу повёрнуто так, чтобы в конце читалось с нашей стороны */
+        { const nn = new T.Vector3(...D13.N[t.face]), up = new T.Vector3(-Math.sin(C.th), 0, -Math.cos(C.th)).applyQuaternion(Z.clone().invert()), y = up.addScaledVector(nn, -up.dot(nn)).normalize(), x = y.clone().cross(nn); L[t.face].pl.quaternion.setFromRotationMatrix(M.makeBasis(x, y, nn)); }
+        die.visible = shade.visible = true; die.scale.setScalar(SZ); let hit = 0; const A = new T.Quaternion(), B_ = new T.Quaternion(), N1 = t.frames.length - 1, at = k => { const f = k * N1, a = t.frames[Math.floor(f)], b = t.frames[Math.min(N1, Math.floor(f) + 1)], m = f % 1; die.position.set(a[0] + (b[0] - a[0]) * m, a[1] + (b[1] - a[1]) * m, a[2] + (b[2] - a[2]) * m); die.quaternion.copy(A.set(a[3], a[4], a[5], a[6])).slerp(B_.set(b[3], b[4], b[5], b[6]), m); };
+        foc.on = true; foc.z = .74; foc.p.set(0, 0, 0);
+        await tween(t.time * 1000, k => { at(k); while (hit < t.hits.length && t.hits[hit][0] <= k * t.time) { opts.onBounce && opts.onBounce(t.hits[hit][1]); hit++; }
+          const p = die.position, r = Math.hypot(p.x, p.z), g = D13.ground(F, r), d = p.y - g; foc.p.lerp(p, .09); foc.z += ((k > .45 ? .42 : .62) - foc.z) * .05; shade.position.set(p.x, g + .035, p.z); shade.scale.setScalar(1.5 + Math.max(0, d - SZ) * .5); shade.material.opacity = g < 0 ? 0 : .75 * clamp(1.5 - d * .3, .1, 1); dl.position.copy(p); dl.position.y += 2; dl.intensity = 13; });
+        at(1); foc.p.copy(die.position); foc.z = .3; foc.ph = .22; opts.onDie && opts.onDie(); const w = L[t.face].pl.material.color; burst(die.position, '#FFD27A', 22);
+        await tween(1050, k => { const g = 1 + Math.sin(Math.min(1, k * 1.4) * Math.PI) * 1.8; w.setRGB(g, g * .95, g * .8); const q = 1 - Math.min(1, k * 3) * .72; L.forEach((l, i) => i !== t.face && l.pl.material.color.setScalar(q)); });
+        tween(420, k => { die.scale.setScalar(SZ * (1 - ease(k)) + .001); shade.material.opacity = .75 * (1 - k); dl.intensity = 13 * (1 - k); if (k >= 1) { die.visible = shade.visible = false; foc.ph = 0; w.set('#ffffff'); } }); return t.slip ? (t.slip.f === n - 1 ? t.face : t.slip.f) + 1 : 0; // число, с которого кубик скатился
       },
       async hop(id, e) {
         const m = men.get(id); if (!m) return; const p = game.players.find(x => x.id === id), N = G.RINGS[e.ring], steps = e.n, path = [m.g.position.clone()]; if (m.gate !== false && steps >= 0) path.push(cell(e.ring, e.from)); m.gate = false; for (let i = 1; i <= steps; i++) path.push(cell(e.ring, (((e.from + e.dir * i) % N) + N) % N));

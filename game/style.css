@@ -145,3 +145,7 @@ input[type=text],textarea,.shr select{background:rgba(255,255,255,.045);border-c
 @media(max-width:760px){.btn,.ib,.rg,.pls button,.roll.sec,.dirs button,.ov,.side,.form{backdrop-filter:none;-webkit-backdrop-filter:none}.btn:not(.pri):not(.txt):not(.up):not(.pingb),.ib,.rg,.pls button,.roll.sec{background-color:rgba(13,12,19,.74)}.dirs button{background:linear-gradient(180deg,color-mix(in srgb,var(--kc) 20%,transparent),transparent),rgba(13,12,19,.82)}.ov{background:rgba(5,6,10,.84)}.side{background:rgba(11,10,16,.96)}.form{background:rgba(5,6,10,.88)}
 .lt{width:88px;left:6px;bottom:calc(58px + env(safe-area-inset-bottom));filter:none}#hud:has(.dirs) .lt{visibility:hidden}}
 @media(max-width:760px){.lt{z-index:1}.card .row .btn{max-width:100%}}
+/* микрофон */
+#bMic[data-k=on]{background:rgba(79,214,138,.2);border-color:#4FD68A;color:#8EF0B8}#bMic[data-k=mut]{background:rgba(255,90,70,.18);border-color:#FF6A55;color:#FF9C8C}.call{border-color:#FFB21A!important;animation:call 1.4s ease-in-out infinite}@keyframes call{50%{box-shadow:0 0 0 7px rgba(255,178,26,.22)}}
+@media(max-width:760px){.tb{gap:6px}.tb .ib{width:44px;height:44px}.rg{min-width:0}.rg .t span:first-child{overflow:hidden;text-overflow:ellipsis}}
+.btn.pingb{background:linear-gradient(180deg,#FFF3D2,#FFD98A);color:#1A1204;border-color:#FFE9B8}
