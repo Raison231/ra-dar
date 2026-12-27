@@ -47,7 +47,7 @@ CREATE INDEX IF NOT EXISTS game_msgs_room ON game_msgs(room, id);`);
   /* события хода → рост каждого, кого они касаются. Сбой в росте не должен ломать партию */
   function grow(g, from) {
     const evs = g.ev.filter(e => e.q > from); if (!evs.length) return;
-    for (const p of g.players) try { const L = HR.deeds(g, p.id, evs); if (!L.length) continue; const uid = uidOf(p.id); if (!uid) continue; const P = hero(uid, 'game', P => { for (const d of L) HR.apply(P, d, Date.now()); }), b = HR.bring(P); if (b.lv !== p.lv) { p.lv = b.lv; g.v++; } p.mods = b.mods; } catch (e) { console.error('hero', e); }
+    for (const p of g.players) try { const L = HR.deeds(g, p.id, evs); if (!L.length) continue; const uid = uidOf(p.id); if (!uid) continue; const P = hero(uid, 'game', P => { for (const d of L) HR.apply(P, d, Date.now()); }), b = HR.bring(P); if (b.lv !== p.lv) { p.lv = b.lv; g.v++; } p.mods = b.mods; p.look = b.look; } catch (e) { console.error('hero', e); }
   }
   const heroV = uid => (db.prepare("SELECT json_extract(state,'$.v') v FROM game_hero WHERE uid=?").get(uid) || {}).v || 0;
   U0('GET', '/api/game/hero', (q, s, u) => json(s, 200, hero(u.id, 'day', P => seen(P, q))));

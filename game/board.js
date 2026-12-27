@@ -97,11 +97,11 @@
     const gateP = () => { const a = ang(0, game.start); return new T.Vector3(Math.cos(a) * 11.9, .16, -Math.sin(a) * 11.9); };
     const spot = p => { const v = p.gate ? gateP() : cell(p.ring, p.pos), o = mates(p); v.x += o[0]; v.z += o[1]; return v; };
     function man(p, i) {
-      let m = men.get(p.id); if (m) return m; const g = new T.Group(), fig = figure(p.L, p.g, p.R, RIM[i]); 
-      const t = new T.TextureLoader().load(portrait(p.L, p.g, p.R)); t.colorSpace = T.SRGBColorSpace; t.repeat.set(.36, .3); t.offset.set(.32, .46);
+      let m = men.get(p.id); const gk = (p.lv || 0) + (p.look || ''); if (m && m.gk === gk) return m; const g = m ? m.g : new T.Group(), old = m; if (m) while (g.children.length) g.remove(g.children[0]); const fig = figure(p.L, p.g, p.R, RIM[i], p.lv, p.look); // уровень вырос: фигурка меняет облик на месте 
+      const t = new T.TextureLoader().load(portrait(p.L, p.g, p.R, p.lv, p.look)); t.colorSpace = T.SRGBColorSpace; t.repeat.set(.36, .3); t.offset.set(.32, .46);
       const tok = new T.Group(), d = new T.Mesh(new T.CircleGeometry(.62, 40), new T.MeshBasicMaterial({ color: RIM[i] })), f = new T.Mesh(new T.CircleGeometry(.55, 40), new T.MeshBasicMaterial({ color: '#2A2333' })), pic = new T.Mesh(new T.CircleGeometry(.55, 40), new T.MeshBasicMaterial({ map: t, transparent: true })); f.position.z = .01; pic.position.z = .02; tok.add(d, f, pic); tok.rotation.x = -Math.PI / 2; tok.position.y = .3; tok.children.forEach(x => { x.renderOrder = 6; x.material.depthTest = false; x.material.transparent = true; });
       const ring = new T.Mesh(new T.RingGeometry(.62, .74, 48), new T.MeshBasicMaterial({ color: RIM[i], transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = .05; g.add(fig, tok, ring); const aura = new T.Sprite(new T.SpriteMaterial({ map: glow, color: RIM[i], transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending })); aura.position.y = 1; g.add(aura);
-      m = { g, fig, tok, ring, aura, move: false, i }; men.set(p.id, m); world.add(g); return m;
+      m = { g, fig, tok, ring, aura, move: false, i, gk, gate: old ? old.gate : undefined }; men.set(p.id, m); if (!old) world.add(g); return m;
     }
     /* дорожка старта */
     const startG = new T.Group(); { const l = new T.Mesh(new T.BoxGeometry(1.7, .03, .09), new T.MeshBasicMaterial({ color: '#FFE3A8', transparent: true })); l.position.x = -1; const s = new T.Mesh(new T.CylinderGeometry(.5, .56, .14, 36), new T.MeshStandardMaterial({ color: '#E8C27A', metalness: .8, roughness: .3, emissive: '#6B4610' })), q = new T.Sprite(new T.SpriteMaterial({ map: glow, color: '#FFC765', transparent: true, opacity: .8, blending: T.AdditiveBlending, depthWrite: false })); q.scale.setScalar(2.6); startG.add(l, s, q); } startG.visible = false; world.add(startG);

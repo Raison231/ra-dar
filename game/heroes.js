@@ -23,7 +23,25 @@
     else { add(new T.SphereGeometry(.08, 24, 16)); add(new T.TorusGeometry(.18, .011, 8, 60)); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; add(new T.SphereGeometry(.022, 12, 8), Math.cos(a) * .25, Math.sin(a) * .25); } }
     return g;
   }
-  function figure(L, sex, R, rimC) {
+  /* рост героя. Каждый уровень добавляет искру у ног, каждые девять уровней новая часть облика: лепестки, кристаллы, крылья, орбиты, свет */
+  function grown(g, orb, halo, lv, col, look, hy) {
+    const t = Math.floor(lv / 9), n = lv % 9, c = new T.Color(look || col), hot = new T.MeshBasicMaterial({ color: c.clone().lerp(new T.Color('#fff'), .35) }), soft = o => new T.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide }), gold = X.rim(new T.MeshStandardMaterial({ color: '#F2C679', metalness: 1, roughness: .2 }), '#FFCB7A', .25);
+    const add = (p, geo, m, x = 0, y = 0, z = 0) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); p.add(o); return o; }, ring = (p, r, w, y, m) => { const o = add(p, new T.TorusGeometry(r, w, 6, 90), m, 0, y); o.rotation.x = Math.PI / 2; return o; }, each = (k, f) => { for (let i = 0; i < k; i++) f(i, i / k * TAU); };
+    each(n, (i, a) => add(orb, new T.OctahedronGeometry(.022, 0), hot, Math.cos(a) * .47, .1, Math.sin(a) * .47));
+    if (t > 0) each(9, (i, a) => { const o = add(g, new T.ConeGeometry(.055, .2, 4), gold, Math.cos(a) * .53, .05, Math.sin(a) * .53); o.rotation.set(0, -a, -Math.PI / 2); o.scale.z = .35; });
+    if (t > 1) ring(g, .66, .006, .06, hot);
+    if (t > 2) each(3, (i, a) => { const o = add(orb, new T.OctahedronGeometry(.045, 0), hot, Math.cos(a) * .62, .78 + i * .13, Math.sin(a) * .62); o.scale.y = 1.9; });
+    if (t > 3) { add(halo, new T.TorusGeometry(.44, .005, 6, 90), gold); each(12, (i, a) => { const o = add(halo, new T.ConeGeometry(.012, .09, 4), hot, Math.cos(a) * .49, Math.sin(a) * .49); o.rotation.z = a - Math.PI / 2; }); }
+    if (t > 4) { const k = t > 7 ? 9 : 5, len = t > 7 ? .95 : .62; [-1, 1].forEach(s => each(k, i => { const q = i / (k - 1), a = .1 + q * 1.15, l = len * (1 - q * .35), p = [[s * .1, 1.12 - q * .2, -.14], [s * (.1 + Math.cos(a) * l * .55), 1.12 - q * .2 + Math.sin(a) * l * .7, -.26], [s * (.12 + Math.cos(a - .35) * l), 1.08 - q * .28 + Math.sin(a - .35) * l, -.3]].map(v => new T.Vector3(...v)); add(g, new T.TubeGeometry(new T.CatmullRomCurve3(p), 20, .009 - q * .003, 5), hot); const sh = new T.Shape(); sh.moveTo(p[0].x, p[0].y); sh.quadraticCurveTo(p[1].x, p[1].y + .06, p[2].x, p[2].y); sh.quadraticCurveTo(p[1].x, p[1].y - .1, p[0].x, p[0].y); add(g, new T.ShapeGeometry(sh, 10), soft(.26), 0, 0, -.27 - i * .004); })); }
+    if (t > 5) { const o = ring(orb, .74, .005, .95, hot); o.rotation.x = 1.25; add(orb, new T.SphereGeometry(.035, 14, 10), hot, .74, .95, 0); }
+    if (t > 6) each(7, i => { const a = (i - 3) * .36, o = add(g, new T.ConeGeometry(.014, .11 + (i === 3 ? .07 : 0), 4), gold, Math.sin(a) * .13, hy + .15, Math.cos(a) * .12); o.rotation.z = -a * .4; });
+    if (t > 8) { const o = ring(orb, .84, .005, .95, gold); o.rotation.x = 1.9; }
+    if (t > 9) add(g, new T.CylinderGeometry(.34, .5, 2.7, 40, 1, true), soft(.1), 0, 1.35);
+    if (t > 10) each(27, i => { const a = i * 2.399963, y = .2 + (i * .618 % 1) * 1.9; add(orb, new T.SphereGeometry(.012 + (i % 3) * .005, 8, 6), hot, Math.cos(a) * .9, y, Math.sin(a) * .9); });
+    if (t > 11) { add(halo, new T.TorusGeometry(.62, .008, 6, 120), hot); each(36, (i, a) => { const l = i % 3 ? .07 : .17, o = add(halo, new T.ConeGeometry(.012, l, 4), i % 3 ? gold : hot, Math.cos(a) * (.64 + l / 2), Math.sin(a) * (.64 + l / 2)); o.rotation.z = a - Math.PI / 2; }); }
+    if (t > 1 || look) { const s = new T.Sprite(new T.SpriteMaterial({ map: X.glowTex(), color: c, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: look ? .42 : .22 })); s.scale.set(2.2, 2.8, 1); s.position.set(0, 1, -.45); g.add(s); }
+  }
+  function figure(L, sex, R, rimC, lv, look) {
     const g = new T.Group(), f = sex === 'f', col = new T.Color(ART.HERO[L][1]), deep = col.clone().multiplyScalar(.2).lerp(new T.Color('#120C1C'), .35), mid = col.clone().multiplyScalar(.62), rc = new T.Color(rimC || '#E8C27A');
     const silk = X.rim(new T.MeshPhysicalMaterial({ vertexColors: true, metalness: .3, roughness: .42, clearcoat: .35, clearcoatRoughness: .4, side: T.DoubleSide }), col, .55), gold = X.rim(new T.MeshStandardMaterial({ color: '#F2C679', metalness: 1, roughness: .2 }), '#FFCB7A', .25), pearl = X.rim(new T.MeshPhysicalMaterial({ color: '#E9D3BE', roughness: .42, metalness: .05, clearcoat: .5, clearcoatRoughness: .3 }), '#FFE2C4', .35), hairM = X.rim(new T.MeshPhysicalMaterial({ vertexColors: true, roughness: .38, metalness: .35, side: T.DoubleSide }), col, .4), lit = new T.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .75, roughness: .3, metalness: .2 }), add = (geo, m, x = 0, y = 0, z = 0) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); g.add(o); return o; };
     /* основание: стеклянный диск и кольцо цвета игрока */
@@ -52,16 +70,16 @@
     /* венец и нимб */
     const cr = add(new T.TorusGeometry(.137, .0075, 8, 70), gold, 0, hy + .088, -.002); cr.rotation.x = Math.PI / 2 - .16; const halo = new T.Group(); halo.position.set(0, hy + .02, -.15); halo.add(new T.Mesh(new T.TorusGeometry(.25, .0075, 8, 90), gold), new T.Mesh(new T.TorusGeometry(.285, .0035, 8, 90), gold)); for (let i = 0; i < L * 3; i++) { const a = i / (L * 3) * TAU + Math.PI / 2, big = i % 3 === 0, l = big ? .15 : .055, m = new T.Mesh(new T.ConeGeometry(big ? .014 : .007, l, 4), big ? lit : gold); m.position.set(Math.cos(a) * (.295 + l / 2), Math.sin(a) * (.295 + l / 2), 0); m.rotation.z = a - Math.PI / 2; halo.add(m); } const hs = new T.Sprite(new T.SpriteMaterial({ map: X.glowTex(), color: col, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: .4 })); hs.scale.setScalar(1.15); hs.position.z = -.05; halo.add(hs); g.add(halo);
     const s = symbol(L, lit); s.position.y = 2.06; g.add(s);
-    const orb = new T.Group(), om = new T.MeshBasicMaterial({ color: '#FFE3A8' }); for (let i = 0; i < R; i++) { const a = i / R * TAU, m = new T.Mesh(new T.SphereGeometry(.024, 12, 10), om); m.position.set(Math.cos(a) * .55, .13, Math.sin(a) * .55); orb.add(m); } const ol = new T.Mesh(new T.TorusGeometry(.55, .003, 6, 90), new T.MeshBasicMaterial({ color: rc, transparent: true, opacity: .6 })); ol.rotation.x = Math.PI / 2; ol.position.y = .13; orb.add(ol); g.add(orb);
+    const orb = new T.Group(), om = new T.MeshBasicMaterial({ color: '#FFE3A8' }); for (let i = 0; i < R; i++) { const a = i / R * TAU, m = new T.Mesh(new T.SphereGeometry(.024, 12, 10), om); m.position.set(Math.cos(a) * .55, .13, Math.sin(a) * .55); orb.add(m); } const ol = new T.Mesh(new T.TorusGeometry(.55, .003, 6, 90), new T.MeshBasicMaterial({ color: rc, transparent: true, opacity: .6 })); ol.rotation.x = Math.PI / 2; ol.position.y = .13; orb.add(ol); g.add(orb); if (lv || look) grown(g, orb, halo, lv || 0, ART.HERO[L][1], look, hy);
     g.userData = { spin: s, orb, halo, heart, hg }; return g;
   }
   /* портрет: снимок фигурки, снятый один раз */
   const SHOT = {}; let PR = null;
-  function portrait(L, sex, R) {
-    const key = L + sex + R; if (SHOT[key]) return SHOT[key];
+  function portrait(L, sex, R, lv, look) {
+    const key = L + sex + R + (lv ? '-' + lv : '') + (look || ''); if (SHOT[key]) return SHOT[key];
     try {
       if (!PR) { const r = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setSize(500, 600, false); r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.15; const s = new T.Scene(), c = new T.PerspectiveCamera(30, 500 / 600, .1, 50); c.position.set(.75, 1.5, 4.5); c.lookAt(0, 1.13, 0); s.environment = X.env(r); const k = new T.DirectionalLight('#FFE8C4', 2.6); k.position.set(2, 4, 4); const b = new T.DirectionalLight('#9AA8FF', 3); b.position.set(-3, 3, -3); s.add(k, b); PR = { r, s, c }; }
-      const f = figure(L, sex, R || 3); f.rotation.y = .1; PR.s.add(f); PR.r.render(PR.s, PR.c); SHOT[key] = PR.r.domElement.toDataURL('image/png'); PR.s.remove(f); return SHOT[key];
+      const f = figure(L, sex, R || 3, '', lv, look); f.rotation.y = .1; PR.s.add(f); PR.r.render(PR.s, PR.c); SHOT[key] = PR.r.domElement.toDataURL('image/png'); PR.s.remove(f); return SHOT[key];
     } catch (e) { console.warn(e); return ''; }
   }
   window.RAHero = { figure, portrait };
