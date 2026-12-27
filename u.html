@@ -19,6 +19,7 @@ h1{font-size:clamp(28px,6vw,42px);margin-top:14px}.lg2{color:var(--mu);font-size
 .lk.on{background:#FF4B6E;border-color:#FF4B6E;color:#fff}.lk.pop{animation:pop .4s}@keyframes pop{50%{transform:scale(1.15)}}
 .sec{max-width:720px;margin:16px auto 0}.ri{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px;border-radius:20px;border:1px solid var(--ln);background:var(--cd);margin-bottom:8px}.ri b{display:block}.ri span{font-size:13px;color:var(--mu)}.ri .f{font:700 18px var(--num)}
 .tagsel{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:12px}
+.gw{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}.gw figure{margin:0}.gw img{display:block;width:100%;border-radius:20px;border:1px solid var(--ln)}.gw figcaption{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mu);padding:7px 4px}.gw button{border:0;background:none;color:var(--mu);text-decoration:underline;cursor:pointer;font:inherit}
 </style>
 <script src="/ra-track.js?v=20261227f" defer></script>
 </head>
@@ -34,6 +35,7 @@ const L = (new URLSearchParams(location.search).get('l') || '').toLowerCase().re
 if (L === 'ra') return location.replace('ra');
 const me = RA.session() && RA.session().user;
 if (me && me.login === L) return location.replace('account');
+let W = []; RA.call('GET', '/api/game/wall/' + encodeURIComponent(L)).then(x => { W = x; if (U) draw(); }).catch(() => {});
 let U, X = { links: [], offer: '', seek: '', skills: [] };
 try { U = await RA.u('GET', '/api/u/' + encodeURIComponent(L)); } catch (e) { try { const o = await RA.call('GET', '/api/users/' + encodeURIComponent(L)); U = { followers: 0, following: 0, likes: 0, ...o }; } catch (x) {} }
 RA.call('GET', '/api/u/' + encodeURIComponent(L) + '/extra').then(x => { X = x; if (U) draw(); }).catch(() => {});
@@ -52,6 +54,7 @@ function draw() {
    ${X.links.length ? `<div class="act" style="margin-top:12px">${X.links.map(l => `<a class="btn sm" href="${esc(l.u)}" target="_blank" rel="noopener nofollow">${esc(l.t || 'Ссылка')} ↗</a>`).join('')}</div>` : ''}
    <div class="met"><div><b>${U.tests ?? 0}</b><span>тестов</span></div><div><b>${U.followers}</b><span>подписчики</span></div><div><b>${U.following}</b><span>подписки</span></div><div><b>${U.likes}</b><span>♥</span></div></div>`}
    <div class="act"><button class="btn ${U.iFollow ? '' : 'pri'}" id="fo">${U.iFollow ? '✓ Вы подписаны' : 'Подписаться'}</button><button class="btn lk${U.iLike ? ' on' : ''}" id="lk">♥ ${U.iLike ? 'Отмечено' : 'Отметить'}</button><a class="btn" href="${RAShell.href.cab}?u=${esc(U.login)}">✉ Написать</a></div></section>
+   ${W.length ? `<section class="sec"><div class="k" style="margin:6px 4px 10px">Стена</div><div class="gw">${W.map(x => `<figure><img src="${esc(x.image)}" alt="Карточка из игры Ра"><figcaption>${new Date(x.at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}, <a href="igra">игра «Ра»</a></figcaption></figure>`).join('')}</div></section>` : ''}
    ${!U.private && (U.recent || []).length ? `<section class="sec"><div class="k" style="margin:6px 4px 10px">Последние тесты</div>${U.recent.map(r => `<a class="ri" href="test?p=${esc(r.pack)}">${r.arch ? RAEmblem(r.arch, 40, { still: 1 }) : '<span style="font-size:24px">✦</span>'}<div><b>${esc(r.pack_title || 'Тест')}</b><span>${esc(r.arch || '')} · ${new Date(r.at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}</span></div><div class="f">${pct(r.free)}</div></a>`).join('')}</section>` : ''}
    <section class="sec" style="text-align:center;margin-bottom:30px"><a class="btn sm" href="tests">Пройти тест и сравниться</a></section>`;
   $('#fo').onclick = () => RAShell.need(async () => { try { const r = await RA.u('POST', '/api/me/follow2', { login: U.login, off: U.iFollow }); U.iFollow = !U.iFollow; U.followers = r.followers ?? U.followers; draw(); toast(U.iFollow ? 'Ты подписан' : 'Подписка отменена'); } catch (e) { toast(e.message); } });

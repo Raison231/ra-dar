@@ -212,7 +212,7 @@
       async up(id, e) { const m = men.get(id); if (!m) return; const a = m.g.position.clone(), b = cell(e.ring, e.to); m.move = true; foc.on = true; foc.z = .6; setBridge(null); await tween(1500, k => { const t = ease(k); m.g.position.lerpVectors(a, b, t); m.g.position.y += Math.sin(t * Math.PI) * 2.4; foc.p.copy(m.g.position); }); burst(b, tint[e.ring], 60); return tween(500, () => { }); },
       /* две клетки на выбор направления */
       choose(list) { unmark(x => x.cb); (list || []).forEach(o => mark(o.ring, o.i, o.color, { cb: o.cb })); },
-      ping(p) { pg.visible = !!p && built >= 1; if (!p) return; const r = p.k * 9.6, ring = clamp(Math.floor((10 - r) / 1.4), 0, 6); pg.position.set(Math.cos(p.a) * r, 0, Math.sin(p.a) * r); pg.userData.r = ring * H; },
+      ping(p) { /* точка теперь летает по космосу, см. ui.js */ pg.visible = !!p && built >= 1; if (!p) return; const r = p.k * 9.6, ring = clamp(Math.floor((10 - r) / 1.4), 0, 6); pg.position.set(Math.cos(p.a) * r, 0, Math.sin(p.a) * r); pg.userData.r = ring * H; },
       burst: (id, c) => { const m = men.get(id); if (m) burst(m.g.position, c || '#FFD27A', 50); },
       /* сколько пикселей сверху, снизу и слева занято кнопками и текстом */
       talk(id, v) { const m = men.get(id); if (m) m.talk = v; }, inset(t, b, l) { pad.t = t; pad.b = b; pad.l = l || 0; resize(); }, pause(v) { hold = v; }, step(ms) { for (let i = 0; i < ms / 40; i++) step(.04); draw(); }, destroy() { dead = true; ro.disconnect(); R.dispose(); dom.remove(); }

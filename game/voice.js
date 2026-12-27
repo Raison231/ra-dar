@@ -49,7 +49,7 @@ registerProcessor('ra-ear',Ear);registerProcessor('ra-mouth',Mouth);`;
     }
     const flush = async x => { for (const c of x.q.splice(0)) await x.pc.addIceCandidate(c).catch(() => { }); }, early = new Map(); // адреса, пришедшие раньше самого звонка
     v.signal = async s => {
-      if (!v.on) return; const d = s.data || {}, id = s.from; try {
+      if (!v.on || v.listen) return; const d = s.data || {}, id = s.from; try {
         if (d.sdp && d.sdp.type === 'offer') { const x = peer(id, d.call); await x.pc.setRemoteDescription(d.sdp); x.q.push(...(early.get(d.call) || [])); early.delete(d.call); await flush(x); await x.pc.setLocalDescription(await x.pc.createAnswer()); send(id, { call: d.call, sdp: x.pc.localDescription }); return; }
         const x = P.get(id); if (!x || x.call !== d.call) { if (d.ice) early.set(d.call, [...(early.get(d.call) || []), d.ice]); if (early.size > 12) early.delete(early.keys().next().value); return; }
         if (d.sdp) { if (x.pc.signalingState === 'have-local-offer') { await x.pc.setRemoteDescription(d.sdp); await flush(x); } } else if (d.ice) { if (x.pc.remoteDescription) await x.pc.addIceCandidate(d.ice); else x.q.push(d.ice); }
@@ -71,7 +71,7 @@ registerProcessor('ra-ear',Ear);registerProcessor('ra-mouth',Mouth);`;
     const hush = () => { const e = ear; ear = null; if (e) e.ctl.abort(); };
     /* кого слушать через сервер и нужен ли кому-то мой голос оттуда */
     function plan() {
-      if (!v.on) return; const ids = list.filter(m => m.voice && m.id !== me).map(m => m.id); v.need = ids.filter(id => !direct(id)); wanted = list.some(m => m.id !== me && m.voice && (m.need || []).includes(me));
+      if (!v.on) return; const ids = list.filter(m => m.voice && m.id !== me).map(m => m.id); v.need = ids.filter(id => !direct(id)); wanted = !v.listen && list.some(m => m.id !== me && (m.need || []).includes(me));
       for (const [id, m] of M) if (!v.need.includes(id)) { m.node.disconnect(); m.lp.disconnect(); M.delete(id); }
       if (ctx && v.work) for (const id of v.need) if (!M.has(id)) { const node = new AudioWorkletNode(ctx, 'ra-mouth', { numberOfInputs: 0, outputChannelCount: [1] }), lp = ctx.createBiquadFilter(), a = ctx.createAnalyser(); lp.frequency.value = 7000; a.fftSize = 256; node.connect(lp); lp.connect(a); lp.connect(ctx.destination); M.set(id, { node, lp, an: a, got: 0 }); }
       if (M.size && !ear) listen(); else if (!M.size && ear) hush();
@@ -82,22 +82,23 @@ registerProcessor('ra-ear',Ear);registerProcessor('ra-mouth',Mouth);`;
 
     v.members = async l => { // напрямую звонит тот, чей логин больше: так двое не звонят друг другу одновременно
       list = l; if (!v.on) return; const ids = l.filter(m => m.voice && m.id !== me).map(m => m.id); for (const id of [...P.keys()]) if (!ids.includes(id)) { drop(id); TRY.delete(id); }
-      plan(); if (!window.RTCPeerConnection || window.RA_GAME_RELAY) return;
+      plan(); if (!window.RTCPeerConnection || window.RA_GAME_RELAY || v.listen) return;
       for (const id of ids) { const x = P.get(id); if (me < id) { if (x && !x.live && Date.now() - x.at > 40e3) drop(id); continue; } const t = TRY.get(id) || { n: 0, at: 0 }; if (x && (x.live || Date.now() - x.at < 14e3)) continue; if (x) drop(id); if (Date.now() - t.at < [0, 14e3, 30e3][t.n] || t.n > 2 && Date.now() - t.at < 9e4) continue;
         TRY.set(id, { n: t.n + 1, at: Date.now() }); try { const n = peer(id, me + Date.now().toString(36)); await n.pc.setLocalDescription(await n.pc.createOffer()); send(id, { call: n.call, sdp: n.pc.localDescription }); } catch (e) { console.warn('voice', e); } }
     };
-    v.join = async () => {
+    v.join = async listen => { // listen — зритель: слышит игроков через сервер, микрофон не нужен
+      v.listen = !!listen;
       /* звук включаем внутри самого нажатия, иначе Safari оставит его спящим и микрофон будет «молчать» */
       ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume().catch(() => { });
-      try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch (e) { ctx.close().catch(() => { }); ctx = null; throw e; }
+      if (!listen) try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch (e) { ctx.close().catch(() => { }); ctx = null; throw e; }
       if (ctx.state !== 'running') ctx.resume().catch(() => { });
-      const c = ctx, mic = c.createMediaStreamSource(stream.clone()); an = c.createAnalyser(); an.fftSize = 512; mic.connect(an);
-      try { const u = URL.createObjectURL(new Blob([WORK], { type: 'text/javascript' })); await c.audioWorklet.addModule(u); URL.revokeObjectURL(u); const e = new AudioWorkletNode(c, 'ra-ear', { numberOfOutputs: 1 }), lp = c.createBiquadFilter(), z = c.createGain(); lp.frequency.value = 7000; z.gain.value = 0; mic.connect(lp); lp.connect(e); e.connect(z); z.connect(c.destination); e.port.onmessage = m => heard(m.data); v.work = true; } catch (e) { console.warn('voice worklet', e); v.work = false; }
+      const c = ctx, mic = listen ? null : c.createMediaStreamSource(stream.clone()); an = c.createAnalyser(); an.fftSize = 512; if (mic) mic.connect(an);
+      try { const u = URL.createObjectURL(new Blob([WORK], { type: 'text/javascript' })); await c.audioWorklet.addModule(u); URL.revokeObjectURL(u); if (listen) { v.work = true; throw 0; } const e = new AudioWorkletNode(c, 'ra-ear', { numberOfOutputs: 1 }), lp = c.createBiquadFilter(), z = c.createGain(); lp.frequency.value = 7000; z.gain.value = 0; mic.connect(lp); lp.connect(e); e.connect(z); z.connect(c.destination); e.port.onmessage = m => heard(m.data); v.work = true; } catch (e) { if (e) { console.warn('voice worklet', e); v.work = false; } }
       if (ctx !== c) return; v.on = true; v.muted = false; const b = new Float32Array(an.fftSize); addEventListener('pointerdown', wake); document.addEventListener('visibilitychange', wake);
       tm = setInterval(() => { an.getFloatTimeDomainData(b); let s = 0; for (const x of b) s += x * x; const r = Math.sqrt(s / b.length); floor += (r - floor) * (r < floor ? .2 : .004); /* порог сам подстраивается под шум комнаты */ const loud = r > Math.max(.006, Math.min(.02, floor * 2.6)); if (loud) hot = Date.now();
-        P.forEach((x, id) => x.live && x.an && meter(id, x.an)); M.forEach((x, id) => meter(id, x.an)); const sp = gate() && Date.now() - hot < 300; meter(me, an, sp); if (sp !== v.speaking) { v.speaking = sp; change(); } if (ear && Date.now() - ear.at > 15e3) { hush(); plan(); } }, 45); gate(); change();
+        P.forEach((x, id) => x.live && x.an && meter(id, x.an)); M.forEach((x, id) => meter(id, x.an)); const sp = !listen && gate() && Date.now() - hot < 300; meter(me, an, sp); if (sp !== v.speaking) { v.speaking = sp; change(); } if (ear && Date.now() - ear.at > 15e3) { hush(); plan(); } }, 45); gate(); change();
     };
-    v.leave = () => { clearInterval(tm); removeEventListener('pointerdown', wake); document.removeEventListener('visibilitychange', wake); [...P.keys()].forEach(drop); hush(); M.clear(); TRY.clear(); out = []; v.need = []; wanted = false; if (stream) stream.getTracks().forEach(t => t.stop()); if (ctx) ctx.close().catch(() => { }); lv.clear(); stream = ctx = null; v.on = v.speaking = held = false; change(); };
+    v.leave = () => { clearInterval(tm); removeEventListener('pointerdown', wake); document.removeEventListener('visibilitychange', wake); [...P.keys()].forEach(drop); hush(); M.clear(); TRY.clear(); out = []; v.need = []; wanted = false; if (stream) stream.getTracks().forEach(t => t.stop()); if (ctx) ctx.close().catch(() => { }); lv.clear(); stream = ctx = null; v.on = v.speaking = held = v.listen = false; change(); };
     v.level = id => lv.get(id) || null; v.mute = m => { v.muted = m; gate(); change(); }; v.hold = h => { held = h; gate(); }; v.setMode = m => { v.mode = m; gate(); change(); }; v.debug = () => ({ direct: [...P].map(([k, x]) => [k, x.pc.connectionState, x.live]), relay: [...M].map(([k, m]) => [k, m.got]), wanted, need: v.need });
     return v;
   };

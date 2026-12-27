@@ -8,8 +8,8 @@ const mk = (n = 1, path = 'short') => { const g = G.create({ code: 'T', mode: n 
 test('поле: 108 клеток, все виды карточек на месте', () => {
   assert.equal(G.RINGS.reduce((a, b) => a + b), 108);
   const g = mk(), c = {}; g.board.flat().forEach(k => c[k] = (c[k] || 0) + 1);
-  for (const k in G.KIND) assert.ok(c[k] >= 2, k + ' ' + c[k]);
-  assert.ok(Object.keys(c).every(k => k === 'aw' || c[k] < c.aw));
+  for (const k in G.KIND) if (G.KIND[k].w) assert.ok(c[k] >= 2, k + ' ' + c[k]);
+  assert.ok(!c.ra); assert.ok(Object.keys(c).every(k => k === 'aw' || c[k] < c.aw));
 });
 test('колоды: id не повторяются, для каждого круга хватает карточек', () => {
   assert.equal(new Set(CARDS.map(c => c.id)).size, CARDS.length);
@@ -31,7 +31,7 @@ test('партия на шестерых доходит до конца, про�
     if (g.phase === 'roll') { if (G.canUp(g, p)) G.act(g, p.id, { t: 'up' }, now, CARDS); else if (g.ping && i % 3 === 0 && p.ring < 6) G.act(g, p.id, { t: 'ping', id: g.ping.id }, now, CARDS); else G.act(g, p.id, { t: 'roll', e: i }, now, CARDS); }
     else if (g.phase === 'dir') G.act(g, p.id, { t: 'dir', d: i % 2 ? 1 : -1 }, now, CARDS);
     else { const b = p.got.slice(); if (i % 5 === 0) { G.act(g, p.id, { t: 'skip' }, now, CARDS); assert.deepEqual(p.got, b); } else G.act(g, p.id, { t: 'answer', text: `Завтра я сделаю шаг ${'абвгдежзик'[i % 10]}о номер ${i} и скажу о нём другу ${'мнопрстуфх'[(i / 10 | 0) % 10]}а` + i }, now, CARDS); }
-    if (g.phase === 'card') assert.ok(CARDS.find(c => c.id === g.card.id)); JSON.parse(JSON.stringify(g)); }
+    if (g.phase === 'card') assert.ok(g.card.k === 'ra' ? g.card.game >= 0 && g.card.game < G.GAMES : CARDS.find(c => c.id === g.card.id)); JSON.parse(JSON.stringify(g)); }
   assert.equal(g.phase, 'done'); for (const p of g.players) { assert.ok(p.done); G.NEED.short.forEach((n, r) => assert.ok(p.got[r] >= n)); const s = G.summary(g, p.id); assert.ok(s.plan.length && s.answers >= 25); }
 });
 test('ходить не в свой ход и прыгать на закрытый круг нельзя', () => { const g = mk(2); assert.throws(() => G.act(g, 'p1', { t: 'roll' }, 1, CARDS), /другой игрок/); assert.throws(() => G.act(g, 'p0', { t: 'up' }, 1, CARDS), /закрыт/); });
@@ -56,7 +56,7 @@ test('API: комната, вход, ход, приватность', async t =>
   await call('POST', R + '/msg', { text: 'привет' }, a); const p2 = (await call('POST', R + '/poll', { v: 0 }, b)).j; assert.equal(p2.msgs[0].text, 'привет'); assert.ok(p2.g.card.id);
   await call('POST', R + '/signal', { to: 'boris', data: { ice: 1 } }, a); assert.equal((await call('POST', R + '/poll', { v: p2.v }, b)).j.signals.length, 1);
   /* голос через сервер: пакет получает только тот, кто его попросил, чужой в комнату не попадает */
-  const raw = (p, tok, o = {}) => fetch(B + R + p, { ...o, headers: { Authorization: 'Bearer ' + tok } }); assert.equal((await raw('/ear', c)).status, 403); assert.equal((await raw('/say', c, { method: 'POST', body: Buffer.from([1]) })).status, 403);
+  const raw = (p, tok, o = {}) => fetch(B + R + p, { ...o, headers: { Authorization: 'Bearer ' + tok } }); assert.equal((await raw('/ear', c.slice(1))).status, 401); assert.equal((await raw('/say', c, { method: 'POST', body: Buffer.from([1]) })).status, 403);
   const stop = new AbortController(), ear = await raw('/ear', b, { signal: stop.signal }), rd = ear.body.getReader(); assert.equal((await rd.read()).value.length, 2);
   assert.equal((await (await raw('/say', a, { method: 'POST', body: Buffer.from([9, 8, 7]) })).json()).to, 0); await call('POST', R + '/poll', { voice: true, need: ['anna'] }, b);
   assert.equal((await (await raw('/say', a, { method: 'POST', body: Buffer.from([9, 8, 7]) })).json()).to, 1); assert.deepEqual([...(await rd.read()).value], [0, 8, 4, ...Buffer.from('anna'), 9, 8, 7]);
@@ -67,4 +67,37 @@ test('API: комната, вход, ход, приватность', async t =>
 test('порядковый номер события не путается с числом на кубике', () => {
   const g = G.create({ code: 'Q', mode: 'solo', path: 'short', host: 'a', now: 0 }); G.addPlayer(g, { id: 'a', name: 'А', hero: 'А', g: 'm', ds: '25.03.1991', request: 'Хочу понять, чего я боюсь' }); G.start(g, 0);
   G.act(g, 'a', { t: 'roll', e: '1' }, 1, CARDS); const r = g.ev.find(e => e.t === 'roll'); assert.equal(r.n, g.die); assert.deepEqual(g.ev.map(e => e.q), g.ev.map((_, i) => i + 1)); assert.equal(g.en, g.ev.length);
+});
+
+const net = (n = 2) => { const g = G.create({ code: 'N', mode: 'team', path: 'short', host: 'p0', now: 0 }); g.net = g.watch = 1; for (let i = 0; i < n; i++) G.addPlayer(g, seat('p' + i)); G.start(g, 0); return g; };
+const run = (g, from, to, still) => { for (let t = from; t <= to; t += 1000) G.tick(g, t, still); };
+test('песочные часы: 33 секунды, потом ход переходит дальше, карточку можно дописать', () => {
+  const g = net(); run(g, 1000, 30e3); assert.equal(G.active(g).id, 'p0'); assert.equal(g.dls, 33e3); run(g, 31e3, 40e3); assert.equal(G.active(g).id, 'p1'); assert.ok(g.ev.some(e => e.t === 'late'));
+  G.act(g, 'p1', { t: 'roll' }, 41e3, CARDS); G.act(g, 'p1', { t: 'dir', d: 1 }, 42e3, CARDS); assert.equal(g.phase, 'card'); assert.equal(g.dls, 33e3 * G.span(g.card)); run(g, 43e3, 43e3 + g.dls + 11e3); const p = g.players[1];
+  assert.equal(G.active(g).id, 'p0'); assert.ok(p.late); assert.equal(p.got[0], 0); G.act(g, 'p1', { t: 'extra', k: 'late', c: p.late.id, q: 'Вопрос', text: 'Теперь я знаю ответ' }, 2e5, CARDS); assert.equal(p.late, null); assert.equal(p.ex.length, 1); assert.equal(p.got[0], 0);
+});
+test('песочные часы не идут в одиночку, когда рядом никого и пока комната закрыта', () => {
+  const s = mk(); run(s, 1000, 3e5); assert.ok(!s.dl); const g = net(); run(g, 1000, 3e5, true); assert.ok(!g.dl); assert.equal(G.active(g).id, 'p0');
+  const h = net(); run(h, 1000, 5000); G.tick(h, 9e6); assert.equal(G.active(h).id, 'p0'); assert.equal(h.dl, 9e6 + h.dls);
+});
+test('алгоритм из нескольких вопросов получает больше времени', () => { assert.equal(G.span({ id: 'al3', k: 'al', q: ['а', 'б'] }), 4); assert.equal(G.span({ id: 'aw1', k: 'aw', q: [] }), 1); });
+test('звезда достаётся первому, свой ответ на чужую карточку не двигает круг', () => {
+  const g = net(); g.starAt = 5000; run(g, 1000, 6000); assert.ok(g.star); const id = g.star.id; G.act(g, 'p1', { t: 'star', id }, 6500, CARDS); assert.throws(() => G.act(g, 'p0', { t: 'star', id }, 6600, CARDS), /поймали/); assert.ok(g.ev.find(e => e.t === 'star').n >= 0);
+  G.act(g, 'p1', { t: 'extra', k: 'side', c: 'aw1', q: 'Вопрос', text: 'Мне тоже важно это понять' }, 7000, CARDS); assert.deepEqual(g.players[1].got, [0, 0, 0, 0, 0, 0, 0]); assert.equal(G.summary(g, 'p1').extra.length, 1); assert.throws(() => G.act(g, 'p1', { t: 'extra', k: 'zzz', q: 'а' }, 7000, CARDS));
+});
+test('зритель входит в идущую игру, только если согласны все на связи', () => {
+  const g = net(), u = { ...seat('w'), name: 'Зритель' }; G.ask(g, u, 1000); assert.throws(() => G.ask(g, u, 1000), /уже отправлена/); assert.ok(!JSON.stringify(g).includes('25.03.1991')); G.vote(g, 'p0', 'w', true, ['p0', 'p1']); assert.equal(g.players.length, 2); G.vote(g, 'p1', 'w', true, ['p0', 'p1']); assert.equal(g.players.length, 3); assert.equal(g.players[2].ring, 0);
+  G.ask(g, seat('z'), 1000); G.vote(g, 'p1', 'z', false, ['p0', 'p1', 'w']); assert.equal(g.players.length, 3); assert.equal(g.asks.length, 0); assert.throws(() => G.vote(g, 'z', 'z', true, []), /закончилось/);
+});
+test('старая партия без новых полей живёт дальше', () => { const g = net(); for (const k of ['star', 'starN', 'asks', 'dl', 'dls', 'dlk', 'starAt']) delete g[k]; g.starN = 0; run(g, 1000, 2e5); G.act(g, G.active(g).id, { t: 'roll' }, 2e5, CARDS); assert.ok(G.summary(g, 'p0')); });
+test('API: зритель смотрит, но не ходит; старую партию посторонний не видит; стена', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ra-')), port = 20100 + process.pid % 2000, B = `http://127.0.0.1:${port}`, db = path.join(dir, 't.db'); let srv; t.after(() => srv.kill());
+  const up = async () => { srv = spawn(process.execPath, ['--no-warnings', path.join(__dirname, '../server.js')], { env: { ...process.env, PORT: port, DB: db, ADMIN_PASS: 'x12345' }, stdio: 'ignore' }); for (let i = 0; i < 50; i++) { try { await fetch(B + '/api/health'); break; } catch (e) { await new Promise(r => setTimeout(r, 100)); } } }; await up();
+  const call = async (m, p, b, tok) => { const r = await fetch(B + p, { method: m, headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) }, body: b ? JSON.stringify(b) : undefined }); return { s: r.status, j: await r.json() }; };
+  const reg = async l => (await call('POST', '/api/auth/register', { login: l, password: 'secret1', name: l })).j.token, a = await reg('anna'), w = await reg('wera'), S = seat('x'), code = (await call('POST', '/api/game/rooms', S, a)).j.code, R = '/api/game/rooms/' + code;
+  assert.equal((await call('POST', R + '/poll', {}, w)).s, 403); await call('POST', R + '/start', {}, a); await call('POST', R + '/poll', {}, a); const p = (await call('POST', R + '/poll', {}, w)).j; assert.equal(p.g.phase, 'roll'); assert.ok(p.members.find(m => m.id === 'wera').w);
+  assert.equal((await call('POST', R + '/act', { t: 'roll' }, w)).s, 403); assert.equal((await call('POST', R + '/vote', { id: 'wera', yes: true }, w)).s, 403); assert.equal((await call('POST', R + '/ask', S, w)).s, 200); assert.equal((await call('POST', R + '/vote', { id: 'wera', yes: true }, a)).j.g.players.length, 2); assert.equal((await call('GET', '/api/game/rooms', null, w)).j.mine.length, 1); assert.equal((await call('POST', R + '/act', { t: 'extra', k: 'ask', q: 'Что важно?', text: 'Быть здесь' }, w)).s, 200);
+  srv.kill(); await new Promise(r => srv.on('exit', r)); const { DatabaseSync } = require('node:sqlite'), d = new DatabaseSync(db); d.exec("UPDATE game_rooms SET state=json_remove(state,'$.watch','$.net')"); d.close(); await up(); const z = await reg('zoya'); assert.equal((await call('POST', R + '/poll', {}, z)).s, 403); assert.equal((await call('POST', R + '/poll', {}, a)).s, 200);
+  const image = 'data:image/jpeg;base64,' + 'A'.repeat(400); assert.equal((await call('POST', '/api/game/wall', { image: 'data:text/html;base64,AAAA', text: '' }, a)).s, 400); const id = (await call('POST', '/api/game/wall', { image, text: 'Мой путь' }, a)).j.id; assert.equal((await call('GET', '/api/game/wall/anna')).j[0].text, 'Мой путь');
+  await call('DELETE', '/api/game/wall/' + id, null, z); assert.equal((await call('GET', '/api/game/wall/anna')).j.length, 1); await call('DELETE', '/api/game/wall/' + id, null, a); assert.equal((await call('GET', '/api/game/wall/anna')).j.length, 0);
 });

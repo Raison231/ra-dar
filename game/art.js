@@ -4,6 +4,7 @@
   const G = window.RA_GAME;
   /* значки 24×24: одна и та же линия на клетке поля, рубашке и лице карточки */
   const ICON = {
+    ra: 'M12 12L18.500 5.500M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 12v.1',
     aw: 'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 9.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6',
     si: 'M12 21v-7M12 14L5 7M12 14l7-7M5 11.5V7h4.5M19 11.5V7h-4.5M12 9V3',
     pr: 'M3 6h18v12H3zM3 12h18M9 6v6M15 6v6M6 12v6M12 12v6M18 12v6',
@@ -17,7 +18,7 @@
   const icon = (k, s) => `<svg viewBox="0 0 24 24" width="${s || 20}" height="${s || 20}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
 
   /* рубашка: солнце внутри радара. Число лучей и рисунок кольца свои у каждого вида */
-  const RAYS = { aw: 24, si: 12, pr: 8, st: 16, re: 18, ac: 13, ne: 20, al: 10, im: 9 };
+  const RAYS = { aw: 24, si: 12, pr: 8, st: 16, re: 18, ac: 13, ne: 20, al: 10, im: 9, ra: 7 };
   function back(k) {
     const c = G.KIND[k].c, n = RAYS[k], P = (r, a) => `${(100 + Math.cos(a) * r).toFixed(1)} ${(150 + Math.sin(a) * r).toFixed(1)}`, T = Math.PI * 2;
     const rays = Array.from({ length: n }, (_, i) => { const a = i / n * T - T / 4, w = T / n * .22, l = i % 2 ? 60 : 70; return `M${P(40, a - w)}L${P(l, a)}L${P(40, a + w)}Z`; }).join('');

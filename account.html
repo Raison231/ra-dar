@@ -36,6 +36,7 @@ main{padding-bottom:40px}
 .gate{max-width:560px;margin:clamp(30px,9vh,90px) auto;text-align:center}.gate h1{font-size:clamp(36px,8vw,58px);margin:16px 0 10px}.gate .btn{min-height:54px}
 .note{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:18px;border:1px solid var(--ln);background:var(--cd);margin-bottom:8px}.note b{font-weight:700}.note small{display:block;color:var(--mu);font-size:12px}.note.new{border-color:color-mix(in srgb,var(--gold) 40%,transparent)}
 .danger{color:var(--bad)}
+.gw{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}.gw figure{margin:0}.gw img{display:block;width:100%;border-radius:20px;border:1px solid var(--ln)}.gw figcaption{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mu);padding:7px 4px}.gw button{border:0;background:none;color:var(--mu);text-decoration:underline;cursor:pointer;font:inherit}
 </style>
 <script src="/ra-track.js?v=20261227f" defer></script>
 </head>
@@ -123,7 +124,8 @@ VIEWS.home = () => {
     <div class="card"><div class="k">Карта граней · средняя</div>${ST.facets ? radar(ST.facets) : '<div class="empty">Карта соберётся после первого теста</div>'}</div>
     <a class="lnk" href="${RAShell.href.cab}">${RAEmblem('Кабинет РаДар', 50)}<div class="sp"><b>Личный кабинет</b><span>Разбор по дате, 84 психотипа, челленджи, связи</span></div><span class="btn sm">Открыть</span></a>
     <a class="lnk ra" href="ra"><span class="ava au" style="width:50px;height:50px"><span style="font-size:16px">${PUB && PUB.profile && PUB.profile.avatar ? `<img src="${esc(PUB.profile.avatar)}" alt="">` : 'Ра'}</span></span><div class="sp"><b>Александр Ра <span style="color:var(--gold)">✓</span></b><span>Автор системы «РаДар»</span></div><button class="btn sm ${(ME.follows || []).includes('ra') ? '' : 'pri'}" id="folRa">${(ME.follows || []).includes('ra') ? '✓ Подписан' : 'Подписаться'}</button></a>
-   </div></div>`;
+   </div></div><section id="wall"></section>`;
+  RA.call('GET', '/api/game/wall/' + encodeURIComponent(ME.login), null, RA.tok()).then(W => { const e = $('#wall'); if (!e || !W.length) return; const d = () => { e.innerHTML = W.length ? `<div class="k" style="margin:20px 4px 10px">Моя стена</div><div class="gw">${W.map(x => `<figure><img src="${esc(x.image)}" alt="Карточка из игры Ра"><figcaption>${new Date(x.at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}<button data-wd="${+x.id}">Убрать</button></figcaption></figure>`).join('')}</div>` : ''; e.querySelectorAll('[data-wd]').forEach(b => b.onclick = async () => { try { await RA.u('DELETE', '/api/game/wall/' + b.dataset.wd); W = W.filter(x => x.id !== +b.dataset.wd); d(); } catch (x) { toast('Не получилось'); } }); }; d(); }).catch(() => {});
   $$('#tab [data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
   $('#folRa').onclick = async e => { e.preventDefault(); const on = (ME.follows || []).includes('ra'); try { await RA.u('POST', '/api/me/follow', { target: 'ra', off: on }); ME.follows = on ? ME.follows.filter(x => x !== 'ra') : [...(ME.follows || []), 'ra']; e.target.textContent = on ? 'Подписаться' : '✓ Подписан'; e.target.classList.toggle('pri', on); } catch (x) { toast('Не получилось'); } };
 };
