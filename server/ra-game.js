@@ -12,13 +12,15 @@
    POST /api/game/rooms/:code/ask       {hero, g, ds, request} зритель просится в игру
    POST /api/game/rooms/:code/vote      {id, yes} голос игрока
    POST/GET/DELETE /api/game/wall       карточки на стене профиля
+   GET  /api/game/hero?tz=              профиль героя: уровень, запасы, достижения. Засчитывает ежедневный вход
+   POST /api/game/hero   {t: tree|look|buy|deeds, …} навык, сияние, трата, дела одиночной партии
    POST /api/game/rooms/:code/msg       {text, all} сообщение в комнату или в общий чат игры
    POST /api/game/rooms/:code/signal    {to, data} WebRTC-сигналинг
    GET  /api/game/rooms/:code/ear       звук тех, с кем нет прямого соединения: непрерывный поток [длина u16][длина логина u8][логин][пакет]
    POST /api/game/rooms/:code/say       один звуковой пакет (двоичный). Уходит только тем, кто попросил его в poll.need. Звук не хранится */
 'use strict';
-const G = require('./ra-game-core'), CARDS = require('./ra-game-cards');
-module.exports = function install({ db, route, json, body, clip, limited, ipOf, userOf }) {
+const G = require('./ra-game-core'), HR = require('./ra-game-hero'), CARDS = require('./ra-game-cards');
+module.exports = function install({ db, route, json, body, clip, limited, ipOf, userOf, W }) {
   db.exec(`CREATE TABLE IF NOT EXISTS game_rooms(code TEXT PRIMARY KEY, at INTEGER, updated INTEGER, uid INTEGER, open INTEGER DEFAULT 0, phase TEXT, state TEXT);
 CREATE TABLE IF NOT EXISTS game_players(code TEXT, uid INTEGER, PRIMARY KEY(code, uid));
 CREATE INDEX IF NOT EXISTS game_players_uid ON game_players(uid);
@@ -33,12 +35,40 @@ CREATE INDEX IF NOT EXISTS game_msgs_room ON game_msgs(room, id);`);
   const save = g => db.prepare('UPDATE game_rooms SET updated=?, phase=?, state=? WHERE code=?').run(Date.now(), g.phase, JSON.stringify(g), g.id);
   setInterval(() => { const old = Date.now() - 36e5; for (const [k, h] of HOT) if (h.used < old) { HOT.delete(k); PRES.delete(k); } for (const [k, a] of SIG) if (!a.length || a[0].at < Date.now() - 6e4) SIG.delete(k); }, 6e5).unref();
 
+  /* ---------- герой ----------
+     Профиль лежит в game_hero, а запасы в общем кошельке платформы (ra-wallet.js): на время расчёта берём их оттуда и возвращаем разницу */
+  db.exec('CREATE TABLE IF NOT EXISTS game_hero(uid INTEGER PRIMARY KEY, at INTEGER, lv INTEGER, state TEXT)');
+  const KEY = { e: 'energy', r: 'resource', s: 'state' }, loadHero = uid => { const r = db.prepare('SELECT state FROM game_hero WHERE uid=?').get(uid), P = r ? JSON.parse(r.state) : HR.fresh(Date.now()), w = W.get(uid); for (const k in KEY) P.w[k] = w[KEY[k]]; return P; };
+  function hero(uid, kind, fn) { // fn меняет профиль; если она бросит ошибку, не сохранится ничего
+    const P = loadHero(uid), was = { ...P.w }, d = {}; if (kind === 'day') fn(P); HR.day(P, Date.now(), () => !!(W.keepRun && W.keepRun(uid))); if (kind !== 'day') fn(P); for (const k in KEY) d[KEY[k]] = P.w[k] - was[k]; const w = W.move(uid, d, kind); for (const k in KEY) P.w[k] = w[KEY[k]];
+    db.prepare('INSERT INTO game_hero(uid,at,lv,state) VALUES(?,?,?,?) ON CONFLICT(uid) DO UPDATE SET at=excluded.at, lv=excluded.lv, state=excluded.state').run(uid, Date.now(), P.lv, JSON.stringify(P)); return P;
+  }
+  const uidOf = login => (db.prepare('SELECT id FROM users WHERE login=?').get(login) || {}).id, seen = (P, q) => { const tz = Number(new URL(q.url, 'http://x').searchParams.get('tz')); if (Number.isFinite(tz)) P.tz = Math.max(-720, Math.min(840, Math.trunc(tz))); };
+  /* события хода → рост каждого, кого они касаются. Сбой в росте не должен ломать партию */
+  function grow(g, from) {
+    const evs = g.ev.filter(e => e.q > from); if (!evs.length) return;
+    for (const p of g.players) try { const L = HR.deeds(g, p.id, evs); if (!L.length) continue; const uid = uidOf(p.id); if (!uid) continue; const P = hero(uid, 'game', P => { for (const d of L) HR.apply(P, d, Date.now()); }), b = HR.bring(P); if (b.lv !== p.lv) { p.lv = b.lv; g.v++; } p.mods = b.mods; } catch (e) { console.error('hero', e); }
+  }
+  const heroV = uid => (db.prepare("SELECT json_extract(state,'$.v') v FROM game_hero WHERE uid=?").get(uid) || {}).v || 0;
+  U0('GET', '/api/game/hero', (q, s, u) => json(s, 200, hero(u.id, 'day', P => seen(P, q))));
+  U0('POST', '/api/game/hero', async (q, s, u) => {
+    if (limited(ipOf(q), 'gh', 600)) return json(s, 429, { error: 'Слишком часто' }); const b = await body(q, 6e4), now = Date.now(), gid = clip(b.g, 24);
+    json(s, 200, hero(u.id, b.t === 'buy' || b.t === 'look' ? 'spend' : 'game', P => {
+      seen(P, q);
+      if (b.t === 'tree') HR.learn(P, b.id, now); else if (b.t === 'look') HR.wear(P, b.id, now); else if (b.t === 'buy') HR.buy(P, b.id, gid, now);
+      else if (b.t === 'deeds') { /* одиночную партию ведёт браузер, проверить её сервер не может, поэтому у неё есть дневной потолок */
+        for (const d of (Array.isArray(b.list) ? b.list : []).slice(0, 80)) { if (!d || typeof d !== 'object' || !d.solo || ['light', 'lit', 'got', 'field'].includes(d.t) && !d.self) continue; const c = P.day.c, was = P.c.xp || 0; if ((c.solo || 0) >= 2500 || d.t === 'finish' && (c.fin || 0) > 2) continue; HR.apply(P, d, now); P.day.c.solo = (P.day.c.solo || 0) + (P.c.xp || 0) - was; }
+      } else throw Object.assign(new Error('Неизвестное действие'), { game: true });
+    }));
+  });
+
   const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   const newCode = () => { for (;;) { const c = Array.from(require('node:crypto').randomBytes(5), b => ABC[b % ABC.length]).join(''); if (!db.prepare('SELECT 1 FROM game_rooms WHERE code=?').get(c)) return c; } };
-  const U = (m, p, fn) => route(m, p, async (q, s, a, pr) => {
+  function U0(m, p, fn) { return route(m, p, async (q, s, a, pr) => {
     const u = userOf(q); if (!u) return json(s, 401, { error: 'Нужен вход' });
     try { return await fn(q, s, u, pr); } catch (e) { if (e.game) return json(s, 409, { error: e.message }); throw e; }
-  });
+  }); }
+  const U = U0;
   /* watch: зритель. В партии, начатые до появления зрителей, посторонних не пускаем: игрокам обещали, что ответы видят только они */
   const room = (s, u, p, member, watch) => {
     const g = load(String(p.code || '').toUpperCase()); if (!g) { json(s, 404, { error: 'Комнаты с таким кодом нет' }); return null; }
@@ -49,7 +79,7 @@ CREATE INDEX IF NOT EXISTS game_msgs_room ON game_msgs(room, id);`);
   const brief = g => ({ code: g.id, phase: g.phase, path: g.path, host: g.host, at: g.at, players: g.players.map(p => ({ hero: p.hero, name: p.name, L: p.L, R: p.R, g: p.g, id: p.id, ring: p.ring, done: p.done })), online: here(g.id).size, playing: [...here(g.id)].filter(([k, m]) => !m.w).length, watch: !!g.watch });
   const present = g => { const h = here(g.id); return g.players.filter(p => !p.away && h.has(p.id)).map(p => p.id); };
   const seats = g => { for (const p of g.players) db.prepare('INSERT OR IGNORE INTO game_players(code,uid) SELECT ?, id FROM users WHERE login=?').run(g.id, p.id); };
-  const seat = (g, u, b) => { G.addPlayer(g, { id: u.login, name: u.name || u.login, hero: b.hero, g: b.g, ds: b.ds, request: b.request }); db.prepare('INSERT OR IGNORE INTO game_players(code,uid) VALUES(?,?)').run(g.id, u.id); };
+  const seat = (g, u, b) => { G.addPlayer(g, { id: u.login, name: u.name || u.login, hero: b.hero, g: b.g, ds: b.ds, request: b.request, hx: HR.bring(loadHero(u.id)) }); db.prepare('INSERT OR IGNORE INTO game_players(code,uid) VALUES(?,?)').run(g.id, u.id); };
 
   U('GET', '/api/game/rooms', (q, s, u) => {
     const get = r => load(r.code), mine = db.prepare('SELECT r.code FROM game_players p JOIN game_rooms r ON r.code=p.code WHERE p.uid=? ORDER BY r.updated DESC LIMIT 20').all(u.id).map(get);
@@ -59,7 +89,7 @@ CREATE INDEX IF NOT EXISTS game_msgs_room ON game_msgs(room, id);`);
   U('POST', '/api/game/rooms', async (q, s, u) => {
     if (limited(ipOf(q), 'gr', 20)) return json(s, 429, { error: 'Слишком много комнат. Попробуй позже.' });
     const b = await body(q, 6e3), g = G.create({ code: newCode(), mode: 'team', path: b.path, host: u.login, now: Date.now() }); g.net = g.watch = 1;
-    G.addPlayer(g, { id: u.login, name: u.name || u.login, hero: b.hero, g: b.g, ds: b.ds, request: b.request }); // проверка до записи в базу
+    G.addPlayer(g, { id: u.login, name: u.name || u.login, hero: b.hero, g: b.g, ds: b.ds, request: b.request, hx: HR.bring(loadHero(u.id)) }); // проверка до записи в базу
     db.prepare('INSERT INTO game_rooms(code,at,updated,uid,open,phase,state) VALUES(?,?,?,?,?,?,?)').run(g.id, Date.now(), Date.now(), u.id, b.open ? 1 : 0, g.phase, JSON.stringify(g));
     db.prepare('INSERT OR IGNORE INTO game_players(code,uid) VALUES(?,?)').run(g.id, u.id); HOT.set(g.id, { g, used: Date.now() });
     json(s, 200, { code: g.id });
@@ -70,20 +100,24 @@ CREATE INDEX IF NOT EXISTS game_msgs_room ON game_msgs(room, id);`);
     if (me && g.phase !== 'lobby') { if (me.away) G.act(g, u.login, { t: 'back' }, Date.now(), CARDS); } else seat(g, u, b);
     save(g); json(s, 200, { code: g.id });
   });
-  U('POST', '/api/game/rooms/:code/start', (q, s, u, p) => { const g = room(s, u, p, true); if (!g) return; if (g.host !== u.login) return json(s, 403, { error: 'Начать может создатель комнаты' }); G.start(g, Date.now()); save(g); json(s, 200, { ok: true }); });
+  U('POST', '/api/game/rooms/:code/start', (q, s, u, p) => { const g = room(s, u, p, true); if (!g) return; if (g.host !== u.login) return json(s, 403, { error: 'Начать может создатель комнаты' }); const from = g.en; G.start(g, Date.now()); grow(g, from); save(g); json(s, 200, { ok: true }); });
   /* зритель просится в игру, игроки на связи голосуют */
   U('POST', '/api/game/rooms/:code/ask', async (q, s, u, p) => {
     if (limited(ipOf(q), 'ga', 20)) return json(s, 429, { error: 'Слишком часто' }); const b = await body(q, 6e3), g = room(s, u, p, true, true); if (!g) return;
     G.ask(g, { id: u.login, name: u.name || u.login, hero: b.hero, g: b.g, ds: b.ds, request: b.request }, Date.now()); save(g); json(s, 200, { v: g.v, g });
   });
   U('POST', '/api/game/rooms/:code/vote', async (q, s, u, p) => {
-    const b = await body(q, 1e3), g = room(s, u, p, true); if (!g) return; G.vote(g, u.login, String(b.id || ''), !!b.yes, present(g)); seats(g); save(g); json(s, 200, { v: g.v, g });
+    const b = await body(q, 1e3), g = room(s, u, p, true); if (!g) return; G.vote(g, u.login, String(b.id || ''), !!b.yes, present(g)); seats(g); for (const p of g.players) if (!p.lv) { const id = uidOf(p.id); if (id) G.fit(g, p, HR.bring(loadHero(id))); } save(g); json(s, 200, { v: g.v, g });
   });
   U('POST', '/api/game/rooms/:code/act', async (q, s, u, p) => {
     const b = await body(q, 1e4), g = room(s, u, p, true); if (!g) return;
     /* чужой ход можно пропустить, только если игрок пропал со связи */
     if (b.t === 'pass' && here(g.id).has((G.active(g) || {}).id)) return json(s, 409, { error: 'Игрок на связи, дождись его' });
-    G.act(g, u.login, b, Date.now(), CARDS);
+    const from = g.en, on = present(g);
+    if (b.t === 'ab') b.on = on; // способность можно направить только на того, кто на связи
+    if (b.t === 'buy') hero(u.id, 'spend', P => { const it = HR.buy(P, b.id, g.id, Date.now()), p = g.players.find(x => x.id === u.login); if (it.ever || ['lobby', 'done'].includes(g.phase)) throw Object.assign(new Error('Сейчас это не купить'), { game: true }); G.effect(g, p, it.fx, { on }, Date.now(), CARDS); G.arm(g, Date.now()); g.v++; });
+    else G.act(g, u.login, b, Date.now(), CARDS);
+    grow(g, from);
     if (g.phase === 'lobby') { db.prepare('DELETE FROM game_players WHERE code=? AND uid=? AND ?').run(g.id, u.id, b.t === 'leave' ? 1 : 0); if (g.host === u.login && g.players[0]) g.host = g.players[0].id; }
     save(g); json(s, 200, { v: g.v, g });
   });
@@ -92,9 +126,10 @@ CREATE INDEX IF NOT EXISTS game_msgs_room ON game_msgs(room, id);`);
     const b = await body(q, 4e3), g = room(s, u, p, true, true); if (!g) return; const w = !g.players.some(x => x.id === u.login);
     const m = here(g.id); if (w && !m.has(u.login) && [...m.values()].filter(x => x.w).length >= G.WATCH) return json(s, 403, { error: 'Все места для зрителей заняты' });
     m.set(u.login, { at: Date.now(), w, name: clip(u.name || u.login, 40), voice: !!b.voice, muted: !!b.muted, speaking: !!b.speaking, need: Array.isArray(b.need) ? b.need.slice(0, 6).map(x => clip(x, 60)) : [] });
+    const hv = heroV(u.id);
     if (G.tick(g, Date.now(), present(g).length < 2)) save(g);
     const k = g.id + ':' + u.login, sig = SIG.get(k) || []; SIG.delete(k);
-    json(s, 200, { me: u.login, now: Date.now(), v: g.v, g: +b.v === g.v ? undefined : g, msgs: msgs(g.id, +b.since || 0), all: msgs('*', +b.sinceAll || 0), members: [...m].map(([id, v]) => ({ id, w: v.w, name: v.w ? v.name : undefined, voice: v.voice, muted: v.muted, speaking: v.speaking, need: v.need })), signals: sig });
+    json(s, 200, { me: u.login, now: Date.now(), hero: hv !== (+b.hv || 0) ? loadHero(u.id) : undefined, v: g.v, g: +b.v === g.v ? undefined : g, msgs: msgs(g.id, +b.since || 0), all: msgs('*', +b.sinceAll || 0), members: [...m].map(([id, v]) => ({ id, w: v.w, name: v.w ? v.name : undefined, voice: v.voice, muted: v.muted, speaking: v.speaking, need: v.need })), signals: sig });
   });
   U('POST', '/api/game/rooms/:code/msg', async (q, s, u, p) => {
     if (limited(ipOf(q), 'gm', 200)) return json(s, 429, { error: 'Слишком часто' });
@@ -131,4 +166,6 @@ CREATE INDEX IF NOT EXISTS game_msgs_room ON game_msgs(room, id);`);
     json(s, 200, db.prepare('SELECT id,at,text,image FROM game_wall WHERE uid=? ORDER BY id DESC LIMIT 12').all(t.id));
   });
   route('DELETE', '/api/game/wall/:id', (q, s, a, p) => { const u = userOf(q); if (!u) return json(s, 401, { error: 'Нужен вход' }); db.prepare('DELETE FROM game_wall WHERE id=? AND uid=?').run(+p.id, u.id); json(s, 200, { ok: true }); });
+  /* опыт героя за дела на других страницах платформы */
+  return { xp: (uid, n, text) => hero(uid, 'xp', P => HR.xp(P, n, text, Date.now())), level: uid => (db.prepare('SELECT lv FROM game_hero WHERE uid=?').get(uid) || { lv: 1 }).lv };
 };

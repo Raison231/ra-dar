@@ -230,7 +230,8 @@ require('./ra-live')({ db, route, A, json, body, clip, limited, ipOf, userOf, em
 /* своя веб-аналитика: визиты, источники, устройства, цели */
 require('./ra-stats')({ db, route, A, json, body, clip, limited, ipOf, userOf });
 /* игра «Ра»: комнаты до 6 человек, ходы, чат, голос */
-require('./ra-game')({ db, route, json, body, clip, limited, ipOf, userOf });
+const W = require('./ra-wallet')({ db, route, json, userOf }); // общий баланс: энергия, ресурсы, состояние
+require('./ra-game')({ db, route, json, body, clip, limited, ipOf, userOf, W });
 
 /* ---------- сервер ---------- */
 http.createServer(async (req, res) => {

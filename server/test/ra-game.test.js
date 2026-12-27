@@ -61,6 +61,10 @@ test('API: комната, вход, ход, приватность', async t =>
   assert.equal((await (await raw('/say', a, { method: 'POST', body: Buffer.from([9, 8, 7]) })).json()).to, 0); await call('POST', R + '/poll', { voice: true, need: ['anna'] }, b);
   assert.equal((await (await raw('/say', a, { method: 'POST', body: Buffer.from([9, 8, 7]) })).json()).to, 1); assert.deepEqual([...(await rd.read()).value], [0, 8, 4, ...Buffer.from('anna'), 9, 8, 7]);
   assert.equal((await raw('/say', a, { method: 'POST', body: Buffer.alloc(17e3) })).status, 413); stop.abort();
+  /* герой растёт на сервере, запасы лежат в общем кошельке */
+  const h1 = (await call('GET', '/api/game/hero?tz=240', null, a)).j, wl = (await call('GET', '/api/wallet', null, a)).j; assert.ok(h1.c.xp > 0); assert.equal(h1.day.run, 1); assert.deepEqual([h1.w.e, h1.w.r, h1.w.s], [wl.energy, wl.resource, wl.state]); assert.ok(wl.log.length > 0);
+  assert.equal((await call('POST', '/api/game/hero', { t: 'tree', id: 'eye' }, a)).s, h1.sp ? 200 : 409); assert.equal((await call('GET', '/api/game/hero', null, null)).s, 401);
+  const h2 = (await call('POST', '/api/game/hero', { t: 'deeds', list: [{ t: 'answer', ok: true, solo: true, g: 'L1', k: 'aw', w: 1e9, role: 'fin' }, { t: 'lit', solo: true, g: 'L1' }] }, a)).j; assert.ok(h2.c.xp > h1.c.xp && h2.c.xp < h1.c.xp + 300); assert.ok(!h2.c.lit);
   assert.equal((await call('GET', '/api/game/rooms', null, b)).j.mine.length, 1); assert.equal((await call('GET', '/api/game/rooms', null, c)).j.open.length, 0);
 });
 
@@ -100,4 +104,40 @@ test('API: зритель смотрит, но не ходит; старую п�
   srv.kill(); await new Promise(r => srv.on('exit', r)); const { DatabaseSync } = require('node:sqlite'), d = new DatabaseSync(db); d.exec("UPDATE game_rooms SET state=json_remove(state,'$.watch','$.net')"); d.close(); await up(); const z = await reg('zoya'); assert.equal((await call('POST', R + '/poll', {}, z)).s, 403); assert.equal((await call('POST', R + '/poll', {}, a)).s, 200);
   const image = 'data:image/jpeg;base64,' + 'A'.repeat(400); assert.equal((await call('POST', '/api/game/wall', { image: 'data:text/html;base64,AAAA', text: '' }, a)).s, 400); const id = (await call('POST', '/api/game/wall', { image, text: 'Мой путь' }, a)).j.id; assert.equal((await call('GET', '/api/game/wall/anna')).j[0].text, 'Мой путь');
   await call('DELETE', '/api/game/wall/' + id, null, z); assert.equal((await call('GET', '/api/game/wall/anna')).j.length, 1); await call('DELETE', '/api/game/wall/' + id, null, a); assert.equal((await call('GET', '/api/game/wall/anna')).j.length, 0);
+});
+
+/* ---------- рост героя, способности, подсветки ---------- */
+const HR = require('../ra-game-hero');
+const duo = (reqA, reqB) => { const g = G.create({ code: 'HERO1', mode: 'team', path: 'short', host: 'a', now: 0 }); G.addPlayer(g, { id: 'a', hero: 'Анна', g: 'f', ds: '14.02.1990', request: reqA }); G.addPlayer(g, { id: 'b', hero: 'Борис', g: 'm', ds: '09.07.1985', request: reqB }); G.start(g, 1); return g; };
+const toCard = (g, id, now = 5) => { G.act(g, id, { t: 'roll' }, now, CARDS); if (g.phase === 'dir') G.act(g, id, { t: 'dir', d: 1 }, now, CARDS); };
+test('роль выбирается по запросу, у каждой три способности из трёх граней', () => {
+  assert.equal(HR.roleOf('Хочу зарабатывать больше денег', 1), 'fin'); assert.equal(HR.roleOf('Хочу наладить отношения с мужем', 1), 'rel'); assert.equal(HR.roleOf('Прокачать силу воли', 1), 'lead'); assert.ok(HR.ROLES[HR.roleOf('что-то такое', 4)]);
+  for (const r of Object.values(HR.ROLES)) { assert.equal(r.ab.length, 3); assert.equal(new Set(r.ab.map(x => x.f)).size, 3, r.n); assert.equal(r.q.length, 5); }
+  assert.equal(HR.ACH.length, 108); assert.equal(new Set(HR.ACH.map(x => x.id)).size, 108);
+});
+test('передать карточку: отвечает другой, очередь идёт от передавшего', () => {
+  const g = duo('Прокачать силу воли и лидерство', 'Хочу больше денег от своего дела'), a = g.players[0], b = g.players[1]; assert.equal(a.role, 'lead'); toCard(g, 'a');
+  G.act(g, 'a', { t: 'ab', i: 0, to: 'b' }, 6, CARDS); assert.equal(G.active(g).id, 'b'); assert.throws(() => G.act(g, 'a', { t: 'answer', text: 'я отвечаю за другого' }, 7, CARDS)); G.act(g, 'b', { t: 'answer', text: 'Я беру эту карточку и отвечаю честно' }, 8, CARDS);
+  assert.ok(b.got[0] >= 1); assert.equal(a.got[0], 0); assert.equal(G.active(g).id, 'b', 'после передачи ходит следующий за Анной'); assert.throws(() => G.act(g, 'a', { t: 'ab', i: 0, to: 'b' }, 9, CARDS), /Вернётся/);
+});
+test('вопрос другому приходит в любой момент, ответ возвращается спросившему', () => {
+  const g = duo('Прокачать силу воли и лидерство', 'Хочу больше денег от своего дела'); g.players[1].ab = [0, 0, 0]; G.act(g, 'a', { t: 'roll' }, 5, CARDS); g.players[0].ab = [0, 0, 0]; G.act(g, 'a', { t: 'ab', i: 1, to: 'b', q: 'Чего ты избегаешь?' }, 6, CARDS);
+  const x = g.players[1].inbox[0]; assert.equal(x.q, 'Чего ты избегаешь?'); G.act(g, 'b', { t: 'extra', k: 'gift', c: x.id, q: x.q, text: 'Избегаю разговора с братом' }, 7, CARDS); assert.equal(g.players[1].inbox.length, 0); assert.ok(g.ev.some(e => e.t === 'told' && e.p === 'a')); assert.throws(() => G.act(g, 'b', { t: 'extra', k: 'gift', c: x.id, q: x.q, text: 'ещё раз отвечаю' }, 8, CARDS));
+});
+test('подсветка: право возвращается через несколько ответов, решает адресат', () => {
+  const g = duo('Хочу понять свои границы', 'Хочу больше денег'), a = g.players[0]; a.la = 0; G.act(g, 'a', { t: 'light', to: 'b', q: 'карточка', a: 'ответ', text: 'Ты сказал это с улыбкой' }, 5, CARDS); assert.ok(G.lamp(g, a) >= 5 && G.lamp(g, a) <= 10); assert.throws(() => G.act(g, 'a', { t: 'light', to: 'b', text: 'и ещё' }, 6, CARDS), /через/);
+  const id = g.lights[0].id; assert.throws(() => G.act(g, 'a', { t: 'lit', id, yes: true }, 7, CARDS)); G.act(g, 'b', { t: 'lit', id, yes: true }, 7, CARDS); assert.equal(G.summary(g, 'b').lights[0].by, 'Анна'); assert.equal(G.summary(g, 'b').lights[0].yes, true);
+});
+test('щит превращает тень в ресурс, своё число выпадает по заказу', () => {
+  const g = duo('Боюсь выступать, страх сцены', 'Хочу больше денег'), a = g.players[0]; a.ab = [0, 0, 0]; G.act(g, 'a', { t: 'ab', i: 0 }, 5, CARDS); assert.equal(a.sh, 1); g.phase = 'dir'; g.die = G.shadowOf(a.R); G.act(g, 'a', { t: 'dir', d: 1 }, 6, CARDS); assert.equal(g.card.k, 're'); assert.equal(a.sh, 0);
+  const h = duo('Хочу поднять самооценку', 'Хочу больше денег'); h.players[0].ab = [0, 0, 0]; G.act(h, 'a', { t: 'ab', i: 1 }, 5, CARDS); G.act(h, 'a', { t: 'roll' }, 6, CARDS); assert.equal(h.die, h.players[0].R);
+});
+test('уровни: цена неровная, ворота держат опыт, пока не выполнено условие', () => {
+  const P = HR.fresh(0), now = Date.UTC(2027, 0, 5, 9); assert.ok(HR.cost(13) < HR.cost(11)); HR.day(P, now); P.xp = 5e5; HR.xp(P, 1, '', now); assert.equal(P.lv, 6); assert.equal(HR.gate(P).ok, false); P.c.own = 3; HR.xp(P, 1, '', now); assert.equal(P.lv, 12);
+});
+test('ежедневный вход: один раз в день, серия, пропуск и защита', () => {
+  const D = 864e5, t = Date.UTC(2027, 0, 5, 9), P = HR.fresh(t); assert.equal(HR.day(P, t), true); assert.equal(HR.day(P, t + 36e5), false); HR.day(P, t + D); assert.equal(P.day.run, 2); P.ice = 1; HR.day(P, t + 3 * D); assert.equal(P.day.run, 3); assert.equal(P.ice, 0); HR.day(P, t + 5 * D, () => true); assert.equal(P.day.run, 4); HR.day(P, t + 7 * D); assert.equal(P.day.run, 1);
+});
+test('дерево и траты: без баллов и запасов нельзя', () => {
+  const P = HR.fresh(0), now = Date.UTC(2027, 0, 5, 9); assert.throws(() => HR.learn(P, 'eye', now)); P.sp = 3; HR.learn(P, 'eye', now); HR.learn(P, 'eye', now); assert.equal(P.sp, 0); assert.equal(HR.mods(P).ping, 5000); assert.throws(() => HR.buy(P, 'ping', 'x', now), /не хватает/); P.w.e = 100; const p1 = HR.price(P, HR.SHOP[0], 'x').e; HR.buy(P, 'ping', 'x', now); assert.ok(HR.price(P, HR.SHOP[0], 'x').e > p1);
 });
