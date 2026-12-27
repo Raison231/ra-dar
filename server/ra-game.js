@@ -43,7 +43,7 @@ CREATE INDEX IF NOT EXISTS game_msgs_room ON game_msgs(room, id);`);
     const P = loadHero(uid), was = { ...P.w }, d = {}; if (kind === 'day') fn(P); HR.day(P, Date.now(), () => !!(W.keepRun && W.keepRun(uid))); if (kind !== 'day') fn(P); for (const k in KEY) d[KEY[k]] = P.w[k] - was[k]; const w = W.move(uid, d, kind); for (const k in KEY) P.w[k] = w[KEY[k]];
     db.prepare('INSERT INTO game_hero(uid,at,lv,state) VALUES(?,?,?,?) ON CONFLICT(uid) DO UPDATE SET at=excluded.at, lv=excluded.lv, state=excluded.state').run(uid, Date.now(), P.lv, JSON.stringify(P)); return P;
   }
-  const uidOf = login => (db.prepare('SELECT id FROM users WHERE login=?').get(login) || {}).id, seen = (P, q) => { const tz = Number(new URL(q.url, 'http://x').searchParams.get('tz')); if (Number.isFinite(tz)) P.tz = Math.max(-720, Math.min(840, Math.trunc(tz))); };
+  const uidOf = login => (db.prepare('SELECT id FROM users WHERE login=?').get(login) || {}).id, seen = (P, q) => { const tz = Number(new URL(q.url, 'http://x').searchParams.get('tz')); if (tz) HR.zone(P, tz, Date.now()); };
   /* события хода → рост каждого, кого они касаются. Сбой в росте не должен ломать партию */
   function grow(g, from) {
     const evs = g.ev.filter(e => e.q > from); if (!evs.length) return;

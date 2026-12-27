@@ -177,9 +177,11 @@
   const DAY = [[10, { e: 8 }], [12, { r: 10 }], [16, { s: 12 }], [20, { e: 14, r: 6 }], [24, { r: 16, s: 8 }], [30, { s: 18, e: 10 }], [60, { e: 30, r: 30, s: 30 }]];
   function day(P, now, keep) { // keep — щит с карточки возможностей: вернёт true, если серию надо сохранить
     const d = dayNo(P, now), D = P.day; if (d <= D.d) return false; let miss = d - D.d - 1; while (miss > 0 && P.ice > 0 && D.d) { P.ice--; miss--; } if (miss > 0 && D.d && D.run > 1 && keep && keep()) miss = 0;
-    const run = D.d && !miss ? D.run + 1 : 1, m = mods(P), [xp, w] = DAY[(run - 1) % 7]; P.day = { d, run, c: {}, q: some(DAILY, 3, 'd' + d + (P.at || 0)) }; P.c.days = (P.c.days || 0) + 1; P.c.run = Math.max(P.c.run || 0, run); const got = wallet(P, w, m, 1 + (m.day || 0)), x = gain(P, xp * (1 + (m.day || 0)), m); show(P, 'day', { run, xp: x, ...got }); note(P, `Вход в игру, день ${run} подряд`, got, now); check(P, null, now, m); rise(P, now); P.v++; return true;
+    const run = D.d && !miss ? D.run + 1 : 1, m = mods(P), [xp, w] = DAY[(run - 1) % 7]; P.day = { d, run, at: now, c: {}, q: some(DAILY, 3, 'd' + d + (P.at || 0)) }; P.c.days = (P.c.days || 0) + 1; P.c.run = Math.max(P.c.run || 0, run); const got = wallet(P, w, m, 1 + (m.day || 0)), x = gain(P, xp * (1 + (m.day || 0)), m); show(P, 'day', { run, xp: x, ...got }); note(P, `Вход в игру, день ${run} подряд`, got, now); check(P, null, now, m); rise(P, now); P.v++; return true;
   }
 
+  /* сменился часовой пояс: сегодняшний вход остаётся сегодняшним, второго подарка за перелёт нет */
+  function zone(P, tz, now) { tz = Math.max(-720, Math.min(840, Math.trunc(tz) || 0)); if (tz === P.tz) return; P.tz = tz; if (P.day.d && now - (P.day.at || 0) < 432e5) P.day.d = dayNo(P, now); }
   /* траты */
   const fail = m => { throw Object.assign(new Error(m), { game: true }); }, can = (P, w) => ['e', 'r', 's'].every(k => (P.w[k] || 0) >= (w[k] || 0));
   function price(P, it, gid) { const m = mods(P), n = it.ever ? P.c['b_' + it.id] || 0 : ((P.g[gid] || {}).b || {})[it.id] || 0, k = Math.pow(it.grow || (it.ever ? 1 : 1.5), n) * (it.ever ? 1 : 1 - (m.cheap || 0)), o = {}; for (const x in it.w) o[x] = Math.round(it.w[x] * k); return o; }
@@ -190,6 +192,6 @@
   /* что профиль приносит в партию */
   const bring = P => ({ lv: P.lv, look: (LOOK.find(x => x.id === P.look) || {}).c || '', mods: mods(P) });
 
-  const API = { LEVELS, ROLES, roleOf, abil, SOLO, GIFT, cost, GATES, gate, RANK, tier, rank, RAR, PRIZE, ACH, TREE, TCOST, mods, SHOP, LOOK, DAY, fresh, deeds, apply, xp, day, price, can, buy, learn, wear, bring, mastery, masteryAt, party };
+  const API = { LEVELS, ROLES, roleOf, abil, SOLO, GIFT, cost, GATES, gate, RANK, tier, rank, RAR, PRIZE, ACH, TREE, TCOST, mods, SHOP, LOOK, DAY, fresh, deeds, apply, xp, day, zone, price, can, buy, learn, wear, bring, mastery, masteryAt, party };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.RA_HERO = API;
 })(typeof window !== 'undefined' ? window : globalThis);
