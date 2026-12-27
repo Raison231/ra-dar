@@ -68,15 +68,15 @@
     return RINGS.map((n, r) => r === 6 ? ['aw'] : Array.from({ length: n }, () => { let b = K[0]; K.forEach(k => { acc[k] += KIND[k].w; if (acc[k] > acc[b]) b = k; }); acc[b] -= W; return b; }));
   }
   /* ---------- песочные часы ----------
-     Только в сетевой партии, где ждут другие: 33 секунды на бросок, на выбор стороны и на каждый вопрос карточки.
+     Только в сетевой партии, где ждут другие: 33 секунды на бросок и на выбор стороны, 66 на каждый вопрос карточки.
      SPAN — сколько вопросов на самом деле внутри алгоритма; GAMES — сколько мини-игр у сигнала радара. */
-  const TURN = 33e3, GRACE = 2500, SPAN = { al1: 4, al2: 4, al3: 4, al4: 3, al5: 2, al6: 3, al7: 3, al8: 4, al9: 3, al10: 2, al11: 3, al12: 3, al13: 3, al14: 3 }, GAMES = 12, WATCH = 13;
-  const span = c => c.k === 'ra' ? 3 : SPAN[c.id] || Math.min(4, Math.max(1, (c.q || []).length));
+  const TURN = 33e3, ASK = 66e3, GRACE = 2500, SPAN = { al1: 4, al2: 4, al3: 4, al4: 3, al5: 2, al6: 3, al7: 3, al8: 4, al9: 3, al10: 2, al11: 3, al12: 3, al13: 3, al14: 3 }, GAMES = 12, WATCH = 13;
+  const span = c => c.k === 'ra' ? 2 : SPAN[c.id] || Math.min(4, Math.max(1, (c.q || []).length));
   const live = g => g.players.filter(p => !p.done && !p.away);
   function arm(g, now, still) { // still — рядом никого, кто ждал бы: часы не идут
     const on = g.net && !still && ['roll', 'dir', 'card'].includes(g.phase) && live(g).length > 1; if (!on) { const had = !!g.dl; g.dl = 0; g.dlk = ''; return had; }
     const p = active(g), k = [g.turn, g.phase, p.ring, p.log.length, g.phase === 'card' ? g.card.id : ''].join(); if (g.dlk === k && g.dl) return false;
-    g.dlk = k; g.dls = g.phase === 'card' ? TURN * span(g.card) : TURN; g.dl = now + g.dls + (g.phase === 'card' ? (g.card.why === 'ping' ? 2e3 : 7e3) : g.phase === 'dir' ? 4500 : 1500); return true; // запас на полёт кубика и фигурки
+    g.dlk = k; g.dls = g.phase === 'card' ? ASK * span(g.card) : TURN; g.dl = now + g.dls + (g.phase === 'card' ? (g.card.why === 'ping' ? 2e3 : 7e3) : g.phase === 'dir' ? 4500 : 1500); return true; // запас на полёт кубика и фигурки
   }
   const fail = m => { throw Object.assign(new Error(m), { game: true }); };
   const emit = (g, t, d) => { g.ev.push({ ...d, t, q: ++g.en }); if (g.ev.length > 60) g.ev.splice(0, g.ev.length - 60); };
@@ -267,6 +267,6 @@
       themes, plan, resources: best(['re', 'st'], 3), barriers: best(['pr'], 3), insights: best(['aw', 'al', 'im', 'si', 'ne', 'ra'], 5), center: ok.filter(x => x.r === 6).map(x => cut(x.a, 400)), rings, deep, shut: shut && shut.ok < shut.all ? shut : null };
   }
 
-  const API = { PHI, RINGS, NEED, FACES, MAX_PLAYERS, CHAKRA, KIND, HOOK, code, shadowOf, perkOf, create, addPlayer, start, tick, act, weigh, need, canUp, active, target, summary, rnd, ask, vote, arm, span, SPAN, TURN, GAMES, WATCH };
+  const API = { PHI, RINGS, NEED, FACES, MAX_PLAYERS, CHAKRA, KIND, HOOK, code, shadowOf, perkOf, create, addPlayer, start, tick, act, weigh, need, canUp, active, target, summary, rnd, ask, vote, arm, span, SPAN, TURN, ASK, GAMES, WATCH };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.RA_GAME = API;
 })(typeof window !== 'undefined' ? window : globalThis);
