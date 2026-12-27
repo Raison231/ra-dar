@@ -35,7 +35,7 @@
   }
 
   window.RABoard = function (el, opts = {}) {
-    const R = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }), lite = innerWidth < 800; let dpr = Math.min(devicePixelRatio || 1, lite ? 1.6 : 1.75); R.setPixelRatio(dpr); R.setClearColor('#05060A'); el.append(R.domElement);
+    const R = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }), lite = innerWidth < 800; const native = Math.min(devicePixelRatio || 1, lite ? 2.25 : 2); let dpr = native; R.setPixelRatio(dpr); R.setClearColor('#05060A'); el.append(R.domElement);
     const dom = R.domElement; dom.style.cssText = 'display:block;width:100%;height:100%;touch-action:none;outline:0'; dom.setAttribute('aria-hidden', 'true');
     const S = new T.Scene(), cam = new T.PerspectiveCamera(38, 1, .1, 400), glow = X.glowTex(); let fx = X.post(R, lite); S.environment = X.env(R);
     const key = new T.DirectionalLight('#FFE9C8', 1.7); key.position.set(8, 18, 10); S.add(key); const back = new T.DirectionalLight('#7C8BFF', 1.5); back.position.set(-10, 8, -12); S.add(back); const sunL = new T.PointLight('#FFB45A', 11, 26, 1.8); sunL.position.y = 5; S.add(sunL);
@@ -78,9 +78,14 @@
     /* камера: сферические координаты вокруг цели */
     const C = { th: -.5, ph: .72, d: 34, tx: 0, ty: 1, tz: 0 }, D = { ...C }, foc = { on: false, p: new T.Vector3(), z: .5 }; let user = { th: 0, zoom: 1, px: 0, pz: 0 }, w = 1, h = 1, idle = 0;
     const pad = { t: 0, b: 0, l: 0 }; // что занято кнопками: поле вписывается в остаток
-    const fit = () => { const t = Math.tan(cam.fov * Math.PI / 360), asp = (w + Math.min(0, pad.l)) / h, half = w < h ? 13.1 : mode ? 11.6 : 11.9; return Math.max(half / t / asp, half * (mode ? .8 : 1) / t * h / Math.max(160, h - pad.t - pad.b)) * (mode ? .94 : 1); };
+    const fit = () => { const t = Math.tan(cam.fov * Math.PI / 360), asp = (w + Math.min(0, pad.l)) / h, half = w < h ? 11.7 : mode ? 11.6 : 11.9; return Math.max(half / t / asp, half * (mode ? w < h ? .9 : .8 : 1) / t * h / Math.max(160, h - pad.t - pad.b)) * (mode ? .94 : 1); };
+    /* узкий экран: поле само поворачивается так, чтобы тот, кто ходит, стоял ближе к нам и не уходил за край */
+    let face = 0; const turn = () => {
+      const p = w < h && game && game.phase !== 'lobby' && !(opts.idle && opts.idle()) && G.active(game), m = p && !p.done && men.get(p.id); if (!m || p.ring > 5) return face;
+      const a = Math.atan2(m.g.position.x, m.g.position.z) + .35 + .4 - idle, d = Math.atan2(Math.sin(a - face), Math.cos(a - face)); return face += d;
+    };
     function aim() {
-      const f = fit() * user.zoom; D.ph = mode ? .86 + Math.sin(now / 9000) * .02 : .0001; D.d = f; D.th = mode ? -.35 + user.th + idle : 0; D.tx = user.px; D.tz = user.pz; D.ty = mode ? 1.1 : 0;
+      const f = fit() * user.zoom; D.ph = mode ? (w < h ? .66 : .86) + Math.sin(now / 9000) * .02 : .0001; D.d = f; D.th = mode ? -.35 + turn() + user.th + idle : 0; D.tx = user.px; D.tz = user.pz; D.ty = mode ? 1.1 : 0;
       if (foc.on) { D.tx = foc.p.x * .82; D.tz = foc.p.z * .82; D.ty = mode ? foc.p.y * .8 + .3 : 0; D.d = f * foc.z; if (mode) D.ph = 1.02; }
     }
     function resize() { w = el.clientWidth || 1; h = el.clientHeight || 1; R.setSize(w, h, false); fx.size(Math.round(w * dpr), Math.round(h * dpr)); space.U.px.value = dpr; cam.aspect = w / h; cam.setViewOffset(w, h, -pad.l / 2, (pad.b - pad.t) / 2, w, h); }
@@ -121,12 +126,22 @@
         g.m.instanceMatrix.needsUpdate = true; }
     }
     function paint() { for (let r = 0; r < 6; r++) { const g = rings[r]; for (let i = 0; i < G.RINGS[r]; i++) g.m.setColorAt(i, base[r][i]); g.m.instanceColor.needsUpdate = true; } }
-    /* слабая видеокарта: сначала снижаем чёткость, потом выключаем свечение */
-    let slow = 0, fn = 0; const draw = () => fx.off ? (R.setRenderTarget(null), R.render(S, cam)) : fx.render(S, cam, now / 1000);
-    const tune = ms => { if (window.RA_GAME_HI) return; fn++; slow = slow ? slow * .92 + ms * .08 : ms; if (fn < (slow > 90 ? 9 : 70) || slow < 30) return; fn = 0; if (dpr > .9) { dpr = Math.max(.85, dpr * .75); R.setPixelRatio(dpr); resize(); } else if (!fx.off && slow > 45) { fx.off = true; R.toneMapping = T.ACESFilmicToneMapping; } };
+    /* Чёткость под устройство. Смотрим на медиану кадра, а не на отдельные рывки. 30 кадров в секунду это норма:
+       так iPhone ограничивает страницу в режиме экономии заряда, видеокарта тут ни при чём.
+       Если после снижения быстрее не стало, возвращаем чёткость и больше её не трогаем. */
+    const draw = () => fx.render(S, cam, now / 1000), sharp = v => { dpr = v; R.setPixelRatio(v); resize(); };
+    let win = [], sum = 0, trial = null, fixed = false, warm = 0, veil = 0;
+    const tune = ms => {
+      if (fixed || window.RA_GAME_HI || (warm += ms) < 2500) return; win.push(ms); sum += ms; if (win.length < 60 && (sum < 3500 || win.length < 8)) return;
+      const med = win.sort((a, b) => a - b)[win.length >> 1]; win = []; sum = 0;
+      if (trial && med > trial.med * .87) { sharp(trial.dpr); fixed = true; return; }
+      trial = null; const lo = Math.min(native, med > 90 ? 1 : 1.5); if (med > 42 && dpr > lo) { trial = { med, dpr }; sharp(Math.max(lo, dpr * .8)); }
+    };
     function frame(t) {
       if (dead) return; requestAnimationFrame(frame); if (hold || document.hidden) { last = t; return; }
-      const dt = Math.min(.1, (t - last) / 1000 || .016); tune(Math.min(200, t - last)); last = t; step(dt); draw();
+      /* под открытой карточкой поле размыто: рисуем его реже, чтобы карточка и ввод шли плавно */
+      if (opts.veiled && opts.veiled() && !TW.size) { if (++veil % 4) return; } else { if (last) tune(Math.min(400, t - last)); veil = 0; }
+      const dt = Math.min(.1, (t - last) / 1000 || .016); last = t; step(dt); draw();
     }
     function step(dt) {
       now += dt * 1000; for (const x of [...TW]) { const k = clamp((now - x.a) / x.d, 0, 1); x.fn(k); if (k >= 1) { TW.delete(x); x.ok(); } }
@@ -137,6 +152,7 @@
       if (opts.idle && opts.idle()) idle += dt * .06;
       const k = Math.min(1, dt * (foc.on ? 2.6 : 3.2)); aim(); for (const q in C) C[q] += (D[q] - C[q]) * k; cam.up.set(mode && C.ph > .05 ? 0 : -Math.sin(C.th), mode && C.ph > .05 ? 1 : 0, mode && C.ph > .05 ? 0 : -Math.cos(C.th));
       cam.position.set(C.tx + Math.sin(C.th) * Math.sin(C.ph) * C.d, C.ty + Math.cos(C.ph) * C.d, C.tz + Math.cos(C.th) * Math.sin(C.ph) * C.d); cam.lookAt(C.tx, C.ty, C.tz);
+      key.position.set(Math.sin(C.th + 1.02) * 12.8, 18, Math.cos(C.th + 1.02) * 12.8); // свет идёт за камерой, иначе с некоторых сторон стекло слепит
       men.forEach((m, id) => { const p = game && game.players.find(x => x.id === id); if (!p) return; if (!m.move) { V.copy(spot(p)); m.g.position.lerp(V, Math.min(1, dt * 9)); } const me = game.phase !== 'lobby' && G.active(game) === p; m.ring.material.opacity = me ? .55 + Math.sin(now / 260) * .35 : 0; m.ring.scale.setScalar(me ? 1 + (now / 1300 % 1) * .35 : 1); m.fig.scale.setScalar(1.38 * Math.max(.001, hf)); m.fig.visible = hf > .03; const ts = 1 - hf; m.tok.visible = ts > .03; m.tok.scale.setScalar(Math.max(.001, ts) * (me ? 1.35 : 1.15)); m.fig.rotation.y = C.th * .85 + Math.sin(now / 2300 + m.i) * .12; m.fig.userData.spin.rotation.y = now / 1100; m.fig.userData.orb.rotation.y = -now / 2600; m.fig.position.y = .05 + Math.sin(now / 900 + m.i * 2) * .035; m.lv = (m.lv || 0) + ((m.talk || 0) - (m.lv || 0)) * Math.min(1, dt * 14); m.fig.userData.halo.scale.setScalar(1 + m.lv * .55); m.fig.userData.halo.rotation.z = now / 7000; m.fig.userData.hg.scale.setScalar(.5 + Math.sin(now / 420 + m.i) * .06 + m.lv * 1.5); m.aura.material.opacity = m.lv * .85; m.aura.scale.setScalar(1.4 + m.lv * 2.6); m.g.visible = built >= 1 && !p.done; });
       marks.forEach(x => { x.m.position.y = Y(x.r) + .05; x.m.material.opacity = .35 + .35 * (1 + Math.sin(now / 210)) / 2; });
       if (game && startG.visible) { const a = ang(0, game.start), g = gateP(); startG.position.copy(g); startG.rotation.y = a; }

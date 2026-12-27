@@ -57,10 +57,10 @@
   if (SITE) RAShell('igra', { bar: false, side: false }); else $('#nav') && $('#nav').remove();
   const setTop = () => document.documentElement.style.setProperty('--top', ($('#nav') ? $('#nav').offsetHeight : 0) + 'px'); setTop(); addEventListener('resize', setTop);
   const ui = $('#ui'), hud = $('#hud'), ov = $('#ov');
-  try { B = RABoard($('#board'), { view: S.view, idle: () => !document.body.classList.contains('play'), locked: () => !document.body.classList.contains('play'), onPing: catchPing, onStep: i => snd.step(i), onBounce: () => snd.knock() }); }
+  try { B = RABoard($('#board'), { view: S.view, idle: () => !document.body.classList.contains('play'), locked: () => !document.body.classList.contains('play'), veiled: () => !!document.querySelector('.ov'), onPing: catchPing, onStep: i => snd.step(i), onBounce: () => snd.knock() }); }
   catch (e) { console.error(e); ui.innerHTML = '<div class="scr menu"><div class="in"><h1>Ра</h1><p class="sub">Поле не открылось: этому браузеру не хватает 3D-графики. Включи аппаратное ускорение в настройках или открой игру в другом браузере.</p></div></div>'; return; }
   /* поле встаёт туда, где нет текста и кнопок */
-  const insets = () => { const n = innerWidth <= 760, H = innerHeight; if (document.body.classList.contains('play')) n ? B.inset(110, 235) : B.inset(74, S.view === '2d' ? 150 : 120, S.panel && innerWidth >= 1000 ? -390 : 0); else n ? B.inset(60, H * .44) : B.inset(60, 0, innerWidth * .42); };
+  const insets = () => { const n = innerWidth <= 760, H = innerHeight; if (document.body.classList.contains('play')) n ? B.inset(84, 238) : B.inset(74, S.view === '2d' ? 150 : 185, S.panel && innerWidth >= 1000 ? -390 : 0); else n ? B.inset(60, H * .44) : B.inset(60, 0, innerWidth * .42); };
   addEventListener('resize', () => B && insets());
   const decor = () => { const g = G.create({ code: 'menu', mode: 'solo', path: 'full', host: '', now: 0 }); B.reset(); B.setGame(g); B.show(); insets(); };
   function menu() {
