@@ -231,7 +231,9 @@ require('./ra-live')({ db, route, A, json, body, clip, limited, ipOf, userOf, em
 require('./ra-stats')({ db, route, A, json, body, clip, limited, ipOf, userOf });
 /* игра «Ра»: комнаты до 6 человек, ходы, чат, голос */
 const W = require('./ra-wallet')({ db, route, json, userOf }); // общий баланс: энергия, ресурсы, состояние
-require('./ra-game')({ db, route, json, body, clip, limited, ipOf, userOf, W });
+const GM = require('./ra-game')({ db, route, json, body, clip, limited, ipOf, userOf, W });
+/* «Возможности»: 108 карт за накопленное, заявки Александру, дар недели, начисления за дела на платформе */
+require('./ra-vozm')({ db, route, A, json, body, clip, limited, ipOf, userOf, kvGet, kvSet, emit, SUBS, W, GM });
 
 /* ---------- сервер ---------- */
 http.createServer(async (req, res) => {
