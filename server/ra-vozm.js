@@ -174,4 +174,13 @@ CREATE TABLE IF NOT EXISTS vozm_state(uid INTEGER PRIMARY KEY, week INTEGER DEFA
     else { const w = Object.fromEntries(K3.map(k => [k, Math.max(0, Math.min(1e5, Math.trunc(+(b.w || {})[k]) || 0))])); if (!V.worth(w)) return json(s, 400, { error: 'Укажи, что подарить' }); W.add(u.id, w, 'gift-ra', 'ra:' + Date.now() + ':' + Math.random().toString(36).slice(2, 7)); note(u.id, 'Подарок от Александра уже на твоём балансе. ' + text); }
     json(s, 200, { ok: true });
   });
+
+  /* для магазина запасов (ra-shop.js): карта из бокса, щит и неделя света поверх уже действующих */
+  return {
+    pool: uid => { const E = edits(), M = usedMap(); return V.CARDS.map(c => live(c, E)).filter(c => c.kind === 'ra' && !c.off && (!c.limit || (M[c.id] || 0) < c.limit) && !(uid && active(uid, c.id))).map(c => ({ ...c, v: V.worth(c.price) / 9 })); },
+    put: (uid, c, price) => put(uid, c, 'open', price),
+    drop: (uid, id) => Number(run("UPDATE vozm_open SET status='back', upd=? WHERE id=? AND uid=? AND status='open'", Date.now(), id, uid).changes),
+    shield: uid => { if (st(uid).shield) return false; setSt(uid, 'shield', 1); return true; },
+    svet: (uid, days) => { const L = boosts(uid), was = L.find(b => b.card === 'force-svet'), till = (was ? was.till : Date.now()) + days * 864e5; setSt(uid, 'boost', JSON.stringify([...L.filter(b => b !== was), { card: 'force-svet', e: 1, r: 1, s: 1, till }])); return till; }
+  };
 };

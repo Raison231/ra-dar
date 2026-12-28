@@ -87,6 +87,7 @@ CREATE INDEX IF NOT EXISTS follows_t ON follows(target);`);
     ['DELETE FROM sessions WHERE kind=\'user\' AND uid=?', 'DELETE FROM follows WHERE uid=?', 'DELETE FROM likes WHERE uid=? OR tid=?', 'DELETE FROM notes WHERE uid=?', 'UPDATE results SET user_id=NULL WHERE user_id=?', 'DELETE FROM users WHERE id=?'].forEach(sql => run(sql, ...(sql.includes('OR tid') ? [me.id, me.id] : [me.id])));
     /* номер удалённого аккаунта может достаться новому человеку, поэтому личное стираем везде */
     for (const t of ['cab_profiles', 'wallet', 'wallet_log', 'vozm_open', 'vozm_state', 'game_hero']) try { run(`DELETE FROM ${t} WHERE uid=?`, me.id); } catch (e) {}
+    try { run("UPDATE shop_orders SET uid=0, login='', contact='' WHERE uid=?", me.id); } catch (e) {} // заказы остаются для учёта, но без человека
     json(s, 200, { ok: true });
   });
 

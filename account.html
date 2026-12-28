@@ -44,7 +44,7 @@ main{padding-bottom:40px}
 <body>
 <header id="nav"></header>
 <main class="wrap" id="main"></main>
-<script src="packs.js?v=20261228k"></script><script src="ra-api.js?v=20261228k"></script><script src="ra-shell.js?v=20261228k"></script><script src="ra-emblem.js?v=20261228k"></script><script src="ra-tests.js?v=20261228k"></script><script src="ra-modules.js?v=20261228k"></script>
+<script src="packs.js?v=20261228k"></script><script src="ra-api.js?v=20261228r"></script><script src="ra-shell.js?v=20261228r"></script><script src="ra-emblem.js?v=20261228k"></script><script src="ra-tests.js?v=20261228k"></script><script src="ra-modules.js?v=20261228r"></script>
 <script>
 (() => {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], esc = raEsc, toast = raToast;
@@ -84,7 +84,7 @@ async function boot() {
     <button data-go="people" data-k="following"><b>${ST.following}</b><span>подписки</span></button>
     <button data-go="people" data-k="likes"><b>${ST.likes}</b><span>отметки ♥</span></button>
     <button data-go="home"><b>${ST.views7 || 0}</b><span>просмотры 7д</span></button></div>
-   <a class="wlc" id="wlc" href="karty"></a><nav class="tabs" id="tabs"></nav><section id="tab"></section>`;
+   <a class="wlc" id="wlc" href="karty"></a><a class="btn sm" href="zapasy" style="margin:-4px 0 14px">Пополнить запасы</a><nav class="tabs" id="tabs"></nav><section id="tab"></section>`;
   $$('[data-go]').forEach(b => b.onclick = () => { if (b.dataset.k) PEOPLE = b.dataset.k; go(b.dataset.go); });
   $('#share').onclick = async () => { const url = new URL('u?l=' + ME.login, location.href).href; try { if (navigator.share) await navigator.share({ title: ME.name + ' · РаДар', url }); else { await navigator.clipboard.writeText(url); toast('Ссылка на профиль скопирована'); } } catch (e) {} };
   walCard(); go(TAB);

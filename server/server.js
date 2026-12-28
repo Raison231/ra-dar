@@ -217,7 +217,9 @@ A('GET', '/api/admin/users', (q, s) => { const u = new URL(q.url, 'http://x').se
 A('GET', '/api/admin/users/:id', (q, s, a, p) => { const u = db.prepare('SELECT * FROM users WHERE id=?').get(+p.id); if (!u) return json(s, 404, {}); json(s, 200, { ...pubUser(u), email: u.email, contact: u.contact, private: !!u.private, seen: u.seen, results: db.prepare('SELECT id,at,pack_title,arch,free,top FROM results WHERE user_id=? ORDER BY id DESC').all(u.id).map(r => ({ ...r, top: JSON.parse(r.top || '[]') })) }); });
 A('PATCH', '/api/admin/users/:id', async (q, s, a, p) => { const b = await body(q, 8e3), u = db.prepare('SELECT * FROM users WHERE id=?').get(+p.id); if (!u) return json(s, 404, {}); if (b.role != null && ['user', 'moderator'].includes(b.role)) db.prepare('UPDATE users SET role=? WHERE id=?').run(b.role, u.id);
   db.prepare('UPDATE users SET status=?, badges=? WHERE id=?').run(clip(b.status ?? u.status, 30), JSON.stringify((b.badges || JSON.parse(u.badges || '[]')).slice(0, 12).map(x => clip(x, 40))), u.id); json(s, 200, pubUser(db.prepare('SELECT * FROM users WHERE id=?').get(u.id))); });
-A('DELETE', '/api/admin/users/:id', (q, s, a, p) => { db.prepare("DELETE FROM sessions WHERE kind='user' AND uid=?").run(+p.id); db.prepare('DELETE FROM follows WHERE uid=?').run(+p.id); db.prepare('UPDATE results SET user_id=NULL WHERE user_id=?').run(+p.id); db.prepare('DELETE FROM users WHERE id=?').run(+p.id); json(s, 200, { ok: true }); });
+A('DELETE', '/api/admin/users/:id', (q, s, a, p) => { db.prepare("DELETE FROM sessions WHERE kind='user' AND uid=?").run(+p.id); db.prepare('DELETE FROM follows WHERE uid=?').run(+p.id); db.prepare('UPDATE results SET user_id=NULL WHERE user_id=?').run(+p.id); db.prepare('DELETE FROM users WHERE id=?').run(+p.id);
+  for (const t of ['cab_profiles', 'wallet', 'wallet_log', 'vozm_open', 'vozm_state', 'game_hero']) try { db.prepare(`DELETE FROM ${t} WHERE uid=?`).run(+p.id); } catch (e) {} // номер аккаунта может достаться новому человеку
+  try { db.prepare("UPDATE shop_orders SET uid=0, login='', contact='' WHERE uid=?").run(+p.id); } catch (e) {} json(s, 200, { ok: true }); });
 /* личный кабинет: аккаунты, профили с бизнесом, поиск людей (cabinet.html) */
 require('./cabinet-api')({ db, route, json, body, clip, limited, ipOf, token, hashPw, checkPw });
 /* соцслой: профили, лайки, подписки, уведомления, статистика, роли */
@@ -233,7 +235,9 @@ require('./ra-stats')({ db, route, A, json, body, clip, limited, ipOf, userOf })
 const W = require('./ra-wallet')({ db, route, json, userOf }); // общий баланс: энергия, ресурсы, состояние
 const GM = require('./ra-game')({ db, route, json, body, clip, limited, ipOf, userOf, W });
 /* «Возможности»: 108 карт за накопленное, заявки Александру, дар недели, начисления за дела на платформе */
-require('./ra-vozm')({ db, route, A, json, body, clip, limited, ipOf, userOf, kvGet, kvSet, emit, SUBS, W, GM });
+const VZ = require('./ra-vozm')({ db, route, A, json, body, clip, limited, ipOf, userOf, kvGet, kvSet, emit, SUBS, W, GM });
+/* «Запасы»: пакеты и боксы за деньги, заказы через Александра, оплата через Tribute, реквизиты для документов */
+require('./ra-shop')({ db, route, A, json, body, clip, limited, ipOf, userOf, kvGet, kvSet, emit, SUBS, W, VZ });
 
 /* ---------- сервер ---------- */
 http.createServer(async (req, res) => {
