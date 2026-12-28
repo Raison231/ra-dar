@@ -73,7 +73,7 @@ const net = (n = 2) => { const g = G.create({ code: 'N', mode: 'team', path: 'sh
 const run = (g, from, to, still) => { for (let t = from; t <= to; t += 1000) G.tick(g, t, still); };
 test('песочные часы: 33 секунды, потом ход переходит дальше, карточку можно дописать', () => {
   const g = net(); run(g, 1000, 30e3); assert.equal(G.active(g).id, 'p0'); assert.equal(g.dls, 33e3); run(g, 31e3, 40e3); assert.equal(G.active(g).id, 'p1'); assert.ok(g.ev.some(e => e.t === 'late'));
-  G.act(g, 'p1', { t: 'roll' }, 41e3, CARDS); G.act(g, 'p1', { t: 'dir', d: 1 }, 42e3, CARDS); assert.equal(g.phase, 'card'); assert.equal(g.dls, 66e3 * G.span(g.card)); run(g, 43e3, 43e3 + g.dls + 11e3); const p = g.players[1];
+  G.act(g, 'p1', { t: 'roll' }, 41e3, CARDS); G.act(g, 'p1', { t: 'dir', d: 1 }, 42e3, CARDS); assert.equal(g.phase, 'card'); assert.equal(g.dls, 33e3 * G.span(g.card)); run(g, 43e3, 43e3 + g.dls + 11e3); const p = g.players[1];
   assert.equal(G.active(g).id, 'p0'); assert.ok(p.late); assert.equal(p.got[0], 0); G.act(g, 'p1', { t: 'extra', k: 'late', c: p.late.id, q: 'Вопрос', text: 'Теперь я знаю ответ' }, 2e5, CARDS); assert.equal(p.late, null); assert.equal(p.ex.length, 1); assert.equal(p.got[0], 0);
 });
 test('песочные часы не идут в одиночку, когда рядом никого и пока комната закрыта', () => {
