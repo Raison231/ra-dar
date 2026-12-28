@@ -36,12 +36,13 @@
     async flush() {
       const q = LSg('ra-queue', []); if (!q.length) return { sent: 0, left: 0 }; let sent = 0, last = null;
       while (q.length) { try { last = await call('POST', '/api/results', q[0], RA.tok(), 15000); q.shift(); sent++; LSs('ra-queue', q); if (last && last.id) LSs('ra-mine', [...LSg('ra-mine', []), last.id].slice(-50)); } catch (e) { if (e.status && e.status < 500 && e.status !== 429) { q.shift(); LSs('ra-queue', q); continue; } break; } }
+      if (sent && window.RAWAL) RAWAL.pull(true);
       return { sent, left: q.length, id: last && last.id };
     },
     follow(name, contact, source) { return call('POST', '/api/follow', { name, contact, source }); },
     /* «живые» события: короткий опрос раз в 2,5 с (не держит соединение и не забивает лимит браузера в 6 соединений); если сервер старый — прежний EventSource */
     stream(path, on) {
-      const EVS = ['result', 'state', 'follower', 'user', 'news', 'act'];
+      const EVS = ['result', 'state', 'follower', 'user', 'news', 'act', 'vozm'];
       const sse = () => { try { const es = new EventSource(base + path); EVS.forEach(ev => es.addEventListener(ev, e => { try { on(ev, JSON.parse(e.data)); } catch (x) {} })); es.onopen = () => on('open'); es.onerror = () => on('error'); return es; } catch (e) { return null; } };
       const pp = path.replace('/stream', '/poll'); let since = 0, stop = false, t = 0, ok = null, es = null;
       const tick = async () => { if (stop) return; try { const r = await fetch(base + pp + (pp.includes('?') ? '&' : '?') + 'since=' + since, { cache: 'no-store' }); if (r.status === 404) { es = sse(); return; } if (!r.ok) throw new Error(r.status); const j = await r.json(); if (ok !== true) { ok = true; on('open'); } if (since) (j.ev || []).forEach(x => { try { on(x.ev, x.data); } catch (e) {} }); since = j.seq || since; } catch (e) { if (ok !== false) { ok = false; on('error'); } } t = setTimeout(tick, document.visibilityState === 'hidden' ? 15000 : 2500); };

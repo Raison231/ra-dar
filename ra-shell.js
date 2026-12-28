@@ -6,7 +6,7 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   try { const t = localStorage.getItem('ra-theme') || localStorage.getItem('radar-theme'); if (t) document.documentElement.dataset.theme = JSON.parse(t); } catch (e) {}
   const MIRROR = /github\.io$/.test(location.hostname);
-  const HREF = { home: './', tests: 'tests', people: 'people', cab: MIRROR ? 'https://ra-dar.club/cabinet' : 'cabinet', me: 'account', ra: 'ra', matrix: 'matrix' };
+  const HREF = { home: './', tests: 'tests', people: 'people', cab: MIRROR ? 'https://ra-dar.club/cabinet' : 'cabinet', me: 'account', ra: 'ra', matrix: 'matrix' }, KARTY = MIRROR ? 'https://ra-dar.club/karty' : 'karty';
   const LOGO = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" stroke-opacity=".3"/><circle cx="20" cy="20" r="11" fill="none" stroke="currentColor" stroke-opacity=".3"/><g><animateTransform attributeName="transform" type="rotate" from="0 20 20" to="360 20 20" dur="6s" repeatCount="indefinite"/><path d="M20 20L20 2A18 18 0 0 1 35.6 11z" fill="currentColor" opacity=".9"/></g><circle cx="20" cy="20" r="3" fill="currentColor"/></svg>';
   const I = {
     home: '<path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/>',
@@ -21,16 +21,19 @@
   const CSS = `
 .rs-h{position:sticky;top:0;z-index:40;font-family:Manrope,system-ui,-apple-system,sans-serif;color:#F4F1EB;background:rgba(14,13,17,.82);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border-bottom:1px solid rgba(244,241,235,.08)}
 :root[data-theme=light] .rs-h{color:#121116;background:rgba(245,242,236,.85);border-color:rgba(18,17,22,.1)}
-.rs-w{max-width:1120px;margin:0 auto;padding:env(safe-area-inset-top) 16px 0;display:flex;align-items:center;gap:6px;min-height:60px}
+.rs-w{max-width:1240px;margin:0 auto;padding:env(safe-area-inset-top) 16px 0;display:flex;align-items:center;gap:6px;min-height:60px}
 .rs-lg{display:flex;align-items:center;gap:9px;font:800 18px/1 Manrope,system-ui;letter-spacing:-.03em;color:inherit;text-decoration:none;margin-right:10px}.rs-lg svg{width:26px;height:26px}
-.rs-l{font:700 14px/1 Manrope,system-ui;color:inherit;opacity:.6;text-decoration:none;padding:10px 11px;border-radius:999px;transition:opacity .2s,background .2s}.rs-l:hover{opacity:1}.rs-l.on{opacity:1;background:rgba(128,128,128,.14)}
+.rs-l{font:700 14px/1 Manrope,system-ui;color:inherit;opacity:.6;text-decoration:none;padding:10px 9px;white-space:nowrap;border-radius:999px;transition:opacity .2s,background .2s}.rs-l:hover{opacity:1}.rs-l.on{opacity:1;background:rgba(128,128,128,.14)}
 .rs-sp{flex:1}#rsTools{display:flex;gap:6px}#rsTools .ib{width:40px;height:40px;border-radius:50%;border:1px solid rgba(128,128,128,.28);background:none;color:inherit;display:grid;place-items:center;cursor:pointer}
 .rs-ib{position:relative;width:40px;height:40px;border-radius:50%;border:1px solid rgba(128,128,128,.28);background:none;color:inherit;display:grid;place-items:center;cursor:pointer;padding:0}.rs-ib b{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:#FF4B3E;color:#fff;font:800 11px/18px system-ui;padding:0 5px;text-align:center}
+.rs-wal{position:relative;display:flex;gap:9px;align-items:center;min-height:40px;padding:0 13px;border-radius:99px;border:1px solid rgba(128,128,128,.28);color:inherit;text-decoration:none;font:700 13px "JetBrains Mono",ui-monospace,monospace;letter-spacing:-.05em;white-space:nowrap}.rs-wal:empty{display:none}.rs-wal span{display:flex;gap:4px;align-items:center}.rs-wal svg,.rs-got svg{width:15px;height:15px;flex:none}.rs-wal.gift:after{content:"";position:absolute;top:-2px;right:4px;width:10px;height:10px;border-radius:50%;background:#FFB21A;box-shadow:0 0 12px #FFB21A}
+@media(max-width:420px){.rs-wal{gap:6px;padding:0 9px;font-size:11.5px}.rs-wal span{gap:2px}.rs-wal svg{width:12px;height:12px}}
+.rs-got{position:fixed;left:50%;top:calc(72px + env(safe-area-inset-top));transform:translate(-50%,-24px) scale(.94);opacity:0;z-index:140;pointer-events:none;max-width:min(92vw,420px);padding:12px 18px;border-radius:22px;text-decoration:none;color:#F4F1EB;background:rgba(18,16,20,.93);border:1px solid rgba(255,178,26,.45);box-shadow:0 20px 60px rgba(0,0,0,.5);font-family:Manrope,system-ui;transition:transform .5s cubic-bezier(.2,1.2,.3,1),opacity .35s}.rs-got.on{opacity:1;transform:translateX(-50%);pointer-events:auto}.rs-got b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rs-got div{display:flex;gap:14px;margin-top:5px;font:700 14px "JetBrains Mono",ui-monospace,monospace;letter-spacing:-.04em}.rs-got span{display:flex;gap:4px;align-items:center}
 .rs-av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;overflow:hidden;font:800 15px Manrope,system-ui;color:#0E0D11;background:linear-gradient(140deg,#F4F1EB,#C9C2B6);border:0;cursor:pointer;padding:0;flex:none}.rs-av img{width:100%;height:100%;object-fit:cover}
 .rs-in{font:800 14px Manrope,system-ui;min-height:40px;padding:0 16px;border-radius:999px;border:0;background:#F4F1EB;color:#0E0D11;cursor:pointer;white-space:nowrap}:root[data-theme=light] .rs-in{background:#121116;color:#F5F2EC}
 .rs-in.g{background:none;color:inherit;border:1px solid rgba(128,128,128,.3)}
 .rs-b{display:none}
-@media(max-width:760px){.rs-l{display:none}
+@media(max-width:1330px){.rs-w>.rs-l:nth-of-type(n+8):not(.on):not(:last-of-type){display:none}}@media(max-width:1020px){.rs-w>.rs-l:nth-of-type(n+7):not(.on){display:none}}@media(max-width:760px){.rs-w>.rs-l.rs-l.rs-l{display:none!important}
  .rs-b{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:40;font-family:Manrope,system-ui,sans-serif;color:#F4F1EB;background:rgba(14,13,17,.9);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border-top:1px solid rgba(244,241,235,.08);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
  :root[data-theme=light] .rs-b{color:#121116;background:rgba(245,242,236,.92);border-color:rgba(18,17,22,.1)}
  .rs-b a{display:flex;flex-direction:column;align-items:center;gap:3px;font:700 10.5px/1 Manrope,system-ui;color:inherit;opacity:.5;text-decoration:none;padding:5px 0}.rs-b a.on{opacity:1}.rs-b a.on svg{transform:translateY(-1px)}
@@ -118,8 +121,8 @@ body.rs-hs:not(.rs-so) .rs-sb{transform:rotate(180deg);right:23px}body.rs-hs:not
     let el = document.getElementById('nav'); if (!el) { el = document.createElement('header'); el.id = 'nav'; document.body.prepend(el); }
     const s = RA.session(), u = s && s.user, A = k => ACTIVE === k ? 'on' : '';
     el.className = 'rs-h'; el.innerHTML = `<div class="rs-w"><a class="rs-lg" href="${HREF.home}">${LOGO}РаДар</a>
-      <a class="rs-l ${A('tests')}" href="${HREF.tests}">Тесты</a><a class="rs-l ${A('people')}" href="${HREF.people}">Люди</a><a class="rs-l ${A('cab')}" href="${HREF.cab}">Кабинет</a><a class="rs-l ${A('igra')}" href="${MIRROR ? 'https://ra-dar.club/igra' : 'igra'}">Игры Ра</a><a class="rs-l ${A('ra')}" href="${HREF.ra}">Александр Ра</a><a class="rs-l ${A('key')}" href="${MIRROR ? 'https://ra-dar.club/key' : 'key'}">Ключ</a><a class="rs-l ${A('ask')}" href="${MIRROR ? 'https://ra-dar.club/ask' : 'ask'}">Вопросы</a><a class="rs-l ${A('biz')}" href="${MIRROR ? 'https://ra-dar.club/biz' : 'biz'}">Бизнес</a><a class="rs-l ${A('club')}" href="${MIRROR ? 'https://ra-dar.club/club' : 'club'}" style="color:#E8C27A">Клуб</a>
-      <span class="rs-sp"></span><button class="rs-ib" id="rsBell" aria-label="Уведомления">${ico('bell', 19)}</button>
+      <a class="rs-l ${A('tests')}" href="${HREF.tests}">Тесты</a><a class="rs-l ${A('people')}" href="${HREF.people}">Люди</a><a class="rs-l ${A('cab')}" href="${HREF.cab}">Кабинет</a><a class="rs-l ${A('igra')}" href="${MIRROR ? 'https://ra-dar.club/igra' : 'igra'}">Игры Ра</a><a class="rs-l ${A('karty')}" href="${KARTY}">Возможности</a><a class="rs-l ${A('ra')}" href="${HREF.ra}">Александр Ра</a><a class="rs-l ${A('key')}" href="${MIRROR ? 'https://ra-dar.club/key' : 'key'}">Ключ</a><a class="rs-l ${A('ask')}" href="${MIRROR ? 'https://ra-dar.club/ask' : 'ask'}">Вопросы</a><a class="rs-l ${A('biz')}" href="${MIRROR ? 'https://ra-dar.club/biz' : 'biz'}">Бизнес</a><a class="rs-l ${A('club')}" href="${MIRROR ? 'https://ra-dar.club/club' : 'club'}" style="color:#E8C27A">Клуб</a>
+      <span class="rs-sp"></span>${u && ACTIVE !== 'igra' ? `<a class="rs-wal" id="rsWal" href="${KARTY}" aria-label="Баланс и возможности"></a>` : ''}<button class="rs-ib" id="rsBell" aria-label="Уведомления">${ico('bell', 19)}</button>
       ${u ? `<button class="rs-av" id="rsMe" aria-label="Меню профиля">${avIn(u)}</button>` : `<button class="rs-in g rs-in-s" data-auth="login" aria-label="Войти">${ico('key', 16)}<span>Войти</span></button>`}</div>`;
     el.querySelectorAll('[data-auth]').forEach(b => b.onclick = () => RAShell.auth(b.dataset.auth));
     const me = el.querySelector('#rsMe'); if (me) me.onclick = menu;
@@ -131,9 +134,31 @@ body.rs-hs:not(.rs-so) .rs-sb{transform:rotate(180deg);right:23px}body.rs-hs:not
         <a class="${A('me')}" href="${HREF.me}">${u ? ava(u) : ico('people')}${u ? 'Профиль' : 'Войти'}</a>`;
       document.body.classList.add('rs-pad');
     }
-    countBell();
+    countBell(); if (ACTIVE !== 'igra') RAWAL.pull();
     if (u && !u.login && !RAShell._fix) { RAShell._fix = 1; RA.profile().then(() => RAShell(ACTIVE, OPTS)); }
   }
+
+  /* общий баланс: энергия, ресурсы, состояние. Один на всю платформу, тратится на карты «Возможности» (/karty).
+     RAWAL.pull() зачтёт ежедневный вход и новые дела, обновит шапку и покажет, что пришло */
+  const WC = [['energy', '#FFB21A', '<circle cx="12" cy="12" r="5" fill="#FFB21A" stroke="none"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'], ['resource', '#7FE0DA', '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" fill="#7FE0DA" fill-opacity=".35"/>'], ['state', '#C9A6FF', '<circle cx="12" cy="12" r="4" fill="#C9A6FF" stroke="none"/><circle cx="12" cy="12" r="9"/>']];
+  const wi = x => `<svg viewBox="0 0 24 24" fill="none" stroke="${x[1]}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${x[2]}</svg>`, short = n => n >= 1e5 ? Math.floor(n / 1e3) + 'к' : n >= 1e4 ? (n / 1e3).toFixed(1).replace('.', ',') + 'к' : String(n), wsum = w => WC.filter(x => w[x[0]]).map(x => `<span>${wi(x)}+${w[x[0]]}</span>`).join('');
+  const RAWAL = window.RAWAL = {
+    me: null, run: 0,
+    set(m) { RAWAL.me = m; try { sessionStorage.setItem('ra-wal', JSON.stringify({ at: Date.now(), w: m.w, week: m.week, tok: RA.tok().slice(0, 8) })); } catch (e) {} RAWAL.draw(m); },
+    draw(m) { const el = document.getElementById('rsWal'); if (el) { el.innerHTML = WC.map(x => `<span>${wi(x)}${short(m.w[x[0]])}</span>`).join(''); el.classList.toggle('gift', m.week <= Date.now()); el.title = m.week <= Date.now() ? 'Тебя ждёт дар недели' : 'Твой баланс'; } },
+    async pull(force) {
+      if (!RA.tok()) return null; let c; try { c = JSON.parse(sessionStorage.getItem('ra-wal') || 'null'); } catch (e) {}
+      if (c && c.tok === RA.tok().slice(0, 8)) { RAWAL.draw(c); if (!force && Date.now() - c.at < 45e3) return null; }
+      const u = (RA.session() || {}).user || {}, key = 'ra-day', today = u.login + new Date().toDateString(); let day = null, d; try { d = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
+      if (!d || d.k !== today) try { const h = await RA.u('GET', '/api/game/hero?tz=' + -new Date().getTimezoneOffset()), f = (h.fx || []).filter(x => x.k === 'day').pop(); d = { k: today, run: (h.day || {}).run || 0 }; if (f && h.day && Date.now() - h.day.at < 6e4) day = { t: `День ${f.run} подряд`, w: { energy: f.e, resource: f.r, state: f.s } }; localStorage.setItem(key, JSON.stringify(d)); } catch (e) {}
+      RAWAL.run = (d && d.run) || 0;
+      try { const m = await RA.u('GET', '/api/vozm/me'); RAWAL.set(m); RAWAL.toast([...(day ? [day] : []), ...m.got]); return m; } catch (e) { return null; }
+    },
+    toast(L) {
+      if (!L.length) return; const w = {}; L.forEach(x => WC.forEach(([k]) => w[k] = (w[k] || 0) + (x.w[k] || 0))); const o = document.querySelector('.rs-got'); if (o) o.remove();
+      const el = document.createElement('a'); el.className = 'rs-got'; el.href = KARTY; el.setAttribute('role', 'status'); el.innerHTML = `<b>${esc(L.length === 1 ? L[0].t : L[0].t + ' и ещё ' + (L.length - 1))}</b><div>${wsum(w)}</div>`; document.body.append(el); setTimeout(() => el.classList.add('on'), 60); setTimeout(() => { el.classList.remove('on'); setTimeout(() => el.remove(), 500); }, 5200);
+    }
+  };
   RAShell.href = HREF; RAShell.ava = ava; RAShell.ico = ico;
 
 
@@ -146,10 +171,10 @@ body.rs-hs:not(.rs-so) .rs-sb{transform:rotate(180deg);right:23px}body.rs-hs:not
     let open; try { open = JSON.parse(localStorage.getItem('ra-side') || 'null'); } catch (e) {} if (open == null) open = innerWidth >= 1440;
     const ext = h => MIRROR ? 'https://ra-dar.club/' + h : h, C = HREF.cab;
     const G = [['Начать', [['home', 'Главная', 'Карта системы и твой путь', HREF.home, 'home'], ['reading', 'Разбор по дате', 'Матрица, персонаж, 3 уровня', ext('reading'), 'reading'], ['rentgen', 'Рентген Ра', '10 вопросов · 12 граней', ext('rentgen?go=1'), 'rentgen'], ['key', 'Ключ к человеку', 'Как говорить с другими', ext('key'), 'key'], ['ask', 'Вопросы жизни', 'Любой вопрос с 8 сторон', ext('ask'), 'ask'], ['biz', 'Бизнес-разбор', '12 граней бизнеса', ext('biz'), 'biz'], ['team', 'Разбор команды', 'Роли, пары, трение', ext('team'), 'team']]],
-      ['Инструменты', [['matrix', 'Матрица', 'Числа и 12 граней', HREF.matrix, 'matrix'], ['compat', 'Совместимость', 'Две даты — тип союза', ext('compat'), 'compat'], ['scan', 'Считывание лица', 'Эмоции камерой', ext('scan/'), 'scan'], ['tracker', 'Трекер 21 день', 'Привычки по дням', ext('tracker'), 'tracker'], ['tests', 'Все тесты', '13 тестов на торе', HREF.tests, 'tests'], ['igra', 'Игры Ра', 'Одному или в команде', ext('igra'), 'igra']]],
+      ['Инструменты', [['matrix', 'Матрица', 'Числа и 12 граней', HREF.matrix, 'matrix'], ['compat', 'Совместимость', 'Две даты — тип союза', ext('compat'), 'compat'], ['scan', 'Считывание лица', 'Эмоции камерой', ext('scan/'), 'scan'], ['tracker', 'Трекер 21 день', 'Привычки по дням', ext('tracker'), 'tracker'], ['tests', 'Все тесты', '13 тестов на торе', HREF.tests, 'tests'], ['igra', 'Игры Ра', 'Одному или в команде', ext('igra'), 'igra'], ['karty', 'Возможности', '108 карт за накопленное', ext('karty'), 'karty']]],
       ['Люди', [['people', 'Связи', 'Мэтчинг по коду', HREF.people, 'people'], ['system', 'Александр Ра', 'Автор системы', HREF.ra, 'ra'], ['club', 'Клуб РаДар', 'Полная версия', ext('club'), 'club']]]];
     if (u) G.push(['Мой РаДар', [['cab', 'Профиль', 'Витрина и дерево связей', C + '?tab=profile', 'cab'], ['products', 'Бизнес', 'Услуги и кейсы', C + '?tab=biz', 'biz'], ['tracker', 'Челленджи', '3 · 7 · 21 день', C + '?tab=ch', 'ch']]]);
-    const pth = location.pathname + location.search, act = /\/igra/.test(pth) ? 'igra' : /rentgen/.test(pth) ? 'rentgen' : /reading|m=film/.test(pth) ? 'reading' : /\/key/.test(pth) ? 'key' : /club/.test(pth) ? 'club' : /compat|m=compat/.test(pth) ? 'compat' : /tracker|m=tracker/.test(pth) ? 'tracker' : /scan/.test(pth) ? 'scan' : /matrix|m=matrix/.test(pth) ? 'matrix' : /tab=biz/.test(pth) ? 'biz' : /tab=ch/.test(pth) ? 'ch' : /cabinet/.test(pth) ? 'cab' : (ACTIVE === 'home' || /\/$|index/.test(location.pathname)) && !ACTIVE.match(/tests|people|ra/) ? 'home' : ACTIVE;
+    const pth = location.pathname + location.search, act = /\/karty/.test(pth) ? 'karty' : /\/igra/.test(pth) ? 'igra' : /rentgen/.test(pth) ? 'rentgen' : /reading|m=film/.test(pth) ? 'reading' : /\/key/.test(pth) ? 'key' : /club/.test(pth) ? 'club' : /compat|m=compat/.test(pth) ? 'compat' : /tracker|m=tracker/.test(pth) ? 'tracker' : /scan/.test(pth) ? 'scan' : /matrix|m=matrix/.test(pth) ? 'matrix' : /tab=biz/.test(pth) ? 'biz' : /tab=ch/.test(pth) ? 'ch' : /cabinet/.test(pth) ? 'cab' : (ACTIVE === 'home' || /\/$|index/.test(location.pathname)) && !ACTIVE.match(/tests|people|ra/) ? 'home' : ACTIVE;
     const art = (id, c) => window.raModArt ? raModArt(id, c, 'si') : `<svg class="si" viewBox="0 0 120 120"><circle cx="60" cy="60" r="34" fill="none" stroke="${c}" stroke-width="6"/></svg>`;
     const col = id => (window.raModule && raModule(id) && raModule(id).c) || '#FFB21A';
     el.innerHTML = `<button class="rs-sb" id="rsSb" aria-label="Свернуть меню"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button>
@@ -170,6 +195,7 @@ body.rs-hs:not(.rs-so) .rs-sb{transform:rotate(180deg);right:23px}body.rs-hs:not
       biz: '<rect x="3" y="7" width="18" height="13" rx="3"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>',
       read: '<path d="M4 5h16v14H4z"/><path d="M10 9l5 3-5 3z" fill="currentColor"/>',
       link: '<circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8.6 10.7l6.8-3.4M8.6 13.3l6.8 3.4"/>',
+      card: '<rect x="4" y="5" width="10" height="15" rx="2.5"/><path d="M10 5l1-1.6a1.5 1.5 0 0 1 2-.5l6.200 3.600a2 2 0 0 1 .7 2.700L14 18"/><circle cx="9" cy="12.500" r="2"/>',
       cab: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
       test: '<ellipse cx="12" cy="12" rx="9" ry="5"/><circle cx="12" cy="12" r="2" fill="currentColor"/>',
       key: '<circle cx="8" cy="12" r="4"/><path d="M12 12h9M17 12v3M20 12v2"/>',
@@ -185,7 +211,7 @@ body.rs-hs:not(.rs-so) .rs-sb{transform:rotate(180deg);right:23px}body.rs-hs:not
     const light = document.documentElement.dataset.theme === 'light';
     m.innerHTML = `<a class="rs-mh" href="${C}?tab=profile">${ava(u, 52)}<div><b>${esc(u.name || u.login)}</b><small>@${esc(u.login)}</small></div><span class="rs-mgo">${I('<path d="M9 6l6 6-6 6"/>')}</span></a>
       <div class="rs-mq">${[['prof', 'Мой профиль', 'profile'], ['biz', 'Бизнес', 'biz'], ['read', 'Разборы', 'profile#log'], ['link', 'Связи', 'links']].map(x => `<a href="${C}?tab=${x[2]}" class="q">${I(IC[x[0]])}<span>${x[1]}</span></a>`).join('')}</div>
-      <div class="rs-ml">${[['cab', 'Кабинет', C], ['test', 'Тесты', HREF.tests], ['team', 'Игры Ра', MIRROR ? 'https://ra-dar.club/igra' : 'igra'], ['key', 'Ключ к человеку', MIRROR ? 'https://ra-dar.club/key' : 'key'], ['ask', 'Вопросы жизни', MIRROR ? 'https://ra-dar.club/ask' : 'ask'], ['biz', 'Бизнес-разбор', MIRROR ? 'https://ra-dar.club/biz' : 'biz'], ['team', 'Разбор команды', MIRROR ? 'https://ra-dar.club/team' : 'team'], ['consult', 'Консультация Ра', MIRROR ? 'https://ra-dar.club/consult' : 'consult'], ['author', 'Об Александре Ра', MIRROR ? 'https://ra-dar.club/author' : 'author'], ['club', 'Клуб RaDar Pro', MIRROR ? 'https://ra-dar.club/club' : 'club']].map(x => `<a href="${x[2]}">${I(IC[x[0]])}<span>${x[1]}</span></a>`).join('')}</div>
+      <div class="rs-ml">${[['cab', 'Кабинет', C], ['test', 'Тесты', HREF.tests], ['team', 'Игры Ра', MIRROR ? 'https://ra-dar.club/igra' : 'igra'], ['card', 'Возможности', KARTY], ['key', 'Ключ к человеку', MIRROR ? 'https://ra-dar.club/key' : 'key'], ['ask', 'Вопросы жизни', MIRROR ? 'https://ra-dar.club/ask' : 'ask'], ['biz', 'Бизнес-разбор', MIRROR ? 'https://ra-dar.club/biz' : 'biz'], ['team', 'Разбор команды', MIRROR ? 'https://ra-dar.club/team' : 'team'], ['consult', 'Консультация Ра', MIRROR ? 'https://ra-dar.club/consult' : 'consult'], ['author', 'Об Александре Ра', MIRROR ? 'https://ra-dar.club/author' : 'author'], ['club', 'Клуб RaDar Pro', MIRROR ? 'https://ra-dar.club/club' : 'club']].map(x => `<a href="${x[2]}">${I(IC[x[0]])}<span>${x[1]}</span></a>`).join('')}</div>
       <div class="rs-mf"><button id="rsTh" class="th ${light ? 'l' : ''}"><i>${I(IC.moon)}${I(IC.sun)}</i><span>${light ? 'Светлая тема' : 'Тёмная тема'}</span><em></em></button><button id="rsOut">${I(IC.out)}<span>Выйти</span></button></div>`;
     document.body.append(m);
     m.querySelector('#rsTh').onclick = ev => { ev.stopPropagation(); const r = document.documentElement; r.dataset.theme = r.dataset.theme === 'light' ? 'dark' : 'light'; try { localStorage.setItem('ra-theme', JSON.stringify(r.dataset.theme)); localStorage.setItem('radar-theme', JSON.stringify(r.dataset.theme)); } catch (x) {} const b = ev.currentTarget, L = r.dataset.theme === 'light'; b.classList.toggle('l', L); b.querySelector('span').textContent = L ? 'Светлая тема' : 'Тёмная тема'; };

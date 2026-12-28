@@ -179,7 +179,7 @@
   };
 
   /* ---------- МЕНЮ ВСЕХ РАЗДЕЛОВ (телефон) ---------- */
-  const DESC = { live: 'Вопросы, QR, оверлей, живая лента', wall: 'Посты для подписчиков', people: 'Карточки тестов и аккаунты', followers: 'Кто подписан на тебя', stats: '12 видов аналитики', packs: 'Свои вопросы и темы', products: 'Карточки на твоей странице', team: 'Модераторы и статусы', access: 'Заявки и новые пароли', more: 'Объявление, новости, профиль' };
+  const DESC = { live: 'Вопросы, QR, оверлей, живая лента', wall: 'Посты для подписчиков', people: 'Карточки тестов и аккаунты', followers: 'Кто подписан на тебя', stats: '12 видов аналитики', packs: 'Свои вопросы и темы', products: 'Карточки на твоей странице', vozm: 'Заявки по 108 картам, цены, подарки', team: 'Модераторы и статусы', access: 'Заявки и новые пароли', more: 'Объявление, новости, профиль' };
   RENDER.menu = () => { const el = $('[data-p=menu]'); el.innerHTML = `<div class="mgrid">${$$('.tabs [data-t]').filter(b => b.dataset.t !== 'menu').map(b => `<button data-mg="${b.dataset.t}">${b.querySelector('svg').outerHTML}<b>${b.querySelector('span').textContent}</b><small>${DESC[b.dataset.t] || ''}</small></button>`).join('')}</div>`; $$('[data-mg]').forEach(b => b.onclick = () => P.go(b.dataset.mg)); };
 
   // новые заявки на доступ — счётчик в меню
