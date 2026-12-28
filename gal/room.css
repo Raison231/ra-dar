@@ -10,3 +10,6 @@
 .rw .li{position:absolute;inset:0;mix-blend-mode:multiply;background-repeat:no-repeat;pointer-events:none}
 .rw.dr{cursor:grab;touch-action:none}.rw.dr.on{cursor:grabbing;outline:2px solid #FFB21A;outline-offset:3px}
 .rw.solo{position:relative;width:100%}
+.rw .cv{position:absolute;inset:0;background:linear-gradient(115deg,#f3ede1,#e4dccd);box-shadow:inset 0 0 calc(var(--u)*3) rgba(120,100,70,.22)}
+.rw.tp{cursor:pointer}.rw.sel{outline:2px solid #FFB21A;outline-offset:3px}
+.gd{position:absolute;z-index:3;background:#FFB21A;pointer-events:none}.gd.v{top:0;bottom:0;width:1px}.gd.h{left:0;right:0;height:1px}
