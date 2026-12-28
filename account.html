@@ -32,6 +32,7 @@ main{padding-bottom:40px}
 .pp{display:grid;gap:8px}.seg{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:10px}
 .lnk{display:flex;gap:12px;align-items:center;padding:14px;border-radius:22px;border:1px solid var(--ln);background:var(--cd)}.lnk b{display:block}.lnk span{font-size:13px;color:var(--mu)}
 .lnk.ra{border-color:color-mix(in srgb,var(--gold) 45%,transparent);background:linear-gradient(110deg,color-mix(in srgb,var(--gold) 10%,transparent),transparent 60%)}
+.buyl{margin:12px 0}.buyl .ma{width:58px;height:58px;flex:none}
 .tagsel{display:flex;flex-wrap:wrap;gap:6px}.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--ln)}.sw input{width:22px;height:22px;accent-color:var(--gold)}
 .gate{max-width:560px;margin:clamp(30px,9vh,90px) auto;text-align:center}.gate h1{font-size:clamp(36px,8vw,58px);margin:16px 0 10px}.gate .btn{min-height:54px}
 .note{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:18px;border:1px solid var(--ln);background:var(--cd);margin-bottom:8px}.note b{font-weight:700}.note small{display:block;color:var(--mu);font-size:12px}.note.new{border-color:color-mix(in srgb,var(--gold) 40%,transparent)}
@@ -44,7 +45,7 @@ main{padding-bottom:40px}
 <body>
 <header id="nav"></header>
 <main class="wrap" id="main"></main>
-<script src="packs.js?v=20261228k"></script><script src="ra-api.js?v=20261228t"></script><script src="ra-shell.js?v=20261228t"></script><script src="ra-emblem.js?v=20261228k"></script><script src="ra-tests.js?v=20261228k"></script><script src="ra-modules.js?v=20261228t"></script>
+<script src="packs.js?v=20261228k"></script><script src="ra-api.js?v=20261228v"></script><script src="ra-shell.js?v=20261228v"></script><script src="ra-emblem.js?v=20261228k"></script><script src="ra-tests.js?v=20261228k"></script><script src="ra-modules.js?v=20261228v"></script>
 <script>
 (() => {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], esc = raEsc, toast = raToast;
@@ -84,10 +85,10 @@ async function boot() {
     <button data-go="people" data-k="following"><b>${ST.following}</b><span>подписки</span></button>
     <button data-go="people" data-k="likes"><b>${ST.likes}</b><span>отметки ♥</span></button>
     <button data-go="home"><b>${ST.views7 || 0}</b><span>просмотры 7д</span></button></div>
-   <a class="wlc" id="wlc" href="karty"></a><a class="btn sm" href="zapasy" style="margin:-4px 0 14px">Пополнить запасы</a> <a class="btn sm" href="galereya#my" style="margin:-4px 0 14px">Мои картины</a><nav class="tabs" id="tabs"></nav><section id="tab"></section>`;
+   <a class="wlc" id="wlc" href="karty"></a><a class="lnk buyl" href="pokupki">${raModArt('pokupki', '#E8C27A')}<div class="sp"><b>Мои покупки</b><span id="byN">Карты, картины, запасы и курсы со стадией каждой покупки</span></div><span class="btn sm">Открыть</span></a><nav class="tabs" id="tabs"></nav><section id="tab"></section>`;
   $$('[data-go]').forEach(b => b.onclick = () => { if (b.dataset.k) PEOPLE = b.dataset.k; go(b.dataset.go); });
   $('#share').onclick = async () => { const url = new URL('u?l=' + ME.login, location.href).href; try { if (navigator.share) await navigator.share({ title: ME.name + ' · РаДар', url }); else { await navigator.clipboard.writeText(url); toast('Ссылка на профиль скопирована'); } } catch (e) {} };
-  walCard(); go(TAB);
+  walCard(); go(TAB); RAShell.buys().then(n => { const e = $('#byN'); if (e && n.live) e.textContent = n.todo ? `Ждут твоего шага: ${n.todo}. Всего в работе: ${n.live}` : `В работе: ${n.live}`; });
 }
 /* общий баланс и карты «Возможности» */
 async function walCard() {

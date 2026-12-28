@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS shop_pays(id INTEGER PRIMARY KEY AUTOINCREMENT, purch
   const one = (q, ...a) => db.prepare(q).get(...a), all = (q, ...a) => db.prepare(q).all(...a), run = (q, ...a) => db.prepare(q).run(...a);
   const no = m => Object.assign(new Error(m), { game: true }), obj = (s, d) => { try { return JSON.parse(s) || d; } catch (e) { return d; } };
   const atomic = fn => { db.exec('SAVEPOINT shop'); try { const x = fn(); db.exec('RELEASE shop'); return x; } catch (e) { db.exec('ROLLBACK TO shop'); db.exec('RELEASE shop'); throw e; } };
-  const note = (uid, text) => { try { if (uid) run('INSERT INTO notes(uid,at,kind,from_uid,text,link) VALUES(?,?,?,?,?,?)', uid, Date.now(), 'shop', null, clip(text, 300), 'zapasy#my'); } catch (e) { console.error('shop note', e.message); } };
+  const note = (uid, text) => { try { if (uid) run('INSERT INTO notes(uid,at,kind,from_uid,text,link) VALUES(?,?,?,?,?,?)', uid, Date.now(), 'shop', null, clip(text, 300), 'pokupki'); } catch (e) { console.error('shop note', e.message); } };
   const code = id => 'РА-З-' + String(id).padStart(4, '0');
 
   /* ---------- витрина ---------- */

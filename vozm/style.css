@@ -33,7 +33,7 @@
 .tb{position:sticky;top:calc(58px + env(safe-area-inset-top));z-index:20;margin:26px -18px 0;padding:10px 18px 8px;transition:background .25s}.tb.stk{background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-radius:0 0 22px 22px}
 .seg{display:flex;gap:4px;padding:4px;border-radius:99px;border:1px solid var(--ln);background:var(--cd);width:max-content;max-width:100%}.seg button{border:0;background:none;border-radius:99px;min-height:40px;padding:0 16px;font-weight:800;font-size:14.5px;cursor:pointer;color:var(--mu);white-space:nowrap}.seg button.on{background:var(--fg);color:var(--bg)}.seg i{font:700 12px var(--num);opacity:.7;margin-left:5px}
 .tb .chips{margin-top:9px}.chip{min-height:36px;flex:none}.chip u{width:8px;height:8px;border-radius:50%;background:var(--c)}
-@media(max-width:400px){.seg button{padding:0 12px;font-size:13.5px}}
+@media(max-width:400px){.seg button{padding:0 12px;font-size:13.5px}}@media(max-width:350px){.seg{gap:0}.seg button{padding:0 9px;font-size:12px}}
 
 /* сетка */
 .cs{margin-top:34px;scroll-margin-top:170px}.cs>header{display:flex;align-items:baseline;gap:4px 14px;flex-wrap:wrap;margin-bottom:14px}.cs h2{font-size:clamp(26px,3.6vw,40px)}.cs header p{margin:0;color:var(--mu);font-size:15px}
@@ -58,6 +58,17 @@
 .kc.off{filter:grayscale(1) brightness(.7)}
 .kc .own{position:absolute;inset:auto 0 0;padding:9px;text-align:center;font-weight:800;font-size:13px;background:var(--c);color:#0D0C10;z-index:3}
 .kc.big{cursor:default;border-radius:30px;box-shadow:0 40px 90px -30px color-mix(in srgb,var(--c) 55%,transparent)}.kc.big:hover{transform:none}
+/* купленные карты: плитка целиком, стадия внутри, следующий шаг под ней */
+.mts{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:22px 14px;margin-top:18px}.mt{display:flex;flex-direction:column;gap:9px}.mt .steps{margin:3px 4px 0}.mt .btn{width:100%;padding:0 10px}
+.kc .sta{display:block;padding:7px 7cqw 7cqw;font:800 clamp(12.5px,6.6cqw,15px)/1.25 var(--ui);color:rgba(244,241,235,.7)}.kc .sta.w{color:#FFD27A}.kc .sta.y{color:#8EE3B4}
+.btn.go1{background:var(--ac);color:var(--on);border-color:var(--ac)}.mt.old .kc{filter:saturate(.35);opacity:.72}
+@media(max-width:620px){.mts{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 10px}}
+@media(max-width:350px){.kc .sta{font-size:10.8px;letter-spacing:-.03em;padding-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+.shf{margin-top:30px}.shf header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 16px}.shf h2{font-size:clamp(26px,3.6vw,40px)}.shf header a{font-weight:700;font-size:15px;color:var(--mu);text-decoration:underline;text-underline-offset:4px;padding:8px 0}
+.shr.mts{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin;margin:8px -18px 0;padding:8px 18px 14px}.shr .mt{flex:0 0 clamp(158px,44vw,190px);scroll-snap-align:center}
+.tb .seg i{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#FFB21A;color:#0D0C10;opacity:1}
+/* путь покупки: шаги с названиями */
+.trk{list-style:none;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;margin:18px 0 4px;padding:0}.trk li{border-top:5px solid var(--ln);border-radius:3px;padding-top:7px;font-size:12.5px;font-weight:700;line-height:1.25;color:var(--mu)}.trk li.on{border-color:var(--c)}.trk li[aria-current]{color:var(--fg)}
 .empty{border:1px dashed var(--ln);border-radius:26px;padding:34px 20px;text-align:center;color:var(--mu);margin-top:26px}.empty b{display:block;color:var(--fg);font-size:20px;margin-bottom:6px}.empty .btn{margin-top:14px}
 
 /* окно карты */

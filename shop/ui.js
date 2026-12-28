@@ -69,7 +69,7 @@
   function orders() {
     const el = $('#my'); if (!ME) return el.innerHTML = ''; const L = ME.orders, act = L.filter(o => o.status === 'new' || o.left > 0), old = L.filter(o => !act.includes(o)); if (!L.length) return el.innerHTML = '';
     const row = o => { const x = S.byId[o.item] || { c: '#E8C27A' }, s = o.left > 0 ? [`Открыть: ${o.left}`, 'y'] : ST[o.status]; return `<button class="mi" data-o="${o.id}" style="--c:${x.c}"><span class="pic sp">${x.kind ? RASHOPART(x) : ''}</span><span><b>${esc(o.name)}${o.n > 1 ? ' × ' + o.n : ''}</b><small>${o.code} · ${usd(o.usd)}</small></span><em class="${s[1]}">${s[0]}</em></button>`; };
-    el.innerHTML = `<section class="zs"><h2>Твои заказы</h2>${act.length ? `<div class="my">${act.map(row).join('')}</div>` : ''}${old.length ? `<details class="oldo"><summary>История: ${old.length}</summary><div class="my">${old.map(row).join('')}</div></details>` : ''}</section>`;
+    el.innerHTML = `<section class="zs"><header><h2>Твои заказы</h2><p><a href="pokupki"><u>Все мои покупки</u></a></p></header>${act.length ? `<div class="my">${act.map(row).join('')}</div>` : ''}${old.length ? `<details class="oldo"><summary>История: ${old.length}</summary><div class="my">${old.map(row).join('')}</div></details>` : ''}</section>`;
     $$('.pic', el).forEach(x => eye.observe(x)); still(el); $$('[data-o]', el).forEach(b => b.onclick = () => { const o = ME.orders.find(x => x.id === +b.dataset.o); o.left > 0 ? reveal(o) : done(o); });
   }
 
@@ -111,14 +111,14 @@
     if (BUSY) return; BUSY = 1; let r; try { r = await RA.u('POST', '/api/shop/open/' + o.id); } catch (e) { BUSY = 0; await load(); return toast(e.message || 'Не получилось'); } BUSY = 0; close();
     const g = r.got, next = r.orders.find(x => x.id === o.id), more = next && next.left > 0 ? [[`Открыть ещё: ${next.left}`, 'key', () => reveal(next)]] : [];
     if (g.k === 'w') { const k = KS.reduce((a, b) => g.w[b] * V.worth({ energy: 0, resource: 0, state: 0, [b]: 1 }) > g.w[a] * V.worth({ energy: 0, resource: 0, state: 0, [a]: 1 }) ? b : a, 'energy'), c = { c: K[k][0], tier: g.tier }; RAOPEN.card(c, face(c, orb(k), ['Искра', 'Яркая искра', 'Вспышка', 'Сияние', 'Солнце в искре'][g.tier], sum(g.w)), g.w, { title: 'Уже на балансе', a: [...more, ['Забрать', more.length ? '' : 'key', () => {}]] }); }
-    else { const b = V.byId[g.card], c = { ...b, ...(cardBy(g.card) || {}) }; RAOPEN.card(c, face(c, RAKART(b), esc(c.n), sum(c.price)), S.BACK, { title: c.n, a: [['Использовать карту', 'key', () => location.href = 'karty#my'], ['Оставить на потом', '', () => {}]] }); }
+    else { const b = V.byId[g.card], c = { ...b, ...(cardBy(g.card) || {}) }; RAOPEN.card(c, face(c, RAKART(b), esc(c.n), sum(c.price)), S.BACK, { title: c.n, a: [['Использовать карту', 'key', () => location.href = 'pokupki#k' + g.open], ['К моим покупкам', '', () => location.href = 'pokupki']] }); }
     set(r);
   }
 
   /* ---------- данные ---------- */
   function set(m) { ME = m; bal(); goal(); orders(); if (window.RAWAL) RAWAL.pull(true); }
   async function load() { if (!RA.tok()) { ME = null; return; } if (window.RAWAL) await RAWAL.pull(true); try { ME = await RA.u('GET', '/api/shop/me'); } catch (e) { ME = null; } if ($('#bal')) { bal(); goal(); orders(); } }
-  const hash = () => { const h = location.hash.slice(1); if (S.byId[h]) buy(h); else if (h && document.getElementById(h)) document.getElementById(h).scrollIntoView(); };
+  const hash = () => { const h = location.hash.slice(1), q = h.match(/^order-(\d+)$/), o = q && ME && ME.orders.find(x => x.id === +q[1]); if (q) { history.replaceState(null, '', location.pathname); if (o) o.left > 0 ? reveal(o) : done(o); } else if (S.byId[h]) buy(h); else if (h && document.getElementById(h)) document.getElementById(h).scrollIntoView(); };
   (async () => {
     RAShell('zapasy'); page();
     const [a, b] = await Promise.all([RA.call('GET', '/api/shop').catch(() => null), RA.call('GET', '/api/vozm').catch(() => null), load()]);

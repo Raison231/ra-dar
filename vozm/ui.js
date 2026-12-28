@@ -2,7 +2,7 @@
    Адреса: /karty · /karty#my мои карты · /karty#earn как накопить · /karty#meet-uzhin сразу открыть карту */
 (function () {
   'use strict';
-  const V = RAVOZM, { icon, orb, K, KS } = RAOPEN, esc = raEsc, toast = raToast, $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const V = RAVOZM, { live, dialog, close, tier, sheet: mySheet } = RAMINE, { icon, orb, K, KS } = RAOPEN, esc = raEsc, toast = raToast, $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const num = n => Math.round(n).toLocaleString('ru-RU').replace(/\s/g, '\u2009'), app = $('#app'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   window.RAUI = { esc, toast };
   let CARDS = V.CARDS.map(c => ({ ...c, left: c.limit || null })), ME = null, HERO = null, LOG = null, VIEW = 'all', CAT = '', CAN = false, TIER = -1, SHOWN = {};
@@ -24,7 +24,7 @@
   function top() {
     const F = ['live-efir', 'art-podarok', 'meet-uzhin', 'razb-eksk', 'work-joker'].map(by);
     app.innerHTML = `<div class="wrap kw"><section class="kh"><div><div class="k">Возможности · 108 карт</div><h1>Копишь силу, открываешь встречи</h1><p>Тесты, разборы, игра и связи пополняют твой баланс. На него ты открываешь карты: ужин с Александром, личный разбор, картину или часть курса за его счёт.</p></div><div class="fan">${F.map((c, i) => face(c, { pure: 1, style: `;--i:${i - 2};--k:${i};z-index:${3 - Math.abs(i - 2)}` })).join('')}</div></section>
-      <div id="bal"></div><nav class="tb"><div class="seg" id="seg"></div><div id="flt"></div></nav><section id="view"></section></div>`;
+      <div id="shelf"></div><div id="bal"></div><nav class="tb"><div class="seg" id="seg"></div><div id="flt"></div></nav><section id="view"></section></div>`;
     watch($('.fan')); bal(); tabs(); const tb = $('.tb'); addEventListener('scroll', () => tb.classList.toggle('stk', tb.getBoundingClientRect().top < 66), { passive: true });
   }
   function bal() {
@@ -35,7 +35,7 @@
       <div class="bact"><a class="btn sm pri" href="zapasy">Пополнить</a><button class="btn sm" id="mx">Переплавить запасы</button><button class="btn sm" id="hw">Как накопить</button></div>
       <div class="wk"><div><h3>Дар недели</h3><p>${ready ? 'Три закрытые сферы. Внутри запасы, усиление, щит или карта. Открой одну.' : 'Следующий придёт сам. Что внутри, не знает никто.'}</p>${ST.length ? `<div class="st">${ST.join('')}</div>` : ''}</div>${ready ? `<div class="orbs">${[0, 1, 2].map(i => `<button class="ob" data-w="${i}" aria-label="Сфера ${i + 1}">${RAOPEN.ball(i)}</button>`).join('')}</div>` : `<div class="left">${left(ME.week - Date.now())}</div>`}</div>`;
     KS.forEach(k => { const a = SHOWN[k] == null ? ME.w[k] : SHOWN[k], b = ME.w[k]; SHOWN[k] = b; if (a === b) return; const box = $(`[data-b=${k}]`), n = $('b', box); box.classList.add('up'); const t0 = performance.now(); (function f(t) { const x = Math.min(1, Math.max(0, (t - t0) / 900)), e = 1 - (1 - x) ** 3; n.textContent = num(a + (b - a) * e); if (x < 1) requestAnimationFrame(f); })(t0); });
-    $('#mx').onclick = melt; $('#hw').onclick = () => { go('earn'); $('.tb').scrollIntoView({ behavior: 'smooth' }); };
+    $('#mx').onclick = melt; $('#hw').onclick = () => { go('earn'); toView(); };
     $$('[data-w]').forEach(b => b.onclick = () => RAOPEN.week(+b.dataset.w, i => RA.u('POST', '/api/vozm/week', { i }), r => { set(r); if (r.open) { go('my'); mySheet(r.open); } }));
   }
   const login = () => RAShell.auth('reg', () => { RAShell('karty'); load(); }, { title: 'Начни копить', sub: 'Баланс, карты и дары привязаны к аккаунту.' });
@@ -43,8 +43,8 @@
   /* ---------- вкладки ---------- */
   function go(v) { VIEW = v; history.replaceState(null, '', v === 'all' ? location.pathname + location.search : '#' + v); tabs(); }
   function tabs() {
-    const n = ME ? ME.mine.filter(m => ['open', 'ask', 'yes'].includes(m.status)).length : 0;
-    $('#seg').innerHTML = [['all', 'Все карты'], ['my', `Мои${n ? `<i>${n}</i>` : ''}`], ['earn', 'Как накопить']].map(([k, t]) => `<button class="${VIEW === k ? 'on' : ''}" data-v="${k}">${t}</button>`).join(''); $$('[data-v]').forEach(b => b.onclick = () => go(b.dataset.v));
+    const n = ME ? ME.mine.filter(live).length : 0; shelf();
+    $('#seg').innerHTML = [['all', 'Все карты'], ['my', `Мои карты${n ? `<i>${n}</i>` : ''}`], ['earn', 'Как накопить']].map(([k, t]) => `<button class="${VIEW === k ? 'on' : ''}" data-v="${k}">${t}</button>`).join(''); $$('[data-v]').forEach(b => b.onclick = () => go(b.dataset.v));
     $('#flt').innerHTML = VIEW !== 'all' ? '' : `<div class="chips">${ME ? `<button class="chip ${CAN ? 'on' : ''}" data-can>Хватает запасов</button>` : ''}${V.CATS.map(c => `<button class="chip ${CAT === c.id ? 'on' : ''}" data-cat="${c.id}" style="--c:${c.c}"><u></u>${c.n}</button>`).join('')}${V.TIERS.map((t, i) => `<button class="chip ${TIER === i ? 'on' : ''}" data-tier="${i}">${t.n}</button>`).join('')}</div>`;
     const sc = $('.chips') && $('.chips').scrollLeft, re = () => { const x = $('.chips').scrollLeft; tabs(); $('.chips').scrollLeft = x; const y = $('#view').getBoundingClientRect().top; if (y < 0) scrollTo({ top: scrollY + y - 150 }); };
     const f = $('[data-can]'); if (f) f.onclick = () => { CAN = !CAN; re(); }; $$('[data-cat]').forEach(b => b.onclick = () => { CAT = CAT === b.dataset.cat ? '' : b.dataset.cat; re(); }); $$('[data-tier]').forEach(b => b.onclick = () => { TIER = TIER === +b.dataset.tier ? -1 : +b.dataset.tier; re(); });
@@ -55,12 +55,15 @@
     $('#view').innerHTML = V.CATS.map(k => { const X = L.filter(c => c.cat === k.id).sort((a, b) => V.worth(a.price) - V.worth(b.price)); return X.length ? `<section class="cs" id="c-${k.id}"><header><h2>${k.n}</h2><p>${k.d}${k.id === 'art' ? '. <a href="galereya">Смотреть работы в галерее</a>' : ''}</p></header><div class="gr">${X.map(c => face(c)).join('')}</div></section>` : ''; }).join('') || `<div class="empty"><b>Таких карт пока нет</b>${CAN ? 'Пройди тест или сыграй партию, и первые карты откроются.' : 'Попробуй другую редкость или раздел.'}<br><button class="btn" id="clr">Показать все</button></div>`;
     const x = $('#clr'); if (x) x.onclick = () => { CAN = false; CAT = ''; TIER = -1; tabs(); }; watch($('#view'));
   }
-  const ST = { open: ['Можно использовать', ''], ask: ['Ждёт Александра', 'w'], yes: ['Подтверждена', 'y'], done: ['Исполнена', ''], no: ['Не сейчас', ''], back: ['Возвращена', ''] };
-  const stOf = m => m.till ? (m.till > Date.now() ? [`Действует ещё ${left(m.till - Date.now())}`, 'y'] : ['Закончилась', '']) : ST[m.status];
   function my() {
-    if (!ME) { $('#view').innerHTML = '<div class="empty"><b>Здесь будут твои карты</b>Войди, чтобы копить и открывать.<br><button class="btn pri" id="gi2">Войти</button></div>'; $('#gi2').onclick = login; return; }
-    const L = ME.mine; $('#view').innerHTML = L.length ? `<div class="my">${L.map(m => { const c = by(m.card) || {}, s = stOf(m); return `<button class="mi" data-m="${m.id}" style="--c:${c.c}"><span class="pic" data-art="${m.card}"></span><span><b>${esc(m.name)}</b><small>${m.pick ? esc(V.PRODUCTS[m.pick][0]) : new Date(m.at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}${m.gift ? m.gift === 'ra' ? ' · подарок Александра' : ' · дар недели' : ''}</small></span><em class="${s[1]}">${s[0]}</em></button>`; }).join('')}</div>` : '<div class="empty"><b>Пока ни одной карты</b>Открой первую: она появится здесь, и отсюда же уйдёт заявка Александру.<br><button class="btn pri" id="gal">Выбрать карту</button></div>';
-    const g = $('#gal'); if (g) g.onclick = () => go('all'); watch($('#view')); $$('[data-m]').forEach(b => b.onclick = () => mySheet(+b.dataset.m));
+    const v = $('#view'); if (!ME) { v.innerHTML = '<div class="empty"><b>Здесь будут твои карты</b>Войди, чтобы копить и открывать.<br><button class="btn pri" id="gi2">Войти</button></div>'; $('#gi2').onclick = login; return; }
+    const on = ME.mine.filter(live), old = ME.mine.filter(m => !live(m)); if (!ME.mine.length) { v.innerHTML = '<div class="empty"><b>Пока ни одной карты</b>Открой первую: она появится здесь, и отсюда же уйдёт заявка Александру.<br><button class="btn pri" id="gal">Выбрать карту</button></div>'; $('#gal').onclick = () => go('all'); return; }
+    v.innerHTML = `${on.length ? '<div id="mOn"></div>' : '<p class="hint">Сейчас нет карт в работе.</p>'}${old.length ? `<h2 class="hh">История</h2><div id="mOld"></div>` : ''}`; if (on.length) RAMINE.tiles($('#mOn'), on); if (old.length) RAMINE.tiles($('#mOld'), old);
+  }
+  /* полка под заголовком: купленная карта видна сразу, на любой вкладке */
+  function shelf() {
+    const el = $('#shelf'); if (!el) return; const L = ME && VIEW !== 'my' ? ME.mine.filter(live) : []; if (!L.length) return el.innerHTML = '';
+    el.innerHTML = `<section class="shf"><header><h2>Твои карты</h2><a href="pokupki">Все мои покупки</a></header><div class="shr"></div></section>`; RAMINE.tiles($('.shr', el), L);
   }
   const LK = { 'gift-hello': 'Добро пожаловать', 'gift-week': 'Дар недели', 'gift-ra': 'Подарок от Александра', 'gift-shop': 'Пополнение запасов', 'back-shop': 'Возврат покупки', vozm: 'Открыта карта', 'back-change': 'Переплавка', 'back-self': 'Карта возвращена', 'back-no': 'Александр вернул запасы', game: 'Игра «Ра»', day: 'Ежедневный вход', spend: 'Траты в игре', xp: 'Рост героя' };
   async function earn() {
@@ -72,40 +75,16 @@
   }
 
   /* ---------- окна ---------- */
-  let DL = null; const close = () => { if (!DL) return; DL.remove(); DL = null; document.documentElement.style.overflow = ''; if (/^#\w+-/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); };
-  addEventListener('keydown', e => { if (e.key === 'Escape' && DL && !$('.rit')) close(); });
-  function dialog(c, html, one) {
-    const y = DL && DL.scrollTop; if (DL) DL.remove(); DL = document.createElement('div'); DL.className = 'dl'; DL.style.setProperty('--c', c); if (y != null) DL.style.animation = 'none'; DL.setAttribute('role', 'dialog'); DL.setAttribute('aria-modal', 'true'); DL.innerHTML = `<button class="x" aria-label="Закрыть">✕</button><div class="dw${one ? ' one' : ''}">${html}</div>`; document.body.append(DL); document.documentElement.style.overflow = 'hidden'; if (y) DL.scrollTop = y;
-    $('.x', DL).onclick = close; DL.onclick = e => { if (e.target === DL) close(); };
-    const t = $('.tl', DL), k = t && $('.kc', t); if (k && !calm) { t.onpointermove = e => { const r = t.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; k.style.transform = `rotateY(${x * 18}deg) rotateX(${-y * 14}deg)`; }; t.onpointerleave = () => k.style.transform = ''; } return DL;
-  }
-  const calc = (pid, pct) => { const s = V.split(pid, pct), p = V.PRODUCTS[pid]; return s ? `Александр берёт на себя <u>${num(s.ra)} ${s.cur}</u>, твоя часть ${num(s.you)} ${s.cur}` : `Цену назовёт Александр, <u>${pct}%</u> возьмёт на себя`; };
-  const tier = c => `<div class="tier" style="--tc:${V.TIERS[c.tier].c}">${V.TIERS[c.tier].n} · ${V.CATS.find(k => k.id === c.cat).n}</div>`;
   function sheet(id) {
     const own = mineOf(id); if (own) return mySheet(own.id); const c = by(id); if (!c) return; const ok = enough(c), m = !ok && mix(c), gone = c.left === 0;
     const need = `<div class="need">${KS.filter(k => c.price[k]).map(k => { const h = ME ? ME.w[k] : 0, p = c.price[k]; return `<div class="nr" style="--cc:${K[k][0]}">${icon(k)}<span>${K[k][1]}</span><em>${ME ? `${num(Math.min(h, p))} <u>из ${num(p)}</u>` : num(p)}</em>${ME ? `<div class="ln"><i style="width:${Math.min(1, h / p) * 100}%"></i></div>` : ''}</div>`; }).join('')}</div>`;
     const plan = m ? KS.filter(k => m[k] < 0).map(k => `${num(-m[k])} ${icon(k)}`).join(' и ') + ' станут ' + KS.filter(k => m[k] > 0).map(k => `${num(m[k])} ${icon(k)}`).join(' и ') : '';
     const act = gone ? '<button class="btn" disabled>В этом месяце разобраны</button><p class="hint">Первого числа карта вернётся.</p>' : !ME ? '<button class="btn key" data-in>Войти и копить</button>' : ok ? '<button class="btn key" data-op>Открыть карту</button>' : m ? `<button class="btn key" data-op="mix">Переплавить и открыть</button><p class="hint">${plan}. Остальное не тронем.</p>` : `<button class="btn key" data-ern>Накопить недостающее</button><a class="btn" href="zapasy?for=${c.id}">Докупить недостающее</a><p class="hint">Собрано ${Math.floor(reach(c) * 100)}% силы этой карты.</p>`;
     const d = dialog(c.c, `<div class="tl">${face(c, { big: 1 })}</div><div>${tier(c)}<h2>${esc(c.n)}</h2><p>${esc(c.d)}</p>${c.t ? `<p class="s">${esc(c.t)}</p>` : ''}${c.kind === 'pct' && c.on.length > 1 ? '<p class="s">Продукт выберешь сразу после открытия.</p>' : ''}${need}<div class="act">${act}</div>${c.kind !== 'auto' && !gone ? '<p class="hint">Каждую заявку Александр подтверждает лично. Если не сложится, весь баланс вернётся.</p>' : ''}${c.left != null && c.left > 0 ? `<p class="hint">В этом месяце ${plural(c.left, 'осталась', 'осталось', 'осталось')} ${c.left}.</p>` : ''}</div>`);
-    const f = (s, fn) => { const b = $(s, d); if (b) b.onclick = () => fn(b); }; f('[data-in]', () => { close(); login(); }); f('[data-ern]', () => { close(); go('earn'); $('.tb').scrollIntoView(); });
+    const f = (s, fn) => { const b = $(s, d); if (b) b.onclick = () => fn(b); }; f('[data-in]', () => { close(); login(); }); f('[data-ern]', () => { close(); go('earn'); toView(); });
     f('[data-op]', async b => { b.disabled = true; b.textContent = 'Открываем…'; let r; try { r = await RA.u('POST', '/api/vozm/open', { id, mix: b.dataset.op === 'mix' }); } catch (e) { toast(e.message || 'Не получилось'); await load(); return sheet(id); }
-      close(); const auto = c.kind === 'auto', next = auto ? [['Отлично', 'key', () => {}]] : [[c.kind === 'pct' ? 'Выбрать продукт' : 'Использовать', 'key', () => mySheet(r.id)], ['Оставить на потом', '', () => go('my')]];
+      close(); const auto = c.kind === 'auto', next = auto ? [['Отлично', 'key', () => {}]] : [[c.kind === 'pct' ? 'Выбрать продукт' : 'Использовать', 'key', () => mySheet(r.id)], ['Оставить на потом', '', () => { go('my'); toView(); }]];
       ME = r; const inc = by(id); if (inc.left) inc.left--; RAOPEN.card(c, face(c, { big: 1 }), c.price, { title: auto ? { boost: 'Усиление включено', badge: 'Знак в твоём профиле', shield: 'Щит на месте', week: 'Дар недели снова ждёт' }[c.auto] : c.n, a: next }); set(r); });
-  }
-  function mySheet(id) {
-    const m = ME && ME.mine.find(x => x.id === id); if (!m) return; const c = by(m.card), pct = c.kind === 'pct', step = { open: 1, ask: 2, yes: 3, done: 4 }[m.status], s = stOf(m), P = pct && m.status === 'open', only = P && c.on.length === 1, pick = m.pick || (only ? c.on[0] : '');
-    const txt = `Здравствуйте, Александр! Моя карта ${m.code}: «${m.name}»${pick ? ', ' + V.PRODUCTS[pick][0] : ''}.`;
-    const d = dialog(c.c, `<div class="tl">${face(c, { big: 1 })}</div><div>${tier(c)}<h2>${esc(m.name)}</h2>${step && c.kind !== 'auto' ? `<div class="steps">${[1, 2, 3, 4].map(i => `<i class="${i <= step ? 'on' : ''}"></i>`).join('')}</div>` : ''}<p class="s">${s[0]}${c.kind === 'auto' ? '' : ' · ' + m.code}</p>
-      ${m.status !== 'open' && m.pick ? `<p><b>${esc(V.PRODUCTS[m.pick][0])}</b><br>${calc(m.pick, m.pct)}</p>` : m.status !== 'open' ? `<p>${esc(c.d)}</p>` : ''}
-      ${m.reply ? `<div class="rep"><small>Александр</small><div>${esc(m.reply)}</div></div>` : ''}
-      ${P ? `<p>${only ? esc(c.d) : `Выбери, к чему применить ${m.pct}%.`}</p><div class="pf">${c.on.map((k, i) => `<button class="pi ${pick === k ? 'on' : ''}" data-p="${k}" style="--k:${i}"><b>${esc(V.PRODUCTS[k][0])}</b><span>${calc(k, m.pct)}</span></button>`).join('')}</div>` : m.status === 'open' ? `<p>${esc(c.d)}</p>` : ''}
-      ${m.status === 'open' ? `<label class="fl" style="margin-top:18px"><span>Куда тебе ответить</span><input class="f" id="fc" maxlength="80" placeholder="Telegram, WhatsApp или телефон" value="${esc(ME.contact)}"></label><label class="fl"><span>${{ meet: 'Город и удобное время', gift: 'Пожелание, если есть', art: 'Какая картина откликается' }[c.cat] || 'Что важно знать Александру'}</span><textarea class="f" id="fm" rows="3" maxlength="1000"></textarea></label><div class="act"><button class="btn key" data-ask>Отправить Александру</button>${m.gift ? '' : '<button class="btn" data-back>Вернуть карту и запасы</button>'}</div><p class="hint">Александр увидит заявку в своём кабинете и ответит. Ответ придёт в уведомления.</p>`
-      : m.status === 'ask' ? `<p class="hint">Заявка у Александра. Ответ придёт в уведомления на платформе.</p><div class="act"><a class="btn key" href="${RA_TG(txt)}" target="_blank" rel="noopener">Написать в Telegram</a><a class="btn" href="${RA_WA(txt)}" target="_blank" rel="noopener">Написать в WhatsApp</a></div>`
-      : m.status === 'yes' ? `<div class="act"><a class="btn key" href="${RA_TG(txt)}" target="_blank" rel="noopener">${pct ? 'Оплатить свою часть через Telegram' : 'Договориться в Telegram'}</a><a class="btn" href="${RA_WA(txt)}" target="_blank" rel="noopener">Написать в WhatsApp</a></div>` : ''}</div>`);
-    const send = (b, w) => RA.u('POST', '/api/vozm/mine/' + id, { t: b, ...w }); let cur = pick;
-    $$('[data-p]', d).forEach(b => b.onclick = () => { cur = b.dataset.p; $$('.pi', d).forEach(x => x.classList.toggle('on', x === b)); send('pick', { pick: cur }).then(r => ME = r).catch(e => toast(e.message)); });
-    const a = $('[data-ask]', d); if (a) a.onclick = async () => { if (P && !cur) { toast('Сначала выбери продукт'); return $('.pf', d).scrollIntoView({ behavior: 'smooth', block: 'center' }); } const contact = $('#fc', d).value.trim(); if (contact.length < 3) { toast('Оставь контакт для ответа'); return $('#fc', d).focus(); } a.disabled = true; try { set(await send('ask', { pick: cur || undefined, contact, msg: $('#fm', d).value })); mySheet(id); toast('Заявка у Александра'); } catch (e) { a.disabled = false; toast(e.message || 'Не получилось'); } };
-    const k = $('[data-back]', d); if (k) k.onclick = async () => { if (!k.dataset.y) { k.dataset.y = 1; k.textContent = 'Точно вернуть?'; return; } try { const r = await send('back'); close(); set(r); toast('Карта возвращена, запасы на балансе'); } catch (e) { toast(e.message); } };
   }
   /* переплавка запасов */
   function melt() {
@@ -116,14 +95,17 @@
   }
 
   /* ---------- данные ---------- */
+  RAMINE.init({ me: () => ME, set: m => set(m), card: by, closed: () => { if (/^#\w+-/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); } });
   function set(m) { ME = m; if (window.RAWAL) RAWAL.set(m); const U = m.used || {}; CARDS.forEach(c => { if (c.limit) c.left = Math.max(0, c.limit - (U[c.id] || 0)); }); bal(); tabs(); }
+  // Панель вкладок прилипает к верху, поэтому список ставим сразу под неё, а не под край экрана.
+  function toView() { scrollTo({ top: scrollY + $('#view').getBoundingClientRect().top - $('.tb').offsetHeight - 70 }); }
   async function load() {
     if (window.RAWAL && RA.tok()) { try { const m = await RAWAL.pull(true); HERO = { day: { run: RAWAL.run } }; if (m) set(m); } catch (e) {} } else { ME = null; bal(); tabs(); }
   }
   (async () => {
     const h = location.hash.slice(1); if (['my', 'earn'].includes(h)) VIEW = h; RAShell('karty'); top();
     const cat = RA.call('GET', '/api/vozm').then(j => { CARDS = V.CARDS.map(c => { const x = (j.cards || []).find(y => y.id === c.id); return x ? { ...c, ...x, pct: x.pct || c.pct, limit: x.left == null ? 0 : c.limit || 1 } : c; }); }).catch(() => {});
-    await Promise.all([cat, load()]); if (ME) set(ME); else tabs(); if (V.byId[h]) sheet(h);
-    addEventListener('hashchange', () => { const h = location.hash.slice(1); if (V.byId[h]) sheet(h); else if (['my', 'earn'].includes(h)) go(h); });
+    await Promise.all([cat, load()]); if (ME) set(ME); else tabs(); if (V.byId[h]) sheet(h); else if (VIEW !== 'all') toView();
+    addEventListener('hashchange', () => { const h = location.hash.slice(1); if (V.byId[h]) sheet(h); else if (['my', 'earn'].includes(h)) { go(h); toView(); } });
   })();
 })();

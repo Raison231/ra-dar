@@ -8,7 +8,7 @@ $('#th').onclick=()=>{root.dataset.theme=root.dataset.theme==='light'?'dark':'li
 const RW=M.RW;
 const AC='#FFB21A';
 const QS=new URLSearchParams(location.search);
-let U=null,TAB=LS.get('rc-tab','profile'),F=LS.get('rc-funnel',{step:'form'}),TQ=null,CFG={ra:{on:false}};
+let U=null,TAB=LS.get('rc-tab','profile'),F=LS.get('rc-funnel',{step:'form'}),TQ=null,CFG={ra:{on:false}},BUYN=null;
 const CLEAN=[];const cleanup=()=>{while(CLEAN.length)try{CLEAN.pop()()}catch(e){}};
 
 /* ---------- утилиты ---------- */
@@ -150,8 +150,9 @@ function head(P){const p=U.profile,sk=skillsOf(U,P),cp=completeness(U);
 function vCab(){const P=person(U);if(!P)return vNeedDs();migrate();
  if(U.profile.arch!==P.a.name){U.profile.arch=P.a.name;save()}
  if(!TABS.some(t=>t[0]===TAB))TAB='profile';
- $('#tabsW').innerHTML=`<div class="w"><nav class="tabs ctabs" aria-label="Кабинет">${TABS.map(t=>`<button data-tab="${t[0]}" class="${TAB===t[0]?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${TABI[t[0]]||''}</svg><span>${t[1]}</span>${t[0]==='links'?'<span class="core">ядро</span>':''}${t[0]==='biz'&&!(U.profile.biz||[]).length?'<span class="core">+</span>':''}</button>`).join('')}</nav></div>`;
+ $('#tabsW').innerHTML=`<div class="w"><nav class="tabs ctabs" aria-label="Кабинет">${TABS.map(t=>`<button data-tab="${t[0]}" class="${TAB===t[0]?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${TABI[t[0]]||''}</svg><span>${t[1]}</span>${t[0]==='links'?'<span class="core">ядро</span>':''}${t[0]==='biz'&&!(U.profile.biz||[]).length?'<span class="core">+</span>':''}</button>${t[0]==='profile'?`<button data-buys><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l1 12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M8.500 10.500V7a3.500 3.500 0 0 1 7 0v3.500"/></svg><span>Мои покупки</span></button>`:''}`).join('')}</nav></div>`;
  {const on=$('#tabsW .on');if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest',inline:'center'})}
+ {const b=$('#tabsW').querySelector('[data-buys]'),put=n=>{if(n&&n.todo&&!b.querySelector('.badge'))b.insertAdjacentHTML('beforeend',`<i class="badge" style="font-style:normal">${n.todo}</i>`)};b.onclick=()=>{location.href='pokupki'};if(BUYN)put(BUYN);else if(window.RAShell&&RAShell.buys)RAShell.buys().then(n=>{BUYN=n;put(n)})}
  $('#tabsW').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{TAB=b.dataset.tab;LS.set('rc-tab',TAB);TQ=null;render();scrollTo({top:0})});
  app.innerHTML=(TAB==='profile'?'':head(P))+`<div id="tc" style="margin-top:${TAB==='profile'?0:22}px"></div>`;
  if($('#avf'))$('#avf').onchange=e=>avatar(e.target.files[0]);

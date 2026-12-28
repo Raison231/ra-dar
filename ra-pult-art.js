@@ -101,6 +101,6 @@
     q('#eI').onchange = e => { const i = E.rooms.findIndex(x => x.id === cur); if (e.target.checked && i < 0) { if (E.rooms.length >= 12) { e.target.checked = false; return toast('Хватит двенадцати интерьеров на картину'); } E.rooms.push({ id: cur, x: 0, y: 0 }); } else if (i >= 0) E.rooms.splice(i, 1); lib(); bar(); }; $$('[data-m]', d).forEach(b => b.onclick = () => { E.mode = b.dataset.m; price(); bar(); });
     bind(d); main(); photos(); price(); lib(); room(); bar(); const mi = q('#eM img'); if (mi) mi.onload = warn;
   }
-  P.onArt = o => { toast({ new: `Бронь: «${o.item}», ${o.usd} $ · ${o.name}`, pts: `Картину «${o.item}» взяли за запасы · ${o.name}`, ask: `Спрашивают о картине «${o.item}»${o.login ? ' · @' + o.login : ''}`, off: `Бронь отменена: «${o.item}»` }[o.t] || 'Галерея'); if (ST.tab === 'art' && !E) RENDER.art(); else load().catch(() => {}); };
+  P.onArt = o => { toast({ new: `Бронь: «${o.item}», ${o.usd} $ · ${o.name}`, pts: `Картину «${o.item}» взяли за запасы · ${o.name}`, ask: `Спрашивают о картине «${o.item}»${o.login ? ' · @' + o.login : ''}`, off: `Бронь отменена: «${o.item}»`, got: `Картина «${o.item}» получена` }[o.t] || 'Галерея'); if (ST.tab === 'art' && !E) RENDER.art(); else load().catch(() => {}); };
   P.loadArt = () => load().catch(() => {});
 })();

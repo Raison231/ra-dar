@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS vozm_state(uid INTEGER PRIMARY KEY, week INTEGER DEFA
   const one = (q, ...a) => db.prepare(q).get(...a), all = (q, ...a) => db.prepare(q).all(...a), run = (q, ...a) => db.prepare(q).run(...a);
   const no = (m, x) => Object.assign(new Error(m), { game: true, ...x }), obj = (s, d) => { try { return JSON.parse(s) || d; } catch (e) { return d; } };
   const atomic = fn => { db.exec('SAVEPOINT vozm'); try { const x = fn(); db.exec('RELEASE vozm'); return x; } catch (e) { db.exec('ROLLBACK TO vozm'); db.exec('RELEASE vozm'); throw e; } };
-  const note = (uid, text) => { try { run('INSERT INTO notes(uid,at,kind,from_uid,text,link) VALUES(?,?,?,?,?,?)', uid, Date.now(), 'vozm', null, clip(text, 200), 'karty#my'); } catch (e) { console.error('vozm note', e.message); } };
+  const note = (uid, text, link = 'pokupki') => { try { run('INSERT INTO notes(uid,at,kind,from_uid,text,link) VALUES(?,?,?,?,?,?)', uid, Date.now(), 'vozm', null, clip(text, 200), link); } catch (e) { console.error('vozm note', e.message); } };
 
   /* ---------- каталог с правками Александра ---------- */
   const edits = () => kvGet('vozm', {}) || {};
@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS vozm_state(uid INTEGER PRIMARY KEY, week INTEGER DEFA
   const setSt = (uid, k, v) => run(`INSERT INTO vozm_state(uid,${k}) VALUES(?,?) ON CONFLICT(uid) DO UPDATE SET ${k}=excluded.${k}`, uid, v);
   const boosts = uid => obj(st(uid).boost, []).filter(b => b.till > Date.now());
   W.mult = uid => { const L = boosts(uid); return L.length ? { energy: L.some(b => b.e) ? 2 : 1, resource: L.some(b => b.r) ? 2 : 1, state: L.some(b => b.s) ? 2 : 1 } : null; };
-  W.keepRun = uid => { if (!st(uid).shield) return false; setSt(uid, 'shield', 0); note(uid, 'Щит сработал: серия ежедневных входов сохранилась'); return true; };
+  W.keepRun = uid => { if (!st(uid).shield) return false; setSt(uid, 'shield', 0); note(uid, 'Щит сработал: серия ежедневных входов сохранилась', 'karty'); return true; };
 
   /* ---------- начисления за дела на платформе ----------
      Ничего не ждём от страниц: смотрим, что уже лежит в базе, и начисляем за новое. У каждого дела своя метка, дважды за одно не начислим.
@@ -171,7 +171,7 @@ CREATE TABLE IF NOT EXISTS vozm_state(uid INTEGER PRIMARY KEY, week INTEGER DEFA
     const b = await body(q, 4e3), u = one('SELECT * FROM users WHERE login=?', String(b.login || '').trim().toLowerCase().replace(/^@/, '')); if (!u) return json(s, 404, { error: 'Такого логина нет' });
     const text = clip(b.text, 120).trim();
     if (b.card) { const c = cardOf(String(b.card)); if (!c || c.kind === 'auto') return json(s, 400, { error: 'Эту карту подарить нельзя' }); if (active(u.id, c.id)) return json(s, 409, { error: 'Такая карта у человека уже открыта' }); put(u.id, c, 'open', {}, 'ra'); note(u.id, `Александр дарит тебе карту «${c.n}». ` + text); }
-    else { const w = Object.fromEntries(K3.map(k => [k, Math.max(0, Math.min(1e5, Math.trunc(+(b.w || {})[k]) || 0))])); if (!V.worth(w)) return json(s, 400, { error: 'Укажи, что подарить' }); W.add(u.id, w, 'gift-ra', 'ra:' + Date.now() + ':' + Math.random().toString(36).slice(2, 7)); note(u.id, 'Подарок от Александра уже на твоём балансе. ' + text); }
+    else { const w = Object.fromEntries(K3.map(k => [k, Math.max(0, Math.min(1e5, Math.trunc(+(b.w || {})[k]) || 0))])); if (!V.worth(w)) return json(s, 400, { error: 'Укажи, что подарить' }); W.add(u.id, w, 'gift-ra', 'ra:' + Date.now() + ':' + Math.random().toString(36).slice(2, 7)); note(u.id, 'Подарок от Александра уже на твоём балансе. ' + text, 'karty'); }
     json(s, 200, { ok: true });
   });
 

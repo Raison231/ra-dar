@@ -88,6 +88,7 @@ CREATE INDEX IF NOT EXISTS follows_t ON follows(target);`);
     /* номер удалённого аккаунта может достаться новому человеку, поэтому личное стираем везде */
     for (const t of ['cab_profiles', 'wallet', 'wallet_log', 'vozm_open', 'vozm_state', 'game_hero']) try { run(`DELETE FROM ${t} WHERE uid=?`, me.id); } catch (e) {}
     try { run("UPDATE shop_orders SET uid=0, login='', contact='' WHERE uid=?", me.id); } catch (e) {} // заказы остаются для учёта, но без человека
+    try { run("UPDATE buys SET uid=0, login='', contact='', note='' WHERE uid=?", me.id); } catch (e) {}
     try { run("UPDATE art_orders SET uid=0, login='', contact='', place='', msg='', status=CASE status WHEN 'new' THEN 'off' ELSE status END WHERE uid=?", me.id); } catch (e) {}
     json(s, 200, { ok: true });
   });

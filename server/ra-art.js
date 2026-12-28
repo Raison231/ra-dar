@@ -4,6 +4,7 @@
    GET  /api/art/me                   заказы человека, баланс, его карты на картины
    POST /api/art/order {id, by, sum, card, contact, country, city, msg, agree, mix}   by: money бронь до оплаты · pts сразу за запасы
    POST /api/art/order/:id            отменить неоплаченный заказ
+   POST /api/art/got/:id              человек получил картину, заказ завершён
    POST /api/art/ask/:id              человек пошёл обсуждать картину с Александром (только счётчик и сигнал в кабинет)
    GET  /api/admin/art · POST /api/admin/art · PUT /api/admin/art/:id · DELETE /api/admin/art/:id
    POST /api/admin/art/file?w=&h=     тело: сам снимок jpeg, png или webp до 1,9 МБ · POST /api/admin/art/file?of=<id> миниатюра к нему
@@ -23,7 +24,7 @@ CREATE INDEX IF NOT EXISTS art_orders_uid ON art_orders(uid, id);`);
   const one = (q, ...a) => db.prepare(q).get(...a), all = (q, ...a) => db.prepare(q).all(...a), run = (q, ...a) => db.prepare(q).run(...a);
   const no = (m, x) => Object.assign(new Error(m), { game: true, ...x }), obj = (s, d) => { try { return JSON.parse(s) || d; } catch (e) { return d; } };
   const atomic = fn => { db.exec('SAVEPOINT art'); try { const x = fn(); db.exec('RELEASE art'); return x; } catch (e) { db.exec('ROLLBACK TO art'); db.exec('RELEASE art'); throw e; } };
-  const note = (uid, text) => { try { if (uid) run('INSERT INTO notes(uid,at,kind,from_uid,text,link) VALUES(?,?,?,?,?,?)', uid, Date.now(), 'art', null, clip(text, 300), 'galereya#my'); } catch (e) { console.error('art note', e.message); } };
+  const note = (uid, text) => { try { if (uid) run('INSERT INTO notes(uid,at,kind,from_uid,text,link) VALUES(?,?,?,?,?,?)', uid, Date.now(), 'art', null, clip(text, 300), 'pokupki'); } catch (e) { console.error('art note', e.message); } };
 
   /* ---------- снимки: файлы рядом с базой ---------- */
   const FID = /^[a-f0-9]{24}(-s)?$/, MIME = b => b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF ? 'image/jpeg' : b.length > 12 && b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP' ? 'image/webp' : b.toString('latin1', 0, 8) === '\x89PNG\r\n\x1a\n' ? 'image/png' : '';
@@ -86,6 +87,7 @@ CREATE INDEX IF NOT EXISTS art_orders_uid ON art_orders(uid, id);`);
     emit(SUBS.admin, 'art', { t: o.by === 'pts' ? 'pts' : 'new', id, name: u.name || u.login, login: u.login, item: x.title, usd: o.usd }); json(s, 200, { id, ...me({ ...u, contact: u.contact || contact }) });
   });
   U('POST', '/api/art/order/:id', (q, s, u, p) => { const r = one("SELECT * FROM art_orders WHERE id=? AND uid=? AND status='new'", +p.id, u.id); if (!r) throw no('Этот заказ уже нельзя отменить'); atomic(() => { run("UPDATE art_orders SET status='off', upd=? WHERE id=?", Date.now(), r.id); free(r); }); emit(SUBS.admin, 'art', { t: 'off', item: r.name, login: u.login }); json(s, 200, me(u)); });
+  U('POST', '/api/art/got/:id', (q, s, u, p) => { const r = one("SELECT * FROM art_orders WHERE id=? AND uid=? AND status='sent'", +p.id, u.id); if (!r) throw no('Этот заказ ещё не в пути'); run("UPDATE art_orders SET status='done', upd=? WHERE id=?", Date.now(), r.id); emit(SUBS.admin, 'art', { t: 'got', item: r.name, login: u.login }); json(s, 200, me(u)); });
   route('POST', '/api/art/ask/:id', (q, s, a, p) => { const x = get(p.id); if (!x || x.status !== 'live' || limited(ipOf(q), 'aa' + p.id + ':', 1, 6 * HOUR) || limited(ipOf(q), 'aq', 20)) return json(s, 200, { ok: true }); run('UPDATE art_items SET asks=asks+1 WHERE id=?', x.id); const u = userOf(q); emit(SUBS.admin, 'art', { t: 'ask', item: x.title, login: u ? u.login : '' }); json(s, 200, { ok: true }); });
 
   /* ---------- кабинет Александра ---------- */
