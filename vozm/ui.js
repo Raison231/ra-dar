@@ -52,7 +52,7 @@
   }
   function all() {
     const L = CARDS.filter(c => !c.off && (!CAT || c.cat === CAT) && (TIER < 0 || c.tier === TIER) && (!CAN || enough(c) || mix(c)));
-    $('#view').innerHTML = V.CATS.map(k => { const X = L.filter(c => c.cat === k.id).sort((a, b) => V.worth(a.price) - V.worth(b.price)); return X.length ? `<section class="cs" id="c-${k.id}"><header><h2>${k.n}</h2><p>${k.d}</p></header><div class="gr">${X.map(c => face(c)).join('')}</div></section>` : ''; }).join('') || `<div class="empty"><b>Таких карт пока нет</b>${CAN ? 'Пройди тест или сыграй партию, и первые карты откроются.' : 'Попробуй другую редкость или раздел.'}<br><button class="btn" id="clr">Показать все</button></div>`;
+    $('#view').innerHTML = V.CATS.map(k => { const X = L.filter(c => c.cat === k.id).sort((a, b) => V.worth(a.price) - V.worth(b.price)); return X.length ? `<section class="cs" id="c-${k.id}"><header><h2>${k.n}</h2><p>${k.d}${k.id === 'art' ? '. <a href="galereya">Смотреть работы в галерее</a>' : ''}</p></header><div class="gr">${X.map(c => face(c)).join('')}</div></section>` : ''; }).join('') || `<div class="empty"><b>Таких карт пока нет</b>${CAN ? 'Пройди тест или сыграй партию, и первые карты откроются.' : 'Попробуй другую редкость или раздел.'}<br><button class="btn" id="clr">Показать все</button></div>`;
     const x = $('#clr'); if (x) x.onclick = () => { CAN = false; CAT = ''; TIER = -1; tabs(); }; watch($('#view'));
   }
   const ST = { open: ['Можно использовать', ''], ask: ['Ждёт Александра', 'w'], yes: ['Подтверждена', 'y'], done: ['Исполнена', ''], no: ['Не сейчас', ''], back: ['Возвращена', ''] };

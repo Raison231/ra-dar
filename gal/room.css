@@ -1,0 +1,12 @@
+/* РаДар · картина в интерьере (gal/room.js). --u: один сантиметр стены на экране */
+.rm{position:relative;overflow:hidden;container-type:inline-size;background:#1b181d;isolation:isolate;width:100%}
+.rm .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;user-select:none;-webkit-user-select:none}
+.rw{position:absolute;--u:3px;box-shadow:0 calc(var(--u)*.5) calc(var(--u)*1) rgba(12,8,4,.42),calc(var(--u)*.8) calc(var(--u)*2.6) calc(var(--u)*6) rgba(12,8,4,.34)}
+.rw img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:fill;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
+/* холст: едва заметная грань по краю, чтобы не выглядел наклейкой */
+.rw:after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 calc(var(--u)*.16) calc(var(--u)*.2) rgba(255,255,255,.2),inset 0 calc(var(--u)*-.2) calc(var(--u)*.3) rgba(0,0,0,.3)}
+.rw.fr{background:linear-gradient(135deg,color-mix(in srgb,var(--fc) 80%,#fff),var(--fc) 38%,color-mix(in srgb,var(--fc) 74%,#000))}
+.rw.fr img{box-shadow:0 0 calc(var(--u)*.7) rgba(0,0,0,.55)}
+.rw .li{position:absolute;inset:0;mix-blend-mode:multiply;background-repeat:no-repeat;pointer-events:none}
+.rw.dr{cursor:grab;touch-action:none}.rw.dr.on{cursor:grabbing;outline:2px solid #FFB21A;outline-offset:3px}
+.rw.solo{position:relative;width:100%}

@@ -219,7 +219,8 @@ A('PATCH', '/api/admin/users/:id', async (q, s, a, p) => { const b = await body(
   db.prepare('UPDATE users SET status=?, badges=? WHERE id=?').run(clip(b.status ?? u.status, 30), JSON.stringify((b.badges || JSON.parse(u.badges || '[]')).slice(0, 12).map(x => clip(x, 40))), u.id); json(s, 200, pubUser(db.prepare('SELECT * FROM users WHERE id=?').get(u.id))); });
 A('DELETE', '/api/admin/users/:id', (q, s, a, p) => { db.prepare("DELETE FROM sessions WHERE kind='user' AND uid=?").run(+p.id); db.prepare('DELETE FROM follows WHERE uid=?').run(+p.id); db.prepare('UPDATE results SET user_id=NULL WHERE user_id=?').run(+p.id); db.prepare('DELETE FROM users WHERE id=?').run(+p.id);
   for (const t of ['cab_profiles', 'wallet', 'wallet_log', 'vozm_open', 'vozm_state', 'game_hero']) try { db.prepare(`DELETE FROM ${t} WHERE uid=?`).run(+p.id); } catch (e) {} // номер аккаунта может достаться новому человеку
-  try { db.prepare("UPDATE shop_orders SET uid=0, login='', contact='' WHERE uid=?").run(+p.id); } catch (e) {} json(s, 200, { ok: true }); });
+  try { db.prepare("UPDATE shop_orders SET uid=0, login='', contact='' WHERE uid=?").run(+p.id); } catch (e) {}
+  try { db.prepare("UPDATE art_orders SET uid=0, login='', contact='', place='', msg='', status=CASE status WHEN 'new' THEN 'off' ELSE status END WHERE uid=?").run(+p.id); } catch (e) {} json(s, 200, { ok: true }); });
 /* личный кабинет: аккаунты, профили с бизнесом, поиск людей (cabinet.html) */
 require('./cabinet-api')({ db, route, json, body, clip, limited, ipOf, token, hashPw, checkPw });
 /* соцслой: профили, лайки, подписки, уведомления, статистика, роли */
@@ -238,6 +239,9 @@ const GM = require('./ra-game')({ db, route, json, body, clip, limited, ipOf, us
 const VZ = require('./ra-vozm')({ db, route, A, json, body, clip, limited, ipOf, userOf, kvGet, kvSet, emit, SUBS, W, GM });
 /* «Запасы»: пакеты и боксы за деньги, заказы через Александра, оплата через Tribute, реквизиты для документов */
 require('./ra-shop')({ db, route, A, json, body, clip, limited, ipOf, userOf, kvGet, kvSet, emit, SUBS, W, VZ });
+
+/* «Галерея»: картины Александра, фото и интерьеры, бронь и заказы. Снимки лежат в папке art рядом с базой */
+require('./ra-art')({ db, dir: path.join(path.dirname(DB_PATH), 'art'), route, A, json, body, clip, limited, ipOf, userOf, kvGet, kvSet, emit, SUBS, W, VZ });
 
 /* ---------- сервер ---------- */
 http.createServer(async (req, res) => {

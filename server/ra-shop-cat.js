@@ -39,5 +39,5 @@
   const PLUS = { shield: ['Щит серии', 'пропущенный день не сожжёт серию входов'], svet: ['Неделя света', 'семь дней всё, что ты зарабатываешь, приходит вдвойне'] };
   const LIMIT = { spark: [9, 'Не больше девяти «Искр» в сутки'], card: [3, 'Не больше трёх карт вслепую за 30 дней'] };
   /* редакция документов: дата, с которой человек соглашается при заказе */
-  return { USD, K3, W3, L, byId, ONE, SIZE, SPARK, SMIX, sparkOf, CARD, BACK, odds, PLUS, LIMIT, worth, fill, saved, DOCS: '28.12.2026' };
+  return { USD, K3, W3, L, byId, ONE, SIZE, SPARK, SMIX, sparkOf, CARD, BACK, odds, PLUS, LIMIT, worth, fill, saved, DOCS: '28.12.2026 (2)' };
 });

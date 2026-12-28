@@ -180,6 +180,10 @@ CREATE TABLE IF NOT EXISTS vozm_state(uid INTEGER PRIMARY KEY, week INTEGER DEFA
     pool: uid => { const E = edits(), M = usedMap(); return V.CARDS.map(c => live(c, E)).filter(c => c.kind === 'ra' && !c.off && (!c.limit || (M[c.id] || 0) < c.limit) && !(uid && active(uid, c.id))).map(c => ({ ...c, v: V.worth(c.price) / 9 })); },
     put: (uid, c, price) => put(uid, c, 'open', price),
     drop: (uid, id) => Number(run("UPDATE vozm_open SET status='back', upd=? WHERE id=? AND uid=? AND status='open'", Date.now(), id, uid).changes),
+    /* для галереи (ra-art.js): карты, где Александр берёт на себя часть цены картины. take применяет карту к заказу, settle закрывает её после оплаты или возвращает человеку */
+    paint: uid => all("SELECT * FROM vozm_open WHERE uid=? AND status='open' AND pct>0", uid).filter(r => ((V.byId[r.card] || {}).on || []).includes('paint')).map(r => ({ id: r.id, name: r.name, pct: r.pct })),
+    take: (uid, id, msg, contact) => Number(run("UPDATE vozm_open SET status='yes', pick='paint', msg=?, contact=?, upd=? WHERE id=? AND uid=? AND status='open'", clip(msg, 300), contact, Date.now(), id, uid).changes),
+    settle: (id, ok) => Number(run(`UPDATE vozm_open SET status=?, upd=? WHERE id=? AND status IN ('yes','done')`, ok ? 'done' : 'open', Date.now(), id).changes),
     shield: uid => { if (st(uid).shield) return false; setSt(uid, 'shield', 1); return true; },
     svet: (uid, days) => { const L = boosts(uid), was = L.find(b => b.card === 'force-svet'), till = (was ? was.till : Date.now()) + days * 864e5; setSt(uid, 'boost', JSON.stringify([...L.filter(b => b !== was), { card: 'force-svet', e: 1, r: 1, s: 1, till }])); return till; }
   };
