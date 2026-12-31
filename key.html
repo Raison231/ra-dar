@@ -44,7 +44,7 @@ a{color:inherit}h1,h2,h3{margin:0;font-weight:800;letter-spacing:-.045em;line-he
 .c ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}.c li{display:flex;gap:10px;font-size:15.5px}.c li:before{content:"";flex:none;width:7px;height:7px;margin-top:9px;border-radius:50%;background:var(--ac)}
 .c.no li:before{background:#FF6A55}.c.no h3{color:#FF6A55}
 .c p{margin:0;font-size:15.5px}
-.ph{font:600 17px/1.45 var(--ui);padding:12px 14px;border-radius:16px;background:rgba(255,178,26,.08);border-left:3px solid var(--ac);margin-top:8px}
+.ph{font:600 17px/1.45 var(--ui);padding:12px 14px;border-radius:20px 20px 20px 6px;background:rgba(255,178,26,.09);border:1px solid rgba(255,178,26,.2);margin-top:8px}
 .lockw{position:relative}.lockw .bl{filter:blur(8px);pointer-events:none;user-select:none;max-height:520px;overflow:hidden}
 .lockw .ov{position:absolute;inset:0;display:grid;place-items:start center;padding:50px 16px;text-align:center;background:linear-gradient(180deg,rgba(7,8,10,.3),rgba(7,8,10,.92) 40%)}
 .lockw .ov>div{display:grid;gap:10px;justify-items:center;max-width:420px}
@@ -99,11 +99,11 @@ RAShell('key');
   };
   const ROLES = [['partner', 'Партнёр'], ['boss', 'Руководитель'], ['client', 'Клиент'], ['team', 'Коллега'], ['friend', 'Друг'], ['child', 'Ребёнок'], ['parent', 'Родитель']];
   const RT = {
-    partner: (k, s) => [`В близости ему нужно: ${k.mot.split(' — ')[0]}.`, `Мириться: ${k.arg}.`, `Подарок, который попадёт в точку, — про ${E[s].ess.split(',')[0]}.`],
+    partner: (k, s) => [`В близости ему нужно: ${k.mot.split(' — ')[0]}.`, `Мириться: ${k.arg}.`, `Подарок, который попадёт в точку, — про ${E[s].oneA}.`],
     boss: (k, s, r) => [`Приходи к нему так: ${K[r].ask}.`, `Отчитывайся в его стиле: ${k.talk[0].toLowerCase()}.`, `Ему важно: ${E[s].ess}.`],
     client: (k, s, r) => [`Продавай через: ${k.mot}.`, `Закрывай сделку так: ${K[r].ask}.`, `Возражение он даст из страха: ${k.trig.split(' и ')[0]} — сними его заранее.`],
     team: (k, s, r) => [`Ставь задачи так: ${K[r].ask}.`, `Хвали за: ${E[r].gift}.`, `Не жди от него: ${E[r].shadow.split(',')[0]} — это его тень, а не лень.`],
-    friend: (k, s) => [`Поддержать его: ${k.talk[1].toLowerCase()}.`, `Позвать куда-то: ${k.mot.split(' — ')[0]}.`, `Дружба крепнет, когда ты уважаешь: ${E[s].ess.split(',')[0]}.`],
+    friend: (k, s) => [`Поддержать его: ${k.talk[1].toLowerCase()}.`, `Позвать куда-то: ${k.mot.split(' — ')[0]}.`, `Дружба крепнет, когда ты уважаешь ${E[s].oneA}.`],
     child: (k, s, r) => [`Мотивируй ребёнка через: ${k.mot.split(' — ')[0]}.`, `Запрет объясняй так: ${k.arg}.`, `Его природный дар — ${E[s].gift}. Не ломай его — направляй.`],
     parent: (k, s) => [`Чтобы родитель услышал: ${k.talk[0].toLowerCase()}.`, `Не задевай: ${k.trig}.`, `Ему важно чувствовать: ${E[s].ess.split(',')[0]}.`]
   };
@@ -131,7 +131,7 @@ RAShell('key');
     if (valid(mine)) {
       const m = R.code(mine).pos.map(p => dr(p.v)), a = m[3], b = S, sum = dr(a + b);
       const t = a === b ? ['зеркало', 'вы понимаете друг друга с полуслова — и одинаково упрямы'] : a + b === 9 || a + b === 18 ? ['дополнение', 'вы закрываете друг другу пустоты — вместе вы целое'] : (a - b) % 3 === 0 ? ['резонанс', 'одна волна: вместе вы усиливаетесь без усилий'] : ['трение', 'разные скорости: здесь и конфликт, и самый быстрый рост'];
-      us = `<div class="c"><h3>вы вместе · ${t[0]}</h3><p>Твоя суть ${a} и его суть ${b}: ${t[1]}. Ваш союз звучит как ${sum} — ${esc(A(sum).ess)}. Тебе с ним проще всего, когда ты ${A(K[m[0]] ? m[0] : 1).v2}, а ему с тобой — когда он ${A(L).v2}.</p><a class="btn" style="margin-top:12px;min-height:44px" href="compat">Полная совместимость →</a></div>`;
+      us = `<div class="c"><h3>вы вместе · ${t[0]}</h3><p>Твоя суть ${a} и его суть ${b}: ${t[1]}. Ваш союз звучит как ${sum} — ${esc(A(sum).ess)}. Тебе с ним проще всего, когда ты ${A(K[m[0]] ? m[0] : 1).v2}, а ему с тобой — когда он ${A(L).v3}.</p><a class="btn" style="margin-top:12px;min-height:44px" href="compat">Полная совместимость →</a></div>`;
     }
     const deep = `
       <div class="g2"><div class="c"><h3>чем мотивировать</h3><p>${esc(K[S].mot)}.</p></div><div class="c"><h3>как просить и продавать</h3><p>${esc(cap(K[Rr].ask))}.</p></div>
