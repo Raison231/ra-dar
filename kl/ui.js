@@ -90,9 +90,9 @@
       $$('[data-nd]', root).forEach(g => { const f = () => { const id = g.dataset.nd; if (B.M.tests[id]) show('s-' + id); else location.href = 'test?p=' + encodeURIComponent(id); }; g.onclick = f; g.onkeydown = e => { if (e.key === 'Enter') f(); }; });
       const i = $('[data-in]', root); if (i) i.onclick = () => RAShell.auth('reg', async () => { await RA.flush().catch(() => {}); RAShell('lichnost', { bar: false }); await sync(); }, { title: 'Сохрани карту личности', sub: 'Карта будет расти на любом устройстве, а Александр увидит её в своём кабинете.' });
       bindDs(root, draw);
-      if (first) { first = false; const h = decodeURIComponent(location.hash.slice(1)); if (h === 'play') show(null); else if (h && B.mods.some(m => m.id === h && m.open)) show(h); }
+      if (first) { const h = decodeURIComponent(location.hash.slice(1)); if (h === 'play' && B.open) { first = false; show(null); } else if (h && B.mods.some(m => m.id === h && m.open)) { first = false; show(h); } }
     };
-    const sync = async () => { await Promise.all([D.load(), RA.pub()]); if (window.RAT) await RAT.refresh(); const s = await D.save(D.map()); if (!P) draw(); if (s && s.fresh) confetti(); };
+    const sync = async () => { await Promise.all([D.load(), RA.pub()]); if (window.RAT) await RAT.refresh(); const s = await D.save(D.map()); if (!P) draw(); first = false; if (s && s.fresh) confetti(); };
     draw(); sync();
   }
   function confetti() { if (matchMedia('(prefers-reduced-motion:reduce)').matches) return; const c = document.createElement('div'); c.className = 'klcf'; c.innerHTML = Array.from({ length: 46 }, (_, i) => `<i style="left:${Math.random() * 100}%;animation-delay:${(Math.random() * 1.2).toFixed(2)}s;background:${['#FFB21A', '#CDBBFF', '#8EE3B4', '#F4F1EB'][i % 4]}"></i>`).join(''); document.body.append(c); setTimeout(() => c.remove(), 5000); }
