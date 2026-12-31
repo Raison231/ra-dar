@@ -23,7 +23,7 @@
   const left = t => { const d = Math.floor(t / 864e5), h = Math.floor(t % 864e5 / 36e5), m = Math.floor(t % 36e5 / 6e4); return d ? `${d} ${plural(d, 'день', 'дня', 'дней')} ${h} ч` : `${h} ч ${m} мин`; };
   function top() {
     const F = ['live-efir', 'art-podarok', 'meet-uzhin', 'razb-eksk', 'work-joker'].map(by);
-    app.innerHTML = `<div class="wrap kw"><section class="kh"><div><div class="k">Возможности · 108 карт</div><h1>Копишь силу, открываешь встречи</h1><p>Тесты, разборы, игра и связи пополняют твой баланс. На него ты открываешь карты: ужин с Александром, личный разбор, картину или часть курса за его счёт.</p></div><div class="fan">${F.map((c, i) => face(c, { pure: 1, style: `;--i:${i - 2};--k:${i};z-index:${3 - Math.abs(i - 2)}` })).join('')}</div></section>
+    app.innerHTML = `<div class="wrap kw"><nav class="sw0" aria-label="Возможности"><a href="karty" class="on" aria-current="page">Карты Александра</a><a href="market">Услуги людей</a></nav><section class="kh"><div><div class="k">Возможности · 108 карт</div><h1>Копишь силу, открываешь встречи</h1><p>Тесты, разборы, игра и связи пополняют твой баланс. На него ты открываешь карты: ужин с Александром, личный разбор, картину или часть курса за его счёт.</p></div><div class="fan">${F.map((c, i) => face(c, { pure: 1, style: `;--i:${i - 2};--k:${i};z-index:${3 - Math.abs(i - 2)}` })).join('')}</div></section>
       <div id="shelf"></div><div id="bal"></div><nav class="tb"><div class="seg" id="seg"></div><div id="flt"></div></nav><section id="view"></section></div>`;
     watch($('.fan')); bal(); tabs(); const tb = $('.tb'); addEventListener('scroll', () => tb.classList.toggle('stk', tb.getBoundingClientRect().top < 66), { passive: true });
   }

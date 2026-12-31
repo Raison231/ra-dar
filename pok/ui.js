@@ -7,7 +7,7 @@
   const num = n => Math.round(n).toLocaleString('ru-RU').replace(/\s/g, '\u2009'), usd = n => (Number.isInteger(+n) ? num(n) : (+n).toFixed(2).replace('.', ',')) + '\u00a0$', sum = w => KS.filter(k => w[k]).map(k => `<span>${icon(k)} ${num(w[k])}</span>`).join('');
   const day = t => new Date(t).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }), when = t => new Date(t).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
   const plural = (n, a, b, c) => { const m = n % 100, k = n % 10; return m > 10 && m < 15 ? c : k === 1 ? a : k > 1 && k < 5 ? b : c; };
-  const SRC = { vozm: ['/api/vozm/me', 'карты'], art: ['/api/art/me', 'картины'], shop: ['/api/shop/me', 'запасы'], buys: ['/api/buys/me', 'курсы и встречи'] }, D = {}; let BAD = [], CARDS = V.CARDS, VIEW = 'all';
+  const SRC = { vozm: ['/api/vozm/me', 'карты'], art: ['/api/art/me', 'картины'], shop: ['/api/shop/me', 'запасы'], buys: ['/api/buys/me', 'курсы и встречи'], mk: ['/api/mk/me', 'услуги людей'] }, D = {}; let BAD = [], CARDS = V.CARDS, VIEW = 'all';
   const login = () => (Object.values(D).find(x => x && x.login) || {}).login || ((RA.session() || {}).user || {}).login || '';
 
   /* ---------- общий вид покупки ----------
@@ -28,11 +28,15 @@
     const L = LOOK[o.kind] || LOOK.other, late = o.status === 'on' && o.till && o.till < Date.now(), at = { ask: 1, pay: 2, on: 3, done: 4 }[o.status] || 0;
     return { id: 'p' + o.id, o, t: o.name, sub: [o.price, o.code].filter(Boolean).map(esc).join(' · '), pic: raModArt(L[0], L[1]), c: L[1], st: late ? ['Срок закончился', 'w'] : o.status === 'on' ? [o.till ? `До ${day(o.till)}` : L[2], 'y'] : BUY[o.status], steps: ['Заявка', 'Оплата', L[2], 'Завершено'], at, todo: o.status === 'pay', live: at > 0 && at < 4, btn: o.status === 'pay' ? 'Оплатить' : o.status === 'on' && o.link && !late ? 'Открыть' : '', open: () => buySheet(o, L) };
   }
+  /* услуги с маркетплейса: подробности и действия на его странице */
+  const MK = { new: ['Ждёт ответа', ''], offer: ['Подтверди цену', 'w'], work: ['В работе', 'y'], done: ['Выполнен', ''], no: ['Исполнитель отказался', ''], off: ['Отменён', ''], stop: ['Не состоялся', ''] };
+  function mkItem(o) { const at = { new: 1, offer: 2, work: 3, done: 4 }[o.status] || 0; return { id: 'm' + o.id, o: { ...o, reply: '' }, t: o.name, sub: [esc(o.bname), o.sum ? RAMARKET.cash(o.sum, o.cur) : '', o.code].filter(Boolean).join(' · '), pic: raModArt('market', '#9DB2FF'), c: '#9DB2FF', st: MK[o.status], steps: ['Заказ', 'Цена', 'В работе', 'Выполнен'], at, todo: o.status === 'offer', live: at > 0 && at < 4, btn: o.status === 'offer' ? 'Ответить' : 'Открыть', open: () => { location.href = 'market#o' + o.id; } }; }
   const mine = () => (D.vozm ? D.vozm.mine : []);
   const GROUPS = [
     { id: 'cards', n: 'Карты', e: ['Карты Александра', 'Встречи, разборы, картины и часть курса за его счёт.', 'karty', 'Выбрать карту'], ok: () => D.vozm },
     { id: 'art', n: 'Картины', e: ['Картины', 'Подлинные работы Александра с доставкой в любую страну.', 'galereya', 'Открыть галерею'], ok: () => D.art, items: () => D.art.orders.map(artItem) },
     { id: 'shop', n: 'Запасы и боксы', e: ['Запасы и боксы', 'Энергия, ресурсы и состояние для карт.', 'zapasy', 'Посмотреть боксы'], ok: () => D.shop, items: () => D.shop.orders.map(shopItem) },
+    { id: 'mk', n: 'Услуги людей', e: ['Маркетплейс', 'Услуги людей РаДара: сайты, обучение, красота и другое.', 'market', 'Открыть витрину'], ok: () => D.mk, items: () => D.mk.orders.map(mkItem) },
     { id: 'other', n: 'Курсы, встречи, клуб', ok: () => D.buys, items: () => D.buys.orders.filter(o => o.status !== 'off').map(buyItem) }];
 
   /* ---------- страница ---------- */
@@ -109,8 +113,8 @@
   /* ---------- данные ---------- */
   async function pull(k) { try { D[k] = await RA.u('GET', SRC[k][0]); BAD = BAD.filter(x => x !== k); if (k === 'vozm' && window.RAWAL) RAWAL.set(D.vozm); } catch (e) { if (!BAD.includes(k)) BAD.push(k); if (e.status === 401) { await RA.profile(); } } }
   async function load() { if (!RA.tok()) return draw(); await Promise.all(Object.keys(SRC).map(pull)); if (!M.opened()) draw(); }
-  function hash() { const h = location.hash.slice(1); if (/^[kgzp]\d+$/.test(h)) openId(h); else if (['todo', ...GROUPS.map(g => g.id)].includes(h) && h !== VIEW) { VIEW = h; draw(); } }
-  M.init({ me: () => D.vozm, set: m => { D.vozm = m; if (window.RAWAL) RAWAL.set(m); draw(); }, card: id => CARDS.find(c => c.id === id), closed: () => { if (/^#[kgzp]\d+$/.test(location.hash)) history.replaceState(null, '', location.pathname); } });
+  function hash() { const h = location.hash.slice(1); if (/^[kgzpm]\d+$/.test(h)) openId(h); else if (['todo', ...GROUPS.map(g => g.id)].includes(h) && h !== VIEW) { VIEW = h; draw(); } }
+  M.init({ me: () => D.vozm, set: m => { D.vozm = m; if (window.RAWAL) RAWAL.set(m); draw(); }, card: id => CARDS.find(c => c.id === id), closed: () => { if (/^#[kgzpm]\d+$/.test(location.hash)) history.replaceState(null, '', location.pathname); } });
   (async () => {
     RAShell('cab'); if (!RA.tok()) return gate();
     const h = location.hash.slice(1); if (GROUPS.some(g => g.id === h) || h === 'todo') VIEW = h;

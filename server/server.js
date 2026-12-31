@@ -221,7 +221,7 @@ A('DELETE', '/api/admin/users/:id', (q, s, a, p) => { db.prepare("DELETE FROM se
   for (const t of ['cab_profiles', 'wallet', 'wallet_log', 'vozm_open', 'vozm_state', 'game_hero', 'inbox', 'karta']) try { db.prepare(`DELETE FROM ${t} WHERE uid=?`).run(+p.id); } catch (e) {} // номер аккаунта может достаться новому человеку
   try { db.prepare("UPDATE shop_orders SET uid=0, login='', contact='' WHERE uid=?").run(+p.id); } catch (e) {}
   try { db.prepare("UPDATE buys SET uid=0, login='', contact='', note='' WHERE uid=?").run(+p.id); } catch (e) {}
-  try { db.prepare("UPDATE art_orders SET uid=0, login='', contact='', place='', msg='', status=CASE status WHEN 'new' THEN 'off' ELSE status END WHERE uid=?").run(+p.id); } catch (e) {} json(s, 200, { ok: true }); });
+  try { db.prepare("UPDATE art_orders SET uid=0, login='', contact='', place='', msg='', status=CASE status WHEN 'new' THEN 'off' ELSE status END WHERE uid=?").run(+p.id); } catch (e) {} try { require('./ra-market').forget(db, +p.id); } catch (e) { console.error('market forget', e.message); } json(s, 200, { ok: true }); });
 /* личный кабинет: аккаунты, профили с бизнесом, поиск людей (cabinet.html) */
 require('./cabinet-api')({ db, route, json, body, clip, limited, ipOf, token, hashPw, checkPw });
 /* соцслой: профили, лайки, подписки, уведомления, статистика, роли */
@@ -248,6 +248,8 @@ require('./ra-art')({ db, dir: path.join(path.dirname(DB_PATH), 'art'), route, A
 
 /* «Мои покупки»: курсы, консультации, клуб и другое, что оформлено вне сайта. Счётчики для меню */
 require('./ra-buys')({ db, route, A, json, body, clip, limited, ipOf, userOf, emit, SUBS, IB });
+/* маркетплейс возможностей: бизнесы людей, проверка, услуги, заказы, комиссия. Снимки в папке market рядом с базой */
+require('./ra-market')({ db, dir: path.join(path.dirname(DB_PATH), 'market'), route, A, json, body, clip, limited, ipOf, userOf, kvGet, kvSet, emit, SUBS, IB });
 /* карта личности: снимок, достижение за все тесты, аналитика для Александра */
 require('./ra-karta')({ db, route, A, json, body, clip, limited, ipOf, userOf, emit, SUBS, W, IB });
 

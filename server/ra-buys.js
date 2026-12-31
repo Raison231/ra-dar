@@ -26,8 +26,8 @@ CREATE INDEX IF NOT EXISTS buys_uid ON buys(uid, id);`);
   U('GET', '/api/buys/n', (q, s, u) => {
     const n = (sql, ...a) => one('SELECT COUNT(*) n FROM ' + sql, u.id, ...a).n, now = Date.now();
     json(s, 200, {
-      todo: n("vozm_open WHERE uid=? AND status='open'") + n("shop_orders WHERE uid=? AND (status='new' OR left>0)") + n("art_orders WHERE uid=? AND status='new' AND till>?", now) + n("buys WHERE uid=? AND status='pay'"),
-      live: n("vozm_open WHERE uid=? AND (status IN ('open','ask','yes') OR till>?)", now) + n("shop_orders WHERE uid=? AND (status='new' OR left>0)") + n("art_orders WHERE uid=? AND (status IN ('paid','sent') OR (status='new' AND till>?))", now) + n("buys WHERE uid=? AND status IN ('ask','pay','on')")
+      todo: n("vozm_open WHERE uid=? AND status='open'") + n("shop_orders WHERE uid=? AND (status='new' OR left>0)") + n("art_orders WHERE uid=? AND status='new' AND till>?", now) + n("buys WHERE uid=? AND status='pay'") + n("mk_orders WHERE uid=? AND status='offer'"),
+      live: n("vozm_open WHERE uid=? AND (status IN ('open','ask','yes') OR till>?)", now) + n("shop_orders WHERE uid=? AND (status='new' OR left>0)") + n("art_orders WHERE uid=? AND (status IN ('paid','sent') OR (status='new' AND till>?))", now) + n("buys WHERE uid=? AND status IN ('ask','pay','on')") + n("mk_orders WHERE uid=? AND status IN ('new','offer','work')")
     });
   });
   U('POST', '/api/buys', async (q, s, u) => {

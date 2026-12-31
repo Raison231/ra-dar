@@ -92,6 +92,7 @@ CREATE INDEX IF NOT EXISTS follows_t ON follows(target);`);
     try { run("UPDATE shop_orders SET uid=0, login='', contact='' WHERE uid=?", me.id); } catch (e) {} // заказы остаются для учёта, но без человека
     try { run("UPDATE buys SET uid=0, login='', contact='', note='' WHERE uid=?", me.id); } catch (e) {}
     try { run("UPDATE art_orders SET uid=0, login='', contact='', place='', msg='', status=CASE status WHEN 'new' THEN 'off' ELSE status END WHERE uid=?", me.id); } catch (e) {}
+    try { require('./ra-market').forget(db, me.id); } catch (e) { console.error('market forget', e.message); }
     json(s, 200, { ok: true });
   });
 

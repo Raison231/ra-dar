@@ -14,6 +14,7 @@
 .srch{position:sticky;top:calc(60px + env(safe-area-inset-top));z-index:5;padding:10px 0;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px)}
 .pp{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));margin-bottom:30px}
 .ra{display:flex;gap:12px;align-items:center;padding:14px;border-radius:22px;border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);background:linear-gradient(110deg,color-mix(in srgb,var(--gold) 10%,transparent),transparent 60%);margin:10px 0}.ra b{display:block}.ra span{font-size:13px;color:var(--mu)}
+.bi{flex:none;display:grid;place-items:center;width:68px;aspect-ratio:1.3;border-radius:13px;overflow:hidden;background:#141217}.bi img{width:100%;height:100%;object-fit:cover}.bi svg{width:28px}
 </style>
 <script src="/ra-track.js?v=20261228k" defer></script>
 </head>
@@ -25,19 +26,21 @@
  <div class="srch"><input class="f" id="q" placeholder="Имя, логин или город" autocomplete="off"><div class="chips" id="seg" style="margin-top:10px"></div></div>
  <div id="list"></div>
 </main>
-<script src="ra-api.js?v=20261231m"></script><script src="ra-shell.js?v=20261231m"></script><script src="ra-modules.js?v=20261231m"></script>
+<script src="ra-api.js?v=20261231m"></script><script src="ra-shell.js?v=20261231mk"></script><script src="server/ra-market-core.js?v=20261231a"></script><script src="mk/art.js?v=20261231a"></script><script src="ra-modules.js?v=20261231mk"></script>
 <script>
 (() => {
 const $ = s => document.querySelector(s), me = RA.session() && RA.session().user;
 RAShell('people');
 let K = new URLSearchParams(location.search).get('k') || 'all';
-const KS = me ? [['all', 'Все'], ['followers', 'Мои подписчики'], ['following', 'Мои подписки'], ['likes', 'Отметили меня']] : [['all', 'Все']];
+const KS = me ? [['all', 'Все'], ['biz', 'Бизнесы'], ['followers', 'Мои подписчики'], ['following', 'Мои подписки'], ['likes', 'Отметили меня']] : [['all', 'Все'], ['biz', 'Бизнесы']];
 const seg = () => { $('#seg').innerHTML = KS.map(([k, n]) => `<button class="chip${k === K ? ' on' : ''}" data-k="${k}">${n}</button>`).join(''); document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { K = b.dataset.k; seg(); load(); }); };
 const show = L => { const f = $('#q').value.trim().toLowerCase(); if (K !== 'all' && f) L = L.filter(u => [u.name, u.login, u.city].join(' ').toLowerCase().includes(f));
   $('#list').innerHTML = L.length ? `<div class="pp">${L.map(u => raUserRow(u, { me: me ? me.login : '-' })).join('')}</div>` : '<div class="empty">Никого не нашли</div>'; raBindFollow($('#list')); };
 async function load() {
   $('#list').innerHTML = '<div class="empty">Загружаю…</div>';
   try {
+    if (K === 'biz') { const f = $('#q').value.trim().toLowerCase(), D = await RA.call('GET', '/api/mk'), L = D.biz.filter(b => [b.name, b.city, b.owner, b.login, RAMARKET.byCat[b.cat].n].join(' ').toLowerCase().includes(f)); if (K !== 'biz') return;
+      $('#list').innerHTML = `${L.length ? `<div class="pp">${L.map(b => `<a class="ra" style="margin:0;border-color:var(--ln);background:var(--cd)" href="market#b${b.id}"><span class="bi" style="color:${RAMARKET.byCat[b.cat].c}">${b.img ? `<img src="${RA.base}/api/mk/f/${raEsc(b.img)}" alt="" loading="lazy">` : RAMKICON(b.cat)}</span><div class="sp"><b>${raEsc(b.name)}</b><span>${RAMARKET.byCat[b.cat].n}${b.city ? ' · ' + raEsc(b.city) : ''} · ${raEsc(b.owner)}</span></div></a>`).join('')}</div>` : `<div class="empty">${f ? 'Ничего не нашли' : 'Здесь появятся бизнесы, которые прошли проверку'}</div>`}<p style="text-align:center;margin:0 0 30px"><a class="btn" href="market#new">Разместить свой бизнес</a></p>`; return; }
     if (K === 'all') { const q = $('#q').value.trim(); let L = await RA.call('GET', '/api/users' + (q ? '?q=' + encodeURIComponent(q) : ''));
       if (me) { try { const mine = new Set((await RA.u('GET', '/api/me/social?kind=following')).map(u => u.login)); L = L.map(u => ({ ...u, iFollow: mine.has(u.login) })); } catch (e) {} }
       show(L);

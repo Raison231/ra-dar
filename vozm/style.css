@@ -131,3 +131,7 @@ h2.hh{font-size:clamp(26px,3.6vw,38px);margin-top:34px}
 .cq{display:block;margin:20px 0 0!important}.cq>span{font-size:15px!important;line-height:1.35;color:var(--fg)!important}.cq>span i{font-style:normal;font-weight:500;color:var(--mu);margin-left:8px}.cq .chips{flex-wrap:wrap}.cq .chip{min-height:46px;padding:0 18px;font-size:15px}.dl .f.bad,.dl .chip.bad{border-color:#FF6A55}
 div.cq>span{display:block;font-weight:700;margin-bottom:8px}label.ck.cq{display:grid;grid-template-columns:26px minmax(0,1fr);gap:12px;align-items:center;cursor:pointer}.ck.cq input{width:26px;height:26px;margin:0;accent-color:var(--c)}
 .mv{margin-top:18px}.mv summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--mu)}.mq{margin-top:14px;border-radius:20px 20px 20px 6px;padding:14px 16px;background:color-mix(in srgb,var(--c) 10%,transparent);white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.5}.mq small{display:block;color:var(--mu);font-weight:700;margin-bottom:4px}.mv .mq{margin-top:4px}
+
+/* переключатель «Карты Александра / Услуги людей»: общий для /karty и /market */
+.sw0{display:inline-flex;gap:4px;padding:4px;margin:0 0 21px;border:1px solid var(--ln);border-radius:99px;background:var(--cd);max-width:100%}.sw0 a{display:flex;align-items:center;min-height:44px;padding:0 18px;border-radius:99px;font-weight:800;font-size:15px;color:var(--mu);white-space:nowrap}.sw0 a.on{background:var(--fg);color:var(--bg)}
+@media(max-width:380px){.sw0 a{padding:0 12px;font-size:14px}}

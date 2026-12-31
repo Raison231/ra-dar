@@ -209,7 +209,7 @@ function bizBlock(b,i,mode){const col=b.color||AC,ic=b.icon||'💼';
  ${b.desc?`<p class="mu" style="margin:10px 0 0">${esc(b.desc)}</p>`:''}
  ${(b.strengths||[]).length?`<div class="chips" style="margin-top:10px">${b.strengths.map(s=>`<span class="chip" style="border-color:${esc(col)}">✦ ${esc(s)}</span>`).join('')}</div>`:''}
  ${(b.services||[]).length?`<div class="svc">${b.services.map((s,j)=>`<div class="sv"><div><b>${esc(s.name)}</b>${s.desc?`<small>${esc(s.desc)}</small>`:''}</div>${s.price?`<span class="pr">${esc(s.price)}</span>`:''}${mode==='view'?`<button class="btn sm pri" data-order="${i}:${j}">Заказать</button>`:''}</div>`).join('')}</div>`:''}
- <div class="row" style="margin-top:10px">${b.link?`<a href="${esc(url(b.link))}" target="_blank" rel="noopener nofollow" class="lnk">${esc(b.link.replace(/^https?:\/\//,''))} ↗</a>`:''}<span class="sp"></span>${mode==='view'&&!(b.services||[]).length?`<button class="btn sm pri" data-order="${i}:-1">Оставить заявку</button>`:''}</div></div>`}
+ <div class="row" style="margin-top:10px">${b.link?`<a href="${esc(url(b.link))}" target="_blank" rel="noopener nofollow" class="lnk">${esc(b.link.replace(/^https?:\/\//,''))} ↗</a>`:''}${mode==='edit'?`<a class="btn sm" href="market#${(MKT[(U||{}).login]||{})[b.name]?'my':'new-'+i}">${(MKT[(U||{}).login]||{})[b.name]?'На маркетплейсе':'Разместить на маркетплейсе'}</a>`:''}<span class="sp"></span>${mode==='view'&&!(b.services||[]).length?`<button class="btn sm pri" data-order="${i}:-1">Оставить заявку</button>`:''}</div></div>`}
 function editBiz(i){const isNew=i==null,b=isNew?{name:'',cat:D.BIZCAT[0],desc:'',link:'',color:AC,icon:'💼',strengths:[],services:[]}:JSON.parse(JSON.stringify(U.profile.biz[i]));b.services=b.services||[];b.strengths=b.strengths||[];
  const m=modal(`<h2 style="font-size:28px">${isNew?'Новый бизнес':'Бизнес'}</h2><div id="bzPrev" style="margin:14px 0"></div>
  <label class="f">Название</label><input id="bn" value="${esc(b.name)}" placeholder="Например: MW company">
@@ -270,7 +270,7 @@ function bindPview(root,u,m){
  root.querySelectorAll('.skl.en').forEach(b=>b.onclick=async()=>{if(!needLogin())return;try{const r=await S.api.endorse(u.login,b.dataset.en);u.endorse=r.endorse;b.innerHTML=esc(b.dataset.en)+(r.endorse[b.dataset.en]?` <i>+${r.endorse[b.dataset.en]}</i>`:'');toast(r.on?'Навык подтверждён':'Подтверждение снято')}catch(e){toast(e.message)}})}
 function needLogin(){if(U)return true;toast('Сначала создай аккаунт — это 1 минута');setTimeout(()=>{location.href='cabinet'},900);return false}
 function openPerson(u,P){const m=modal(pview(u,{viewer:P}),'wide pvm');bindPview(m,u,m)}
-function orderForm(u,b,s){if(!needLogin())return;if(u._demo){toast('Это пример профиля — заявки уходят настоящим людям');return}
+function orderForm(u,b,s){const mk=(MKT[u.login]||{})[b.name];if(mk){location.href='market#b'+mk;return}if(!needLogin())return;if(u._demo){toast('Это пример профиля — заявки уходят настоящим людям');return}
  const m=modal(`<div class="k">Заявка · ${esc(b.name)}</div><h2 style="font-size:28px;margin:6px 0">${esc(s?s.name:'Своя задача')}${s&&s.price?` · <span class="ac">${esc(s.price)}</span>`:''}</h2>
  <label class="f">Что нужно</label><textarea id="on" placeholder="Опиши задачу"></textarea><div class="g2"><div><label class="f">Срок</label><input id="ot" placeholder="к 15 января"></div><div><label class="f">Бюджет</label><input id="ob" placeholder="${esc(s&&s.price||'')}"></div></div>
  <p class="err" id="oe"></p><div class="row"><button class="btn" data-x>Отмена</button><span class="sp"></span><button class="btn pri" id="ook">Отправить заявку</button></div>`);
@@ -410,6 +410,8 @@ function tLinks(P,el){const cp=completeness(U),limit=cp<.4?6:cp<.7?20:1e9;
 async function chatsView(b){b.innerHTML='<p class="mu">Загружаю диалоги…</p>';let th=[];try{th=await S.api.threads()}catch(e){b.innerHTML=`<p class="err">${esc(e.message)}</p>`;return}
  b.innerHTML=th.length?`<div class="thl">${th.map(t=>`<button class="th1" data-ch="${esc(t.login)}" data-nm="${esc(t.name||t.login)}"><span class="mini">${ini(t.name||t.login)}</span><div><b>${esc(t.name||t.login)}</b>${t.unread?` <span class="badge">${t.unread}</span>`:''}<small>${t.last.mine?'Ты: ':''}${t.last.kind==='order'?'📦 Заявка: ':t.last.kind==='invite'?'🔥 Челлендж: ':''}${esc(t.last.text.slice(0,90))}</small></div><small>${ago(t.last.at)}</small></button>`).join('')}</div>`:'<p class="mu">Пока нет диалогов. Напиши человеку из поиска или закажи услугу из его профиля.</p>';
  b.querySelectorAll('[data-ch]').forEach(x=>x.onclick=()=>openChat(x.dataset.ch,x.dataset.nm))}
+/* бизнесы на маркетплейсе: {логин: {название: номер}}. Заказ такого бизнеса идёт через маркетплейс */
+let MKT={};async function loadMkt(){try{const c=new AbortController();setTimeout(()=>c.abort(),2500);const r=await fetch(RA.base+'/api/mk',{signal:c.signal});if(r.ok)(await r.json()).biz.forEach(b=>{(MKT[b.login]=MKT[b.login]||{})[b.name]=b.id})}catch(e){}}
 function openChat(login,name,u){if(!needLogin())return;if(u&&u._demo){toast('Это пример профиля — пиши настоящим людям');return}
  const m=modal(`<div class="row"><span class="mini">${ini(name)}</span><h2 style="font-size:24px">${esc(name||login)}</h2><span class="sp"></span><button class="btn sm" id="chP">Профиль</button></div><div class="chat" id="chL"><p class="mu">Загружаю…</p></div><form class="row" id="chF" style="margin-top:10px"><input id="chI" placeholder="Сообщение" autocomplete="off" style="flex:1"><button class="btn pri">→</button></form>`,'wide chm');
  const L=m.querySelector('#chL');let last=0;
@@ -619,6 +621,6 @@ function render(){cleanup();nav();const pu=QS.get('u');if(pu)return vPublic(pu);
  app.querySelectorAll('[data-act=reg]').forEach(b=>b.onclick=()=>setF({step:'reg'}));
  app.querySelectorAll('[data-act=login]').forEach(b=>b.onclick=e=>{e.preventDefault();setF({step:'login'})});
  app.querySelectorAll('[data-act=again]').forEach(b=>b.onclick=()=>setF({step:'form',quick:null,qa:[],qi:0}))}
-(async()=>{await S.probe();U=await S.me();CFG=await S.api.config();if(!U&&QS.get('d'))F={step:'form'};render();setInterval(()=>pollNotifs(1),30000)})();
+(async()=>{await S.probe();U=await S.me();CFG=await S.api.config();await loadMkt();if(!U&&QS.get('d'))F={step:'form'};render();if(U&&QS.get('chat')){const c=QS.get('chat');history.replaceState(null,'',location.pathname);openChat(c,c)}setInterval(()=>pollNotifs(1),30000)})();
 window.RAPP={get user(){return U}};
 })();
