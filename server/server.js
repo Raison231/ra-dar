@@ -146,9 +146,9 @@ A('GET', '/api/admin/poll', (q, s) => pollOf(SUBS.admin, q, s));
 A('GET', '/api/admin/stats', (q, s) => json(s, 200, stats()));
 A('GET', '/api/admin/results', (q, s) => {
   const u = new URL(q.url, 'http://x').searchParams, lim = Math.min(200, +u.get('limit') || 50), before = +u.get('before') || 9e15, f = u.get('q') || '', pack = u.get('pack') || '', st = u.get('status') || '';
-  let sql = 'SELECT id,at,name,contact,pack,pack_title,arch,free,top,mode,star,status,note FROM results WHERE id<?', a = [before];
+  let sql = 'SELECT id,at,name,contact,pack,pack_title,arch,free,top,mode,star,status,note,viewed FROM results WHERE id<?', a = [before];
   if (f) { sql += ' AND (name LIKE ? OR contact LIKE ? OR arch LIKE ?)'; a.push(`%${f}%`, `%${f}%`, `%${f}%`); }
-  if (pack) { sql += ' AND pack=?'; a.push(pack); } if (st === 'star') sql += ' AND star=1'; else if (st) { sql += ' AND status=?'; a.push(st); }
+  if (pack) { sql += ' AND pack=?'; a.push(pack); } if (st === 'star') sql += ' AND star=1'; else if (st === 'unseen') sql += ' AND viewed=0'; else if (st) { sql += ' AND status=?'; a.push(st); }
   json(s, 200, db.prepare(sql + ' ORDER BY id DESC LIMIT ' + lim).all(...a).map(r => ({ ...r, top: JSON.parse(r.top || '[]') })));
 });
 A('GET', '/api/admin/results/:id', (q, s, a, p) => { const r = db.prepare('SELECT * FROM results WHERE id=?').get(+p.id); if (!r) return json(s, 404, { error: 'нет' }); json(s, 200, { ...r, top: JSON.parse(r.top || '[]'), data: JSON.parse(r.data || '{}') }); });
@@ -254,6 +254,8 @@ require('./ra-market')({ db, dir: path.join(path.dirname(DB_PATH), 'market'), ro
 require('./ra-karta')({ db, route, A, json, body, clip, limited, ipOf, userOf, emit, SUBS, W, IB });
 /* «Разработка»: заявки и вопросы разработчикам РаДара */
 require('./ra-dev')({ route, json, body, clip, limited, ipOf, userOf, IB });
+/* кабинет Ра 1.5: главный экран, аналитика разделов, поиск. Подключается последним: читает таблицы всех модулей выше */
+require('./ra-pult')({ db, A, json, body, clip });
 
 /* ---------- сервер ---------- */
 http.createServer(async (req, res) => {

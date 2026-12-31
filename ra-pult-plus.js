@@ -35,7 +35,7 @@
   /* ---------- АНАЛИТИКА · 12 разделов ---------- */
   RENDER.stats = async () => {
     const el = $('[data-p=stats]'), days = ST.aDays || 30; el.innerHTML = '<div class="empty">Считаю…</div>';
-    let a; try { a = await api('GET', '/api/admin/analytics?days=' + days); } catch (e) { el.innerHTML = `<div class="empty">Аналитика появится после обновления сервера.<br><small>${esc(e.message)}</small></div>`; return; }
+    let a; try { a = await api('GET', '/api/admin/analytics?days=' + days + '&tz=' + -new Date().getTimezoneOffset()); } catch (e) { el.innerHTML = `<div class="empty">Аналитика появится после обновления сервера.<br><small>${esc(e.message)}</small></div>`; return; }
     const sum = v => v.reduce((x, y) => x + y, 0), T = a.totals, half = Math.floor(a.days / 2), tr = v => { const x = sum(v.slice(half)), y = sum(v.slice(0, half)); return y ? Math.round((x - y) / y * 100) : null; };
     const trend = v => { const t = tr(v); return t == null ? '' : `<em class="${t >= 0 ? 'up' : 'dn'}">${t >= 0 ? '▲' : '▼'} ${Math.abs(t)}%</em>`; };
     const peak = (() => { let b = [0, 0, 0]; a.heat.forEach((r, d) => r.forEach((v, h) => { if (v > b[0]) b = [v, d, h]; })); return b[0] ? `${['понедельник', 'вторник', 'среду', 'четверг', 'пятницу', 'субботу', 'воскресенье'][b[1]]}, ${b[2]}:00` : '—'; })();
@@ -177,10 +177,6 @@
       d.querySelector('#uDel').onclick = async () => { if (!confirm('Удалить аккаунт @' + u.login + '? Карточки тестов останутся.')) return; await api('DELETE', '/api/admin/users/' + id); close(); toast('Аккаунт удалён'); if (RENDER[ST.tab]) RENDER[ST.tab](); };
     });
   };
-
-  /* ---------- МЕНЮ ВСЕХ РАЗДЕЛОВ (телефон) ---------- */
-  const DESC = { inbox: 'Все обращения людей и бот в Telegram', live: 'Вопросы, QR, оверлей, живая лента', wall: 'Посты для подписчиков', people: 'Карточки тестов и аккаунты', followers: 'Кто подписан на тебя', stats: '12 видов аналитики', packs: 'Свои вопросы и темы', products: 'Карточки на твоей странице', vozm: 'Заявки по 108 картам, цены, подарки', shop: 'Пакеты и боксы, Tribute, реквизиты', art: 'Картины, интерьеры, цены и заказы', buys: 'Курсы, консультации и клуб у людей', mk: 'Проверка бизнесов, заказы, комиссия', lich: 'Карта каждого человека и аналитика тестов', team: 'Модераторы и статусы', access: 'Заявки и новые пароли', more: 'Объявление, новости, профиль' };
-  RENDER.menu = () => { const el = $('[data-p=menu]'); el.innerHTML = `<div class="mgrid">${$$('.tabs [data-t]').filter(b => b.dataset.t !== 'menu').map(b => `<button data-mg="${b.dataset.t}">${b.querySelector('svg').outerHTML}<b>${b.querySelector('span').textContent}</b><small>${DESC[b.dataset.t] || ''}</small></button>`).join('')}</div>`; $$('[data-mg]').forEach(b => b.onclick = () => P.go(b.dataset.mg)); };
 
   // новые заявки на доступ — счётчик в меню
   setTimeout(() => { if (P.LS.get('ra-admin-token', '')) api('GET', '/api/admin/recovery').then(L => { const n = L.filter(r => !r.done).length, b = $('#bdAcc'); if (b) { b.textContent = n; b.classList.toggle('hide', !n); } }).catch(() => {}); }, 2500);

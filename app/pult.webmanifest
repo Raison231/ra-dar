@@ -2,7 +2,7 @@
   "id": "/ra-pult-x7q2m",
   "name": "Кабинет Ра",
   "short_name": "Кабинет Ра",
-  "description": "Кабинет Александра: заявки, эфир, люди, заказы.",
+  "description": "Кабинет Александра: заявки, тесты, аналитика, продажи, эфир.",
   "lang": "ru",
   "start_url": "/ra-pult-x7q2m",
   "scope": "/",
@@ -10,8 +10,63 @@
   "background_color": "#07080A",
   "theme_color": "#07080A",
   "icons": [
-    { "src": "/app/pult-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/app/pult-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "/app/pult-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "/app/pult-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/app/pult-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/app/pult-mask.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Заявки",
+      "url": "/ra-pult-x7q2m#inbox",
+      "icons": [
+        {
+          "src": "/app/pult-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Тесты",
+      "url": "/ra-pult-x7q2m#tests",
+      "icons": [
+        {
+          "src": "/app/pult-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Аналитика",
+      "url": "/ra-pult-x7q2m#stats",
+      "icons": [
+        {
+          "src": "/app/pult-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Продажи",
+      "url": "/ra-pult-x7q2m#sales",
+      "icons": [
+        {
+          "src": "/app/pult-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
   ]
 }

@@ -104,7 +104,7 @@ CREATE TABLE IF NOT EXISTS recovery(id INTEGER PRIMARY KEY, at INTEGER, uid INTE
     let cab = null; try { const r = one('SELECT data FROM cab_profiles WHERE uid=?', u.id); cab = r ? J(r.data, null) : null; } catch (e) {}
     let msgs = 0; try { msgs = one('SELECT COUNT(*) n FROM cab_msgs WHERE from_uid=? OR to_uid=?', u.id, u.id).n; } catch (e) {}
     json(s, 200, { ...pubUser(u), email: u.email, contact: u.contact, private: !!u.private, seen: u.seen, ...extra(u),
-      results: all('SELECT id,at,pack_title,arch,free,top,mode FROM results WHERE user_id=? ORDER BY id DESC').map(r => ({ ...r, top: J(r.top, []) })),
+      results: all('SELECT id,at,pack_title,arch,free,top,mode FROM results WHERE user_id=? ORDER BY id DESC', u.id).map(r => ({ ...r, top: J(r.top, []) })),
       followers: L("SELECT u.id,u.login,u.name FROM follows f JOIN users u ON u.id=f.uid WHERE f.target=? ORDER BY f.at DESC"),
       following: all("SELECT u.id,u.login,u.name FROM follows f JOIN users u ON u.id=CAST(substr(f.target,3) AS INTEGER) WHERE f.uid=? AND f.target LIKE 'u:%'", u.id),
       followsRa: !!one("SELECT 1 FROM follows WHERE uid=? AND target='ra'", u.id),
@@ -131,7 +131,7 @@ CREATE TABLE IF NOT EXISTS recovery(id INTEGER PRIMARY KEY, at INTEGER, uid INTE
     all('SELECT at FROM post_likes WHERE at>=?', start).forEach(x => { const i = idx(x.at); if (i >= 0) soc.postLikes[i]++; });
     const cnt = (arr, f) => { const m = {}; arr.forEach(x => { const k = f(x); if (k) m[k] = (m[k] || 0) + 1; }); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
     const packs = {}; R.forEach(r => { const k = r.pack_title || r.pack; packs[k] = packs[k] || [0, 0]; packs[k][0]++; packs[k][1] += r.free || 0; });
-    const heat = Array.from({ length: 7 }, () => new Array(24).fill(0)); R.forEach(r => { const d = new Date(r.at); heat[(d.getDay() + 6) % 7][d.getHours()]++; });
+    const heat = Array.from({ length: 7 }, () => new Array(24).fill(0)); const tz = +new URL(q.url, 'http://x').searchParams.get('tz') || 0; R.forEach(r => { const d = new Date(r.at + tz * 6e4); heat[(d.getUTCDay() + 6) % 7][d.getUTCHours()]++; }); // часы по времени смотрящего
     const hist = new Array(10).fill(0); R.forEach(r => { if (r.free != null) hist[Math.min(9, Math.floor(r.free * 10))]++; });
     const facets = new Array(12).fill(0); let fn = 0; R.slice(-800).forEach(r => { const v = J(r.data, {}).v; if (v && v.length === 12) { v.forEach((x, i) => facets[i] += x); fn++; } });
     const brakes = {}; R.forEach(r => J(r.top, []).forEach((t, i) => brakes[t] = (brakes[t] || 0) + (3 - Math.min(i, 2))));
