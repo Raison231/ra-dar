@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
+<link rel="manifest" href="/app/radar.webmanifest"><link rel="apple-touch-icon" href="/app/radar-180.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="РаДар"><meta name="apple-mobile-web-app-status-bar-style" content="black"><script src="/ra-app.js?v=20261231a"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>РаДар · цифровая психология</title>
 <meta name="claude:search" content="Сайт системы «РаДар» — методики диагностики и прогнозирования модели поведения человека. Расчёт четырёх чисел по дате рождения (сознание, действие, реализация, суть), совместимость двух людей, профайлинг по лицу через камеру, продукты, курсы и сообщество. Тёмный технологичный дизайн с анимированным радаром.">
@@ -913,7 +914,7 @@ requestAnimationFrame(sdraw);
 .acc .in b{font-size:17px}.acc .in span{color:var(--mu);font-size:14px}.acc .sp{flex:1}.acc .bt{display:flex;gap:8px;flex-wrap:wrap}
 .acc a.b,.acc button.b{display:inline-flex;align-items:center;min-height:42px;padding:0 16px;border-radius:999px;border:1px solid var(--ln);background:none;color:inherit;font:800 14px var(--ui);cursor:pointer;text-decoration:none}.acc .b.p{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 </style>
-<script src="ra-api.js?v=20261231zz"></script><script src="ra-shell.js?v=20261231b"></script><script src="ra-emblem.js?v=20261228k"></script>
+<script src="ra-api.js?v=20261231zz1"></script><script src="ra-shell.js?v=20261231c"></script><script src="ra-emblem.js?v=20261228k"></script>
 <script>
 RAShell('home');
 (async()=>{const el=document.getElementById('acc'),e=raEsc;const draw=u=>{el.innerHTML=u?`<div class="in">${RAEmblem(u.arch||'Пилот',46)}<div><b>Привет, ${e(u.name||u.login)}</b><br><span>${u.tests?`Тестов: ${u.tests}`:'Пройди первый тест — откроется твой архетип'}${u.arch?' · '+e(u.arch):''}</span></div><span class="sp"></span><div class="bt"><a class="b p" href="account">Мой профиль</a><a class="b" href="${RAShell.href.cab}">Кабинет</a><a class="b" href="tests">Тесты</a></div></div>`

@@ -2,12 +2,12 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
+<link rel="manifest" href="/app/pult.webmanifest"><link rel="apple-touch-icon" href="/app/pult-180.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Кабинет Ра"><meta name="apple-mobile-web-app-status-bar-style" content="black"><script src="/ra-app.js?v=20261231a" data-app="pult"></script>
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Кабинет Ра · РаДар</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#07080A">
-<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -123,6 +123,7 @@ svg.viz{width:100%;height:auto;display:block;overflow:visible;font-family:var(--
  <svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" stroke-opacity=".35"/><circle cx="20" cy="20" r="11" fill="none" stroke="currentColor" stroke-opacity=".35"/><path d="M20 20L20 2A18 18 0 0 1 35.6 11z" fill="#FFB21A"/><circle cx="20" cy="20" r="3" fill="#FFB21A"/></svg>
  <div class="k">РаДар</div><h1 style="font-size:34px;margin:6px 0 20px">Кабинет Ра</h1>
  <form id="lf"><input class="f" id="lLogin" autocomplete="username" placeholder="Логин" style="margin-bottom:8px"><input class="f" id="lPass" type="password" autocomplete="current-password" placeholder="Пароль"><button class="btn pri" style="width:100%;margin-top:12px" id="lBtn">Войти</button></form>
+ <button class="btn" type="button" id="lApp" style="width:100%;margin-top:8px">Поставить на экран телефона</button>
  <p id="lErr" style="color:var(--bad);min-height:1.5em;font-weight:700"></p>
  <details style="color:var(--mu);font-size:13px;text-align:left"><summary>Адрес сервера</summary><input class="f" id="lApi" style="margin-top:8px"><small>По умолчанию https://api.ra-dar.club</small></details>
 </div></div>
@@ -169,7 +170,7 @@ svg.viz{width:100%;height:auto;display:block;overflow:visible;font-family:var(--
 </div>
 <div class="toast" id="toast"></div><div class="flash" id="flash"></div>
 <script src="packs.js?v=20261228k"></script>
-<script src="ra-api.js?v=20261231zz"></script>
+<script src="ra-api.js?v=20261231zz1"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script src="ra-emblem.js?v=20261228k"></script>
 <script>
@@ -514,6 +515,7 @@ RENDER.more = () => {
     <a class="li" id="lkCsv"><i>⬇️</i><span class="sp"><b>Выгрузить все карточки</b><span>Таблица CSV для Excel и Google Sheets</span></span></a>
     <button class="li" id="lkPw"><i>🔑</i><span class="sp"><b>Логин и пароль</b><span>Сменить доступ к кабинету</span></span></button>
     <button class="li" id="lkTh"><i>◐</i><span class="sp"><b>Тема</b><span>Тёмная или светлая</span></span></button>
+    ${window.RAApp && !RAApp.on ? '<button class="li" id="lkApp"><i>📲</i><span class="sp"><b>Ярлык на экран</b><span>Открывать кабинет как приложение</span></span></button>' : ''}
     <button class="li" id="lkOut"><i>🚪</i><span class="sp"><b>Выйти</b><span>${esc(RA.base)}</span></span></button>
    </div>`;
   el.querySelectorAll('.inp').forEach(w => micFor(w.querySelector('input,textarea'), w.querySelector('.mic')));
@@ -527,6 +529,7 @@ RENDER.more = () => {
   $('#lkO').onclick = () => shareLink(new URL('live', location.href).href, 'Оверлей эфира');
   $('#lkCsv').href = RA.base + '/api/admin/export.csv?token=' + encodeURIComponent(TOK);
   $('#lkTh').onclick = () => { const r = document.documentElement; r.dataset.theme = r.dataset.theme === 'light' ? 'dark' : 'light'; LS.set('ra-admin-theme', r.dataset.theme); };
+  if ($('#lkApp')) $('#lkApp').onclick = () => RAApp.open();
   $('#lkOut').onclick = () => { api('POST', '/api/admin/logout').finally(logout); };
   $('#lkF').onclick = async () => { const f = await api('GET', '/api/admin/followers'); sheet(`<div class="row"><h2 class="sp">Подписчики · ${f.length}</h2><button class="btn sm" data-close>✕</button></div><div class="list" style="margin-top:12px">${f.map(x => { const l = contactLink(x.contact); return `<${l ? `a href="${esc(l)}" target="_blank"` : 'div'} class="li"><i>${x.contact ? contactIcon(x.contact) : '⭐'}</i><span class="sp"><b>${esc(x.name || x.contact)}</b><span>${esc(x.contact || '')} · ${ago(x.at)}</span></span></${l ? 'a' : 'div'}>`; }).join('') || '<div class="empty">Пока никого</div>'}</div>`); };
   $('#lkPw').onclick = () => sheet(`<h2>Доступ к кабинету</h2><label class="fl"><span>Логин</span><input class="f" id="pwL" value="${esc(LS.get('ra-admin-login', 'ra'))}"></label><label class="fl"><span>Текущий пароль</span><input class="f" id="pwO" type="password"></label><label class="fl"><span>Новый пароль (от 6 символов)</span><input class="f" id="pwN" type="password"></label><div class="row"><button class="btn pri" id="pwS">Сохранить</button><button class="btn" data-close>Отмена</button></div>`, (d, close) => {
@@ -544,6 +547,7 @@ RENDER.more = () => {
 
 window.PULT = { api, sheet, RENDER, go, esc, toast, ST, ago, hhmm, contactLink, contactIcon, colorOf, radar12, FN, pct, openResult, micFor, TITLES, AC, BAD, PAL, LS, shareLink, rc, bindRc, field };
 try { const t = LS.get('ra-admin-theme', null); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+if (window.RAApp && !RAApp.on) $('#lApp').onclick = () => RAApp.open(); else $('#lApp').remove();
 if (TOK) boot(); else showLogin();
 })();
 </script>
