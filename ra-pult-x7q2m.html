@@ -207,6 +207,8 @@ const PAL = ['#FFB21A', '#FF6A55', '#7BE0A6', '#5CC8FF', '#A98BFF', '#FF8AD8', '
 const colorOf = s => PAL[[...String(s)].reduce((a, c) => a + c.charCodeAt(0), 0) % PAL.length];
 const ago = t => { const d = (Date.now() - t) / 1000; return d < 60 ? 'только что' : d < 3600 ? Math.floor(d / 60) + ' мин назад' : d < 86400 ? Math.floor(d / 3600) + ' ч назад' : new Date(t).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }); };
 const hhmm = t => new Date(t).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+/* сегодня время, вчера «вчера, 21:56», раньше дата */
+const whn = t => { const d = new Date(); if (new Date(t).toDateString() === d.toDateString()) return hhmm(t); d.setDate(d.getDate() - 1); return new Date(t).toDateString() === d.toDateString() ? 'вчера, ' + hhmm(t) : new Date(t).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }); };
 const contactLink = c => { if (!c) return ''; const s = c.trim(); if (/^\+?\d[\d\s()-]{6,}$/.test(s)) return 'https://wa.me/' + s.replace(/\D/g, ''); if (/^@?[a-zA-Z][\w]{3,}$/.test(s)) return 'https://t.me/' + s.replace('@', ''); if (/^https?:\/\//.test(s)) return s; return ''; };
 const contactIcon = c => /^\+?\d/.test(c || '') ? '🟢' : '✈️';
 let TOK = LS.get('ra-admin-token', ''), ST = { ff: 'all', tab: 'home', feed: [], stats: null, pub: null, state: null, unread: 0, sound: LS.get('ra-admin-sound', true), people: [], pf: { q: '', pack: '', status: '' } };
@@ -261,7 +263,7 @@ async function boot() {
 }
 
 /* ---------- общие виджеты ---------- */
-function rc(r) { const c = colorOf(r.name); return `<button class="rc${r._new ? ' new' : ''}" data-id="${r.id}"><span class="av" style="background:${c}">${esc((r.name || '?').trim()[0] || '?').toUpperCase()}${r.star ? '<small>⭐</small>' : r.contact ? `<small>${contactIcon(r.contact)}</small>` : ''}</span><span><b>${esc(r.name)}</b><span class="m">${esc(r.arch || '')} · ${esc(r.packTitle || r.pack_title || '')}</span><span class="m">${hhmm(r.at)} · ${esc((r.top || []).slice(0, 2).join(', '))}</span></span><span class="r"><b>${pct(r.free)}%</b><span>свобода</span></span></button>`; }
+function rc(r) { const c = colorOf(r.name); return `<button class="rc${r._new ? ' new' : ''}" data-id="${r.id}"><span class="av" style="background:${c}">${esc((r.name || '?').trim()[0] || '?').toUpperCase()}${r.star ? '<small>⭐</small>' : r.contact ? `<small>${contactIcon(r.contact)}</small>` : ''}</span><span><b>${esc(r.name)}</b><span class="m">${esc(r.arch || '')} · ${esc(r.packTitle || r.pack_title || '')}</span><span class="m">${whn(r.at)} · ${esc((r.top || []).slice(0, 2).join(', '))}</span></span><span class="r"><b>${pct(r.free)}%</b><span>свобода</span></span></button>`; }
 function bindRc(root) { root.querySelectorAll('.rc').forEach(b => b.onclick = () => openResult(+b.dataset.id)); }
 function radar12(v, S = 300) {
   const c = S / 2, R = S * .36, pt = (i, r) => [c + Math.sin(i / 12 * 2 * Math.PI) * r, c - Math.cos(i / 12 * 2 * Math.PI) * r]; let g = '';
@@ -560,7 +562,7 @@ RENDER.more = () => {
     d.querySelector('#prS').onclick = async () => { try { await api('PUT', '/api/admin/profile', { name: d.querySelector('.pn').value.trim(), role: d.querySelector('.pr').value.trim(), bio: d.querySelector('.pb').value.trim(), avatar: av, links: { tg: d.querySelector('#lTg').value.trim(), cards: d.querySelector('#lCards').value.trim(), net: d.querySelector('#lNet').value.trim(), site: d.querySelector('#lSite').value.trim() } }); ST.pub = await RA.pub(); close(); toast('Профиль обновлён'); } catch (e) { toast(e.message); } }; });
 };
 
-window.PULT = { api, sheet, RENDER, go, esc, toast, ST, ago, hhmm, contactLink, contactIcon, colorOf, radar12, FN, pct, openResult, micFor, TITLES, AC, BAD, PAL, LS, shareLink, rc, bindRc, field, newsSheet, packQs };
+window.PULT = { api, sheet, RENDER, go, esc, toast, ST, ago, hhmm, whn, contactLink, contactIcon, colorOf, radar12, FN, pct, openResult, micFor, TITLES, AC, BAD, PAL, LS, shareLink, rc, bindRc, field, newsSheet, packQs };
 if (window.RAApp && !RAApp.on) $('#lApp').onclick = () => RAApp.open(); else $('#lApp').remove();
 if (TOK) boot(); else showLogin();
 })();
