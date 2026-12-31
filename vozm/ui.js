@@ -31,10 +31,12 @@
     const el = $('#bal'); if (!el) return;
     if (!ME) { el.innerHTML = `<div class="gst"><div><b>Заведи аккаунт и получи первый запас</b><p>Сразу придёт ${price({ energy: V.EARN.hello[0], resource: V.EARN.hello[1], state: V.EARN.hello[2] })} и дар недели. Прошлые тесты с этого устройства тоже зачтутся.</p></div><button class="btn pri" id="gin">Начать копить</button></div>`; $('#gin').onclick = login; return; }
     const ready = ME.week <= Date.now(), run = HERO && HERO.day && HERO.day.run, ST = [run ? `<span>День ${run} подряд</span>` : '', ...ME.boost.map(b => `<span><i style="background:#FFB21A"></i>${b.r && b.s ? 'Всё вдвойне' : b.r ? 'Двойной ресурс' : 'Двойная энергия'}: ещё ${left(b.till - Date.now())}</span>`), ME.shield ? '<span><i></i>Щит серии на месте</span>' : ''].filter(Boolean);
-    el.innerHTML = `<div class="bal">${KS.map(k => `<div class="bo" data-b="${k}" style="--c:${K[k][0]}">${orb(k)}<div><b>${num(SHOWN[k] == null ? ME.w[k] : SHOWN[k])}</b><span>${K[k][1]}</span></div></div>`).join('')}</div>
+    el.innerHTML = `<div class="bal">${KS.map(k => `<button class="bo" data-b="${k}" aria-label="${K[k][1]}: что это" style="--c:${K[k][0]}">${orb(k)}<div><b>${num(SHOWN[k] == null ? ME.w[k] : SHOWN[k])}</b><span>${K[k][1]}</span></div></button>`).join('')}</div>
+      <button class="what" id="wht"><i>?</i><span>Что это за баллы и как ими пользоваться</span></button>
       <div class="bact"><a class="btn sm pri" href="zapasy">Пополнить</a><button class="btn sm" id="mx">Переплавить запасы</button><button class="btn sm" id="hw">Как накопить</button></div>
       <div class="wk"><div><h3>Дар недели</h3><p>${ready ? 'Три закрытые сферы. Внутри запасы, усиление, щит или карта. Открой одну.' : 'Следующий придёт сам. Что внутри, не знает никто.'}</p>${ST.length ? `<div class="st">${ST.join('')}</div>` : ''}</div>${ready ? `<div class="orbs">${[0, 1, 2].map(i => `<button class="ob" data-w="${i}" aria-label="Сфера ${i + 1}">${RAOPEN.ball(i)}</button>`).join('')}</div>` : `<div class="left">${left(ME.week - Date.now())}</div>`}</div>`;
     KS.forEach(k => { const a = SHOWN[k] == null ? ME.w[k] : SHOWN[k], b = ME.w[k]; SHOWN[k] = b; if (a === b) return; const box = $(`[data-b=${k}]`), n = $('b', box); box.classList.add('up'); const t0 = performance.now(); (function f(t) { const x = Math.min(1, Math.max(0, (t - t0) / 900)), e = 1 - (1 - x) ** 3; n.textContent = num(a + (b - a) * e); if (x < 1) requestAnimationFrame(f); })(t0); });
+    $('#wht').onclick = () => RAShell.points(); $$('[data-b]', el).forEach(b => b.onclick = () => RAShell.points(b.dataset.b));
     $('#mx').onclick = melt; $('#hw').onclick = () => { go('earn'); toView(); };
     $$('[data-w]').forEach(b => b.onclick = () => RAOPEN.week(+b.dataset.w, i => RA.u('POST', '/api/vozm/week', { i }), r => { set(r); if (r.open) { go('my'); mySheet(r.open); } }));
   }
@@ -105,7 +107,7 @@
   (async () => {
     const h = location.hash.slice(1); if (['my', 'earn'].includes(h)) VIEW = h; RAShell('karty'); top();
     const cat = RA.call('GET', '/api/vozm').then(j => { CARDS = V.CARDS.map(c => { const x = (j.cards || []).find(y => y.id === c.id); return x ? { ...c, ...x, pct: x.pct || c.pct, limit: x.left == null ? 0 : c.limit || 1 } : c; }); }).catch(() => {});
-    await Promise.all([cat, load()]); if (ME) set(ME); else tabs(); if (V.byId[h]) sheet(h); else if (VIEW !== 'all') toView();
-    addEventListener('hashchange', () => { const h = location.hash.slice(1); if (V.byId[h]) sheet(h); else if (['my', 'earn'].includes(h)) { go(h); toView(); } });
+    await Promise.all([cat, load()]); if (ME) set(ME); else tabs(); if (V.byId[h]) sheet(h); else if (h === 'bally') RAShell.points(); else if (VIEW !== 'all') toView();
+    addEventListener('hashchange', () => { const h = location.hash.slice(1); if (V.byId[h]) sheet(h); else if (h === 'bally') RAShell.points(); else if (['my', 'earn'].includes(h)) { go(h); toView(); } });
   })();
 })();
