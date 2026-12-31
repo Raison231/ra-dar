@@ -35,7 +35,7 @@ main{padding-bottom:40px}
 .buyl{margin:12px 0}.buyl .ma{width:58px;height:58px;flex:none}
 .tagsel{display:flex;flex-wrap:wrap;gap:6px}.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--ln)}.sw input{width:22px;height:22px;accent-color:var(--gold)}
 .gate{max-width:560px;margin:clamp(30px,9vh,90px) auto;text-align:center}.gate h1{font-size:clamp(36px,8vw,58px);margin:16px 0 10px}.gate .btn{min-height:54px}
-.note{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:18px;border:1px solid var(--ln);background:var(--cd);margin-bottom:8px}.note b{font-weight:700}.note small{display:block;color:var(--mu);font-size:12px}.note.new{border-color:color-mix(in srgb,var(--gold) 40%,transparent)}
+.note{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:18px;border:1px solid var(--ln);background:var(--cd);margin-bottom:8px}.note b{font-weight:700}.note p{margin:5px 0 6px;font-size:14.5px;line-height:1.5}.note small{display:block;color:var(--mu);font-size:12px}.note.new{border-color:color-mix(in srgb,var(--gold) 40%,transparent)}
 .danger{color:var(--bad)}
 .gw{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}.gw figure{margin:0}.gw img{display:block;width:100%;border-radius:20px;border:1px solid var(--ln)}.gw figcaption{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mu);padding:7px 4px}.gw button{border:0;background:none;color:var(--mu);text-decoration:underline;cursor:pointer;font:inherit}
 .wlc{display:grid;grid-template-columns:86px minmax(0,1fr);gap:16px;align-items:center;margin:12px 0;padding:14px 18px;border-radius:26px;border:1px solid color-mix(in srgb,#FF9A5C 40%,var(--ln));background:radial-gradient(80% 160% at 0 50%,color-mix(in srgb,#FF9A5C 16%,transparent),transparent 65%),var(--cd)}.wlc:empty{display:none}.wlc svg{width:86px;height:86px}.wl3{display:flex;gap:6px 22px;flex-wrap:wrap;margin-top:6px}.wl3 span{font-size:12.5px;font-weight:700;color:var(--mu)}.wl3 b{display:block;font:700 23px/1.1 var(--num);letter-spacing:-.05em;color:var(--c)}:root[data-theme=light] .wl3 b{color:color-mix(in srgb,var(--c) 62%,#121116)}.wlc p{margin:8px 0 0;font-size:14px;font-weight:700}
@@ -45,7 +45,7 @@ main{padding-bottom:40px}
 <body>
 <header id="nav"></header>
 <main class="wrap" id="main"></main>
-<script src="packs.js?v=20261228k"></script><script src="ra-api.js?v=20261228v"></script><script src="ra-shell.js?v=20261228v"></script><script src="ra-emblem.js?v=20261228k"></script><script src="ra-tests.js?v=20261228k"></script><script src="ra-modules.js?v=20261228v"></script>
+<script src="packs.js?v=20261228k"></script><script src="ra-api.js?v=20261231zz"></script><script src="ra-shell.js?v=20261231b"></script><script src="ra-emblem.js?v=20261228k"></script><script src="ra-tests.js?v=20261228k"></script><script src="ra-modules.js?v=20261228v"></script>
 <script>
 (() => {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], esc = raEsc, toast = raToast;
@@ -160,8 +160,8 @@ VIEWS.people = () => {
 VIEWS.notes = async () => {
   const el = $('#tab'); el.innerHTML = '<div class="empty">Загружаю…</div>';
   try { NOTES = await RA.u('GET', '/api/me/notes'); } catch (e) { NOTES = { unread: 0, items: [] }; }
-  const news = await RA.news(), seen = RA.newsSeen(), d = t => new Date(t).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-  el.innerHTML = `<div class="k" style="margin-bottom:8px">Тебе</div>${NOTES.items.length ? NOTES.items.map(x => `<a class="note${x.read ? '' : ' new'}" href="${esc(x.link || '#')}"><span style="font-size:20px">${x.kind === 'like' ? '♥' : '＋'}</span><span><b>${esc(x.text)}</b><small>${d(x.at)}</small></span></a>`).join('') : '<p class="mu">Лайки и подписки на тебя появятся здесь.</p>'}
+  const news = RA.myNews(await RA.news()), seen = RA.newsSeen(), d = t => new Date(t).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  el.innerHTML = `<div class="k" style="margin-bottom:8px">Тебе</div>${NOTES.items.length ? NOTES.items.map(x => `<a class="note${x.read ? '' : ' new'}" href="${esc(x.link || '#')}"><span style="font-size:20px">${{ like: '♥', hello: '✦', points: '☀' }[x.kind] || '＋'}</span><span><b>${esc(x.text)}</b>${x.body ? `<p>${esc(x.body)}</p>` : ''}<small>${d(x.at)}</small></span></a>`).join('') : '<p class="mu">Лайки и подписки на тебя появятся здесь.</p>'}
    <div class="k" style="margin:18px 0 8px">Новое на РаДаре</div>${news.length ? news.map(x => `<a class="note${x.id > seen ? ' new' : ''}" href="${esc(x.link || '#')}"><span style="font-size:20px">✦</span><span><b>${esc(x.title)}</b><small>${esc(x.text || '')}</small></span></a>`).join('') : '<p class="mu">Пока тихо.</p>'}`;
   if (NOTES.unread) RA.u('POST', '/api/me/notes/read').catch(() => {}); if (news[0]) RA.markNews(news[0].id);
 };

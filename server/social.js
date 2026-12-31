@@ -24,6 +24,8 @@ CREATE INDEX IF NOT EXISTS follows_t ON follows(target);`);
   try { db.exec("ALTER TABLE users ADD COLUMN role TEXT DEFAULT 'user'"); } catch (e) {}
   try { db.exec('ALTER TABLE users ADD COLUMN private INTEGER DEFAULT 0'); } catch (e) {}
 
+  try { db.exec('ALTER TABLE notes ADD COLUMN body TEXT'); } catch (e) {} // текст под заголовком уведомления
+
   const one = (q, ...a) => db.prepare(q).get(...a), all = (q, ...a) => db.prepare(q).all(...a), run = (q, ...a) => db.prepare(q).run(...a);
   const byLogin = l => one('SELECT * FROM users WHERE login=?', String(l || '').trim().toLowerCase().replace(/^@/, ''));
   const counts = id => ({ tests: one('SELECT COUNT(*) n FROM results WHERE user_id=?', id).n, followers: one('SELECT COUNT(*) n FROM follows WHERE target=?', 'u:' + id).n, following: one("SELECT COUNT(*) n FROM follows WHERE uid=? AND target LIKE 'u:%'", id).n, likes: one('SELECT COUNT(*) n FROM likes WHERE tid=?', id).n });
@@ -69,7 +71,7 @@ CREATE INDEX IF NOT EXISTS follows_t ON follows(target);`);
     json(s, 200, rows.map(u => ({ ...pubUser(u), iFollow: mine.has('u:' + u.id) })));
   });
 
-  route('GET', '/api/me/notes', (q, s) => { const me = need(q, s); if (!me) return; const items = all('SELECT n.*, u.login fl, u.name fn FROM notes n LEFT JOIN users u ON u.id=n.from_uid WHERE n.uid=? ORDER BY n.id DESC LIMIT 50', me.id).map(r => ({ id: r.id, at: r.at, kind: r.kind, text: r.text, link: r.link, read: !!r.read, from: r.fl, name: r.fn })); json(s, 200, { unread: items.filter(x => !x.read).length, items }); });
+  route('GET', '/api/me/notes', (q, s) => { const me = need(q, s); if (!me) return; const items = all('SELECT n.*, u.login fl, u.name fn FROM notes n LEFT JOIN users u ON u.id=n.from_uid WHERE n.uid=? ORDER BY n.id DESC LIMIT 50', me.id).map(r => ({ id: r.id, at: r.at, kind: r.kind, text: r.text, body: r.body || '', link: r.link, read: !!r.read, from: r.fl, name: r.fn })); json(s, 200, { unread: items.filter(x => !x.read).length, items }); });
   route('POST', '/api/me/notes/read', (q, s) => { const me = need(q, s); if (!me) return; run('UPDATE notes SET read=1 WHERE uid=?', me.id); json(s, 200, { ok: true }); });
 
   route('GET', '/api/me/stats', (q, s) => {
@@ -96,5 +98,12 @@ CREATE INDEX IF NOT EXISTS follows_t ON follows(target);`);
   route('GET', '/api/mod/feed', (q, s) => { const me = need(q, s); if (!me) return; if (!['moderator', 'admin'].includes(me.role)) return json(s, 403, { error: 'Нет прав' });
     json(s, 200, all('SELECT id, at, name, pack_title, arch, free, top FROM results ORDER BY id DESC LIMIT 100').map(r => ({ ...r, top: JSON.parse(r.top || '[]') }))); });
 
-  return { note };
+  /* первое уведомление нового человека. Сбой здесь не должен мешать регистрации */
+  const welcome = u => { try {
+    const done = !!one("SELECT 1 FROM results WHERE user_id=? AND COALESCE(NULLIF(pack,''),'rentgen')='rentgen'", u.id);
+    run('INSERT INTO notes(uid,at,kind,from_uid,text,body,link) VALUES(?,?,?,?,?,?,?)', u.id, Date.now(), 'hello', null, clip(`${u.name || u.login}, добро пожаловать на РаДар`, 200),
+      'Рады, что ты здесь. РаДар помогает увидеть себя яснее: через дату рождения, тесты и живых людей рядом. ' + (done ? 'Твой Рентген уже сохранён в профиле, можно идти дальше: следующие тесты добавят к картине новые грани.' : 'Начни с Рентгена: десять вопросов, и у тебя появится первая карта себя. За ним откроются следующие тесты.') + ' Мы рядом. Александр Ра и команда РаДара', done ? 'tests' : 'rentgen?go=1');
+  } catch (e) { console.error('welcome', e.message); } };
+
+  return { note, welcome };
 };

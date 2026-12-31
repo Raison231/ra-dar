@@ -22,7 +22,9 @@ test('API: начисления, карта, заявка, ответ Алекс
   const me = tok => call('GET', '/api/vozm/me', null, tok).then(r => r.j), open = (id, tok, x) => call('POST', '/api/vozm/open', { id, ...x }, tok);
   assert.equal((await call('GET', '/api/vozm')).j.cards.length, 108); assert.equal((await call('GET', '/api/vozm/me')).s, 401); assert.equal((await call('GET', '/api/admin/vozm', null, T)).s, 401);
 
+  let N = (await call('GET', '/api/me/notes', null, T)).j; assert.deepEqual(N.items.map(x => x.kind), ['hello']); assert.match(N.items[0].text, /^anna, добро пожаловать/); assert.equal(N.items[0].link, 'rentgen?go=1');
   let m = await me(T); assert.deepEqual(m.got[0].w, { energy: 150, resource: 45, state: 10 }); assert.ok(m.w.energy >= 150); assert.equal((await me(T)).got.length, 0); let e0 = m.w.energy;
+  N = (await call('GET', '/api/me/notes', null, T)).j; assert.equal(N.unread, 2); assert.deepEqual(N.items.map(x => x.kind), ['points', 'hello']); assert.match(N.items[0].body, /^Энергия \+150, ресурсы \+45, состояние \+10\./);
   await call('POST', '/api/results', { name: 'anna', pack: 'money', packTitle: 'Деньги', arch: 'Пилот', free: .5 }, T); m = await me(T); assert.equal(m.got[0].k, 'test'); assert.ok(m.w.energy >= e0 + 40);
   await call('POST', '/api/cab/log', { items: Array.from({ length: 60 }, (_, i) => ({ k: 'reading', key: 'reading:0' + (i % 9 + 1) + '.05.19' + (30 + i) })) }, T); m = await me(T); assert.equal(m.got.filter(x => x.k === 'read').length, 6); assert.equal((await me(T)).got.length, 0);
 

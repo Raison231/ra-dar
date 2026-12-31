@@ -185,7 +185,7 @@ route('POST', '/api/auth/register', async (q, s) => {
   const uid = Number(r.lastInsertRowid); claimTo(uid, b.claim);
   const last = db.prepare('SELECT arch, free FROM results WHERE user_id=? ORDER BY id DESC LIMIT 1').get(uid); if (last) db.prepare('UPDATE users SET arch=?, phi=? WHERE id=?').run(last.arch, last.free, uid);
   if (b.followRa) db.prepare('INSERT OR IGNORE INTO follows(uid,target,at) VALUES(?,?,?)').run(uid, 'ra', Date.now());
-  const u = db.prepare('SELECT * FROM users WHERE id=?').get(uid); emit(SUBS.admin, 'user', pubUser(u)); json(s, 200, { token: newSession(uid), user: pubUser(u) });
+  const u = db.prepare('SELECT * FROM users WHERE id=?').get(uid); SOC.welcome(u); emit(SUBS.admin, 'user', pubUser(u)); json(s, 200, { token: newSession(uid), user: pubUser(u) });
 });
 route('POST', '/api/auth/login', async (q, s) => {
   if (limited(ipOf(q), 'ul', 15)) return json(s, 429, { error: 'Слишком много попыток. Подождите 10 минут.' });
@@ -225,7 +225,7 @@ A('DELETE', '/api/admin/users/:id', (q, s, a, p) => { db.prepare("DELETE FROM se
 /* личный кабинет: аккаунты, профили с бизнесом, поиск людей (cabinet.html) */
 require('./cabinet-api')({ db, route, json, body, clip, limited, ipOf, token, hashPw, checkPw });
 /* соцслой: профили, лайки, подписки, уведомления, статистика, роли */
-require('./social')({ db, route, json, body, clip, limited, ipOf, userOf, pubUser, emit, SUBS, checkPw });
+const SOC = require('./social')({ db, route, json, body, clip, limited, ipOf, userOf, pubUser, emit, SUBS, checkPw });
 /* «Заявки»: общий центр обращений к Александру. Кабинет, аккаунты сайта, бот в Telegram */
 const IB = require('./ra-inbox')({ db, route, A, json, body, clip, limited, ipOf, userOf, kvGet, kvSet, emit, SUBS });
 /* стена Ра, восстановление доступа, полный профиль, аналитика, расширенный профиль */

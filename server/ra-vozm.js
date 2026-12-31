@@ -59,6 +59,12 @@ CREATE TABLE IF NOT EXISTS vozm_state(uid INTEGER PRIMARY KEY, week INTEGER DEFA
     try { for (const r of all('SELECT ds, name FROM radar_runs WHERE uid=? AND total>0 AND seen>=total*0.8 LIMIT 100', u.id)) add('deep', 'deep:' + r.ds, 'Разбор пройден до конца'); } catch (e) {}
     return L;
   }
+  /* уведомление о первом начислении: сколько пришло и что это такое */
+  function firstPoints(uid, got) { try {
+    const sum = k => got.reduce((n, x) => n + (x.w[k] || 0), 0);
+    run('INSERT INTO notes(uid,at,kind,from_uid,text,body,link) VALUES(?,?,?,?,?,?,?)', uid, Date.now(), 'points', null, 'Тебе начислены первые баллы',
+      `Энергия +${sum('energy')}, ресурсы +${sum('resource')}, состояние +${sum('state')}. Баланс всегда виден вверху страницы. Он растёт, когда ты проходишь тесты, делаешь разборы, играешь и находишь людей. На баллы открываются карты «Возможности»: голосовое от Александра, личный разбор, картина или встреча.`, 'karty#bally');
+  } catch (e) { console.error('vozm points', e.message); } }
   function scan(u) {
     const first = st(u.id).fresh, have = new Set(all('SELECT ref FROM wallet_log WHERE uid=? AND ref IS NOT NULL', u.id).map(r => r.ref)), today = {}, got = []; let worth = 0;
     const L = deeds(u).filter(x => !have.has(x[1])); if (!L.length) return got;
@@ -68,6 +74,7 @@ CREATE TABLE IF NOT EXISTS vozm_state(uid INTEGER PRIMARY KEY, week INTEGER DEFA
       const was = W.get(u.id), now = W.add(u.id, { energy, resource, state }, kind, ref); if (!now) continue; today[kind] = (today[kind] || 0) + 1;
       const w = Object.fromEntries(K3.map(x => [x, now[x] - was[x]])); worth += V.worth(w); got.push({ k, t, w });
     } if (first) setSt(u.id, 'shield', 0); });
+    if (got.some(x => x.k === 'hello')) firstPoints(u.id, got);
     if (worth && GM && GM.xp) try { GM.xp(u.id, Math.min(500, Math.round(worth / 8)), 'Дела на платформе'); } catch (e) { console.error('vozm xp', e.message); }
     return got;
   }

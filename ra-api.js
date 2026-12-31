@@ -31,6 +31,8 @@
     u: (m, p, d) => call(m, p, d, RA.tok()),
     logout() { RA.u('POST', '/api/me/logout').catch(() => {}); LSs('ra-user', null); try { localStorage.removeItem('rc-token'); } catch (e) {} },
     async news() { try { const n = await call('GET', '/api/news', null, null, 6000); LSs('ra-news', n); return n; } catch (e) { return LSg('ra-news', []); } },
+    /* человеку с аккаунтом показываем только то, что вышло после его регистрации: новичка встречает приветствие, а не старые новости */
+    myNews: L => { const u = (LSg('ra-user', null) || {}).user; return u && u.at ? L.filter(x => x.at >= u.at) : L; },
     newsSeen: () => LSg('ra-news-seen', 0), markNews: id => LSs('ra-news-seen', id),
     isNew: p => !!p && (p.st === 'new' || (p.created && Date.now() - p.created < 14 * 864e5)),
     async flush() {
