@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Стык: сборные модели</title>
+<meta name="claude:search" content="Стык: a browser CAD tool that turns building shapes (geodesic domes, natural forms, A-frame, yurt, vault, tower) into flat parts that slot together, for 3D printing, wood or metal. A person picks or edits a shape, checks joint clearances and load, watches the exploded assembly, sees nesting on sheets and saves 3MF, STL, STEP, DXF, SVG and a FreeCAD macro. Blueprint-blue 3D viewport, Russian interface.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../services.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/controls/":"./vendor/"}}</script>
+</head>
+<body>
+<claude-header class="top">
+  <h1>Стык</h1>
+  <input id="pname" aria-label="Название проекта" maxlength="60">
+  <button id="undo" title="Отменить (Ctrl+Z)">Отменить</button>
+  <button id="redo" title="Вернуть (Ctrl+Shift+Z)">Вернуть</button>
+</claude-header>
+<main>
+  <aside id="side">
+    <nav id="tabs" role="tablist" aria-label="Панель"></nav>
+    <div id="panel"></div>
+  </aside>
+  <section id="stage">
+    <nav id="views" role="tablist" aria-label="Вид"></nav>
+    <div id="canvas"><p id="wait">Загружаю 3D-движок…</p></div>
+    <div id="tip" hidden></div>
+    <div id="play">
+      <button id="playb">Собрать</button>
+      <input id="ex" type="range" min="0" max="1000" value="1000" aria-label="Ход сборки">
+      <label><input type="checkbox" id="heat"> Нагрузка</label>
+    </div>
+    <div id="sheet" hidden></div>
+    <footer id="stat" aria-live="polite"></footer>
+  </section>
+</main>
+<div id="toast" role="status" hidden></div>
+<input type="file" id="file" hidden>
+<script src="earcut.js"></script>
+<script src="engine.js"></script>
+<script src="export.js"></script>
+<script src="tools.js"></script>
+<script type="module" src="app.js"></script>
+<script src="../nav.js" data-app="styk"></script>
+</body>
+</html>

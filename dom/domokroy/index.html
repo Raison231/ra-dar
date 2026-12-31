@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Домокрой</title>
+<meta name="claude:search" content="Конструктор домов, районов, предметов и техники в 3D. Раздел «Техника» (Migifabrik Cars): багги, квадроциклы, трайки, мотоциклы, гидроциклы и мини-суперкары с рамой, мотором, расчётами, списком покупок и файлами для печати и резки. Дома: словами описываете участок, и программа ставит дома, соединяет их переходами, добавляет озеро, костровую зону, беседки и дорожки. Отдельно: выбираете купол, сруб, каркас, A-frame, бетонный дом, юрту или бочку, меняете стены, окна и крышу, как в Sims. В разделе «Конструктор» каркасный дом собирается по шагам из плана: прямой, Г, Т, зигзаг или крест. Программа разбирает дом на детали, считает раскрой, смету, нагрузки и тепло, рисует чертежи и собирает пакет для лесопилки или ЧПУ. House builder, timber kit CAD, dome calculator, cut list generator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../services.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <b class="logo">Домокрой</b>
+  <div id="mode" role="group" aria-label="Что строим"></div>
+  <button id="projBtn" class="proj" aria-haspopup="dialog"><span id="projName">Загружаю дом</span><svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+  <button id="undo" class="ic" aria-label="Отменить" title="Отменить, Ctrl+Z"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M7 4L3 8l4 4M3.500 8H12a4 4 0 0 1 0 8H8" fill="none" stroke="currentColor" stroke-width="1.700"/></svg></button>
+  <button id="redo" class="ic" aria-label="Повторить" title="Повторить, Ctrl+Shift+Z"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M13 4l4 4-4 4M16.500 8H8a4 4 0 0 0 0 8h4" fill="none" stroke="currentColor" stroke-width="1.700"/></svg></button>
+  <nav id="nav" aria-label="Разделы"></nav>
+</header>
+<main id="main">
+  <section id="stage">
+    <div id="view"><p id="load">Собираю детали дома…</p></div>
+    <img id="refOver" alt="" hidden>
+    <div id="hud"></div>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <div id="tools"></div>
+    <div id="delta" role="status" hidden></div>
+  </section>
+  <aside id="side" aria-label="Параметры"></aside>
+  <section id="dock" aria-label="Каталог"><div id="ask" hidden></div><div id="dockIn"></div></section>
+  <section id="page" hidden></section>
+  <section id="items" hidden></section>
+</main>
+<dialog id="dlg"></dialog>
+<script type="module" src="ui/app.js"></script>
+<script src="../nav.js" data-app="domokroy"></script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><title>Студия роликов о домах</title>
+<meta name="claude:search" content="Видеостудия для коротких вертикальных роликов о проектировании домов. Пользователь выбирает сюжет, настраивает 3D-дом, пишет или генерирует сценарий, озвучивает русским голосом, записывает себя и сохраняет MP4. Слева синее поле с кадром и лентой сцен, справа панель настроек. Видеоредактор, генератор рилсов, монтаж шортсов.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../services.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&family=Oswald:wght@700&family=Russo+One&family=Unbounded:wght@800&display=swap">
+<link rel="stylesheet" href="style.css"><link rel="icon" href="data:,">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","mediabunny":"./vendor/mediabunny.js"}}</script>
+</head><body>
+<claude-header class="top"><h1>Студия роликов</h1><select id="proj" aria-label="Проект"></select><button id="newp">Новый</button><button id="undo" aria-label="Отменить" title="Отменить">↶</button><button id="redo" aria-label="Вернуть" title="Вернуть">↷</button><span id="saved" role="status"></span><button id="goexp" class="pri">Сохранить видео</button></claude-header>
+<main>
+<section id="stage"><div id="frame"><canvas id="cv" width="540" height="960"></canvas><p id="boot">Собираю первый кадр…</p></div>
+<div id="ctl"><button id="play" aria-label="Смотреть">▶</button><input id="seek" type="range" min="0" max="1" step="0.001" value="0" aria-label="Время"><output id="time">0:00</output></div>
+<div id="strip" role="listbox" aria-label="Сцены"></div></section>
+<section id="side"><nav id="tabs" role="tablist"></nav><div id="panel"></div></section>
+</main>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<dialog id="dlg"></dialog>
+<input type="file" id="file" hidden>
+<script type="module" src="js/app.js"></script>
+<script src="../nav.js" data-app="studio"></script>
+</body></html>

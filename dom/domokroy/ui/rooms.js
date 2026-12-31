@@ -1,0 +1,17 @@
+// Блок «Помещения»: названия, назначение, площади, сдвиг перегородок, радиусы дуг и эркеров
+import { lay, roomsOf, roomAreas, moveEdge, baysOf } from '../engine/rooms.js';
+import { ROOM_USES } from '../engine/furnish.js';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])), f1 = v => v.toFixed(1).replace('.', ','), m2 = v => (v / 1000).toFixed(2).replace('.', ',') + ' м';
+const step = (k, l, v) => `<div class="row rmw"><span>${l}</span><span class="rms"><button class="btn" data-rm="${k}:-100" aria-label="Уменьшить: ${l}">−</button><output>${v}</output><button class="btn" data-rm="${k}:100" aria-label="Увеличить: ${l}">+</button></span></div>`;
+let openF = 0;
+export function roomsHtml(m) {
+  const p = m.p, R = roomsOf(p), A = roomAreas(p), W = lay(p), SN = { front: 'впереди', back: 'сзади', left: 'слева', right: 'справа' }; let h = `<div class="rooms"><h2>Помещения</h2><p class="note" style="margin-bottom:10px">Стрелки двигают перегородку на 10 см: каркас, балки и двери пересчитаются. Несущие держат перекрытие.</p>`;
+  for (let f = 0; f < (p.floors || 1); f++) { const L = R.map((r, i) => ({ r, i })).filter(q => q.r.f === f), nm = (x, z) => L.find(({ r }) => x > r.x && x < r.x + r.w && z > r.z && z < r.z + r.d)?.r.n || '', seen = new Set();
+    h += `<details data-rf="${f}" ${f === openF ? 'open' : ''}><summary>${f + 1} этаж, ${f1(L.reduce((s, q) => s + A[q.i], 0))} м²</summary>${L.map(({ r, i }) => `<div class="rmr"><input data-rn="${i}" maxlength="32" value="${esc(r.n)}" aria-label="Название помещения"><select data-ru="${i}" aria-label="Назначение: ${esc(r.n)}">${Object.entries(ROOM_USES).map(([k, v]) => `<option value="${k}" ${k === r.u ? 'selected' : ''}>${v}</option>`).join('')}</select><output>${f1(A[i])} м²</output></div>`).join('')}<h3>Перегородки</h3>${W.filter(w => w.f === f && !(p.walls || []).some(q => q.c === w.c && w.ax === 'z')).map(w => { const k = w.ax + Math.round(w.c); if (seen.has(k)) return ''; seen.add(k); const c = (w.a + w.b) / 2 + 130, [a, b] = w.ax === 'x' ? [nm(c, w.c + 200), nm(c, w.c - 200)] : [nm(w.c - 200, c), nm(w.c + 200, c)]; return step(`w:${f}:${w.ax}:${w.c}`, `${w.bear ? 'Несущая: ' : ''}${[a, b].filter(Boolean).map(esc).join(' | ')}`, m2(w.ax === 'x' ? p.L - w.c : w.c)); }).join('')}</details>`; }
+  const B = baysOf(p); if (B.length) h += `<h3>Полукруглые эркеры</h3>${B.map(b => step(`b:${b.i}:r`, `Радиус, ${SN[b.side]}`, m2(b.r)) + step(`b:${b.i}:at`, `Положение, ${SN[b.side]}`, m2(b.at))).join('')}`; if (p.arcs?.length) h += `<h3>Дуговые стены</h3>${p.arcs.map((a, i) => step(`a:${i}:r`, `${esc(a.n || 'Дуга')}, ${(a.f || 0) + 1} этаж`, m2(a.r))).join('')}`;
+  return h + '</div>';
+}
+// правка проекта; false — так сделать нельзя
+export function roomsAct(m, k) { const p = m.p, [t, a, b, c, d] = k.split(':'); if (t === 'w') { openF = +a; return moveEdge(p, +a, b, +c, b === 'x' ? -d : +d); } if (t === 'b') { const q = baysOf(p)[+a], v = q[b] + +c; if (b === 'r' && (v < 1500 || v > 4000)) return false; p.bays[+a][b] = v; const n = baysOf(p)[+a]; if (Math.abs(n[b] - v) > 1) { p.bays[+a][b] = q[b]; return false; } return true; } if (t === 'a') { const q = p.arcs[+a], v = q.r + +c; if (v < 900 || v > 4000) return false; q.r = v; return true; } return false; }
+export function roomsSet(m, i, key, v) { const R = roomsOf(m.p).map(({ i: _, ...r }) => r); if (!R[i]) return; R[i][key] = v; m.p.rooms = R; }
+export const roomsFloor = f => { openF = f; };

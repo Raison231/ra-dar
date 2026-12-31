@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><title>Дом под ключ</title>
+<meta name="claude:search" content="Общая главная трёх связанных приложений: конструктор домов, предметов и техники «Домокрой», платформа сборных моделей «Стык» и студия роликов о домах. Человек выбирает, что строить, и открывает нужный раздел. Сверху большой 3D-вид виллы с бассейном, ниже цветные полосы приложений. App launcher, hub, start page.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#161d1a);--ink:light-dark(#17211d,#eef1ea);--mut:light-dark(#56615b,#a7b2ab);--line:light-dark(#dcdfd8,#35403a);--red:#cf3518}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Onest,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1,h2{font-weight:700;line-height:1.05;letter-spacing:-.02em;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(30px,4vw,42px)}
+a{color:inherit}:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+.in{width:min(1240px,100% - 40px);margin:auto}
+.top{padding:30px 0 24px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px 48px;align-items:end}.top p{color:var(--mut);max-width:46ch}
+.hero{display:block;width:100%;height:clamp(230px,46vh,480px);object-fit:cover}
+.go{display:inline-flex;align-items:center;min-height:50px;padding:0 24px;border-radius:10px;background:var(--red);color:#fff;font-weight:600;text-decoration:none}.go:hover{filter:brightness(1.1)}
+.head{display:flex;flex-wrap:wrap;gap:16px 32px;justify-content:space-between;align-items:center;padding:34px 0 22px}.head p{margin-top:8px;color:var(--mut);max-width:60ch}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 22px;padding-bottom:60px}
+.modes a{text-decoration:none}.modes img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:10px;background:#e8e8e2}
+.modes h3{margin-top:12px;font-size:20px}.modes a:hover h3{color:light-dark(#cf3518,#ff7a5c)}.modes p{color:var(--mut);font-size:16px}
+.band{color:#fff}.band .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:40px;align-items:center;min-height:430px}
+.band ul{padding-left:20px;margin:16px 0 26px}.band p{margin-top:14px}.band img{display:block;width:100%;height:100%;max-height:480px;object-fit:cover}
+.styk{background:#1f3bd1}.styk .go,.studio .go{background:#fff;color:#17211d}
+.studio{background:#17357f}.studio img{object-fit:contain;justify-self:center}
+.studio .in{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}.studio img{order:-1;padding:26px 0}
+.end{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 60px;padding:52px 0 64px}.end h3{font-size:22px;margin-bottom:8px}.end p+p{margin-top:12px}
+button{font:600 16px Onest,system-ui,sans-serif;min-height:46px;padding:0 20px;border:1px solid var(--line);border-radius:10px;background:none;color:inherit;cursor:pointer}
+@media(max-width:760px){.top,.band .in,.studio .in,.end{grid-template-columns:minmax(0,1fr)}.band .in{padding-block:36px;gap:24px}.modes{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 14px}.modes p{font-size:15px}.studio img{order:0;padding:0;max-height:420px}.styk img{border-radius:10px}}
+</style><script src="services.js"></script></head><body>
+<header class="in top"><h1>Дом под ключ</h1><p>Три связанных приложения: спроектировать и разобрать на детали, собрать модель, снять об этом ролик.</p></header>
+<a href="domokroy/#villa" aria-label="Открыть виллу в Батуми в Домокрое"><img class="hero" src="img/hero.webp" alt="Вилла с бассейном и ледяными купелями в 3D"></a>
+<main>
+<section class="in"><div class="head"><div><h2>Домокрой</h2><p>Меняете дом, предмет или машину, программа сразу пересчитывает детали, раскрой, смету и чертежи.</p></div><a class="go" href="domokroy/">Открыть Домокрой</a></div><div class="modes" id="modes"></div></section>
+<section class="band styk"><div class="in"><div><h2>Стык</h2><p>Разбивает здание или природную форму на плоские детали, которые вставляются друг в друга.</p><ul><li>3D-печать, дерево или металл</li><li>проверка стыков и нагрузки</li><li>раскладка, порядок сборки и файлы для станка</li></ul><a class="go" href="styk/">Открыть Стык</a></div><img src="img/styk.webp" alt="Купол из белых пластин с дисками в узлах"></div></section>
+<section class="band studio"><div class="in"><div><h2>Студия роликов</h2><p>Собирает вертикальное видео о доме: 3D-сцены, русский диктор, музыка, субтитры.</p><ul><li>готовые сюжеты и серии с продолжением</li><li>свой дом, текст и запись себя в кадре</li><li>сохранение в MP4 прямо из браузера</li></ul><a class="go" href="studio/">Открыть студию</a></div><img src="img/studio.webp" alt="Кадр ролика: сборка купола"></div></section>
+<section class="in end"><div><h3>Claude для фото и просьб словами</h3><p>Дом по фотографии, правка словами и сценарии роликов работают через Claude по вашему ключу API. Всё остальное работает без него.</p><p><span id="ks"></span></p><p><button id="kb"></button></p></div>
+<div><h3>Где хранятся проекты</h3><p>В этом браузере на этом устройстве. На другом телефоне или компьютере их не будет, поэтому важные проекты сохраняйте файлом.</p><p>Расчёты предварительные: перед стройкой их проверяет инженер.</p></div></section>
+</main>
+<script>{
+const M=[['#dom','Дома','59 готовых домов, стены, крыши, окна','domokroy/thumbs/barn.webp'],['#rayon','Район','Участок с домами, водой и дорожками','domokroy/thumbs/lakeh.webp'],['#konstruktor','Конструктор','Каркасный дом по шагам, от плана','domokroy/thumbs/plan.webp'],['#referens','По картинке или голосу','Дом по фотографии или описанию','domokroy/thumbs/glmt.webp'],['#predmet','Предметы','Мебель и вещи по фото, словами, руками','domokroy/ui/predmet/img/krovat.webp'],['#cars','Техника','Migifabrik Cars: багги, квадроциклы, мотоциклы','domokroy/thumbs/cars/hero.webp']];
+document.getElementById('modes').innerHTML=M.map(([h,t,d,i])=>`<a href="domokroy/${h}"><img src="${i}" alt="" loading="lazy"><h3>${t}</h3><p>${d}</p></a>`).join('');
+}</script><script>{const s=document.getElementById('ks'),b=document.getElementById('kb'),d=()=>{const h=domKey.has();s.textContent=h?'Claude подключён.':'Claude не подключён.';b.textContent=h?'Отключить':'Подключить Claude'};b.onclick=async()=>{domKey.has()?domKey.forget():await domKey.ask();d()};d()}</script>
+</body></html>
