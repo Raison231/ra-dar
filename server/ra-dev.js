@@ -4,6 +4,7 @@
 'use strict';
 const crypto = require('node:crypto'), D = require('./ra-dev-cat');
 module.exports = function install({ route, json, body, clip, limited, ipOf, userOf, IB }) {
+  route('GET', '/api/dev', (q, s) => json(s, 200, { ok: true })); // проверка снаружи, что раздел на сервере
   route('POST', '/api/dev/ask', async (q, s) => {
     if (limited(ipOf(q), 'dv', 12)) return json(s, 429, { error: 'Слишком много заявок подряд. Попробуй через 10 минут' });
     const b = await body(q, 2e4), u = userOf(q), kind = b.kind === 'ask' ? 'ask' : 'order', name = clip(b.name, 60).trim(), contact = clip(b.contact, 80).trim(), text = clip(b.text, 3000).trim();
