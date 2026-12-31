@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0E0D11">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="ra-ui.css?v=20261228k">
+<link rel="stylesheet" href="ra-ui.css?v=20261231t">
 <style>
 main{padding-bottom:50px}
 .cover{position:relative;height:clamp(170px,28vw,300px);border-radius:0 0 36px 36px;overflow:hidden;margin:0 -18px;isolation:isolate;color:var(--gold);
@@ -20,12 +20,12 @@ main{padding-bottom:50px}
 .nm{margin-top:14px;padding:0 4px}.nm h1{font-size:clamp(34px,6vw,56px);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .vf{width:30px;height:30px;flex:none}.nm .role{color:var(--mu);font-size:15px;margin-top:10px}.nm p{font-size:16px;max-width:62ch;margin:10px 0 0;color:color-mix(in srgb,var(--fg) 85%,transparent)}
 .stt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;margin:20px 0;border-radius:22px;overflow:hidden;border:1px solid var(--ln);background:var(--ln)}
-.stt button{all:unset;cursor:pointer;background:var(--bg);padding:16px 8px;text-align:center}.stt b{display:block;font:800 clamp(22px,4vw,30px) var(--num);letter-spacing:-.05em}.stt span{font-size:12px;color:var(--mu)}
+.stt button{all:unset;cursor:pointer;background:var(--bg);padding:16px 3px;text-align:center;box-sizing:border-box;min-width:0}@media(max-width:560px){.stt button span{font-size:10.5px;letter-spacing:-.02em;display:block;line-height:1.25}}.stt b{display:block;font:800 clamp(22px,4vw,30px) var(--num);letter-spacing:-.05em}.stt span{font-size:12px;color:var(--mu)}
 .cta{display:grid;grid-template-columns:1.3fr 1fr auto;gap:8px}.cta .btn{min-height:54px}
 #fol.on{background:none;color:var(--fg);border-color:color-mix(in srgb,var(--gold) 55%,transparent)}
 .livebar{display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:20px;border:1px solid color-mix(in srgb,#FF4B3E 35%,transparent);background:color-mix(in srgb,#FF4B3E 6%,transparent);margin-top:14px}.livebar i{width:9px;height:9px;border-radius:50%;background:#FF4B3E;animation:lv 1.6s infinite;flex:none}@keyframes lv{50%{opacity:.3}}
 .hl{display:flex;gap:16px;overflow-x:auto;padding:22px 2px 6px;scrollbar-width:none}.hl::-webkit-scrollbar{display:none}
-.hi{flex:none;width:78px;text-align:center;font-size:12px;font-weight:700;color:var(--mu)}.hi .c{position:relative;width:72px;height:72px;border-radius:50%;padding:2.5px;background:conic-gradient(from 200deg,var(--gold),#fff5df,var(--gold),#6f5733,var(--gold));margin:0 auto 7px}
+.hi{flex:none;width:92px;text-align:center;font-size:11.5px;font-weight:700;color:var(--mu)}.hi .c{position:relative;width:72px;height:72px;border-radius:50%;padding:2.5px;background:conic-gradient(from 200deg,var(--gold),#fff5df,var(--gold),#6f5733,var(--gold));margin:0 auto 7px}
 .hi .c span{width:100%;height:100%;border-radius:50%;background:var(--ink2);display:grid;place-items:center;font-size:28px;border:3px solid var(--bg)}:root[data-theme=light] .hi .c span{background:#fff}
 .hi .c b{position:absolute;right:-2px;top:-2px;font:800 9px var(--ui);background:#FF4B3E;color:#fff;padding:2px 5px;border-radius:6px}
 .tb{display:flex;gap:4px;margin:14px -18px 0;padding:8px 18px;position:sticky;top:calc(60px + env(safe-area-inset-top));z-index:5;overflow-x:auto;scrollbar-width:none;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--ln)}
@@ -86,7 +86,7 @@ main{padding-bottom:50px}
  <div id="tab"></div>
  </section>
 </main>
-<script src="packs.js?v=20261228k"></script><script src="ra-api.js?v=20261231zz"></script><script src="ra-shell.js?v=20261231b"></script><script src="ra-emblem.js?v=20261228k"></script><script src="ra-tests.js?v=20261228k"></script><script src="ra-modules.js?v=20261228v"></script>
+<script src="packs.js?v=20261228k"></script><script src="ra-api.js?v=20261231zz"></script><script src="ra-shell.js?v=20261231b"></script><script src="ra-emblem.js?v=20261228k"></script><script src="ra-tests.js?v=20261231t"></script><script src="ra-modules.js?v=20261228v"></script>
 <script>
 (() => {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], esc = raEsc, toast = raToast;

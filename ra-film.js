@@ -13,7 +13,7 @@ html[data-film]{scroll-snap-type:y proximity;overscroll-behavior-y:none}
 #film .sc.lk{display:none}
 #film .osv{width:clamp(96px,22vw,140px);height:auto;filter:drop-shadow(0 0 24px rgba(255,178,26,.35))}
 #film .sw{position:absolute;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3;display:flex;flex-direction:column;align-items:center;gap:2px;font:800 10.5px/1.2 var(--ui);letter-spacing:.14em;text-transform:uppercase;color:rgba(241,238,230,.5);cursor:pointer;opacity:0;transition:opacity .6s 1.4s;text-align:center;max-width:80vw}
-#film .sc.on .sw{opacity:1}#film .sw em{font-style:normal;letter-spacing:0;text-transform:none;font-size:12.5px;color:rgba(241,238,230,.75);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:80vw}
+#film .sc.on .sw{opacity:1}#film .sw em{display:block;font-style:normal;letter-spacing:0;text-transform:none;font-size:12.5px;color:rgba(241,238,230,.75);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:80vw}
 #film .sw svg{animation:fsw 1.6s ease-in-out infinite;color:${AC}}@keyframes fsw{0%,100%{transform:translateY(0);opacity:.5}50%{transform:translateY(7px);opacity:1}}
 #film .in>.sw{position:relative;left:auto;bottom:auto;transform:none;margin:22px auto 0;padding:14px 0 4px;width:min(560px,100%);max-width:none}#film .sc.tall .in>.sw{margin-top:34px;padding-top:18px;border-top:1px dashed rgba(255,178,26,.25)}
 #film .sc.tall .in{padding-bottom:4px}
@@ -41,7 +41,7 @@ ${Array.from({length:10},(_,i)=>`#film .sc.on .bk>*:nth-child(${i+1}){transition
 #film .dt{display:flex;gap:min(6px,1vw);flex-wrap:nowrap;justify-content:center;font:700 min(92px,8.4vw)/1 var(--num)}
 #film .dt span{display:inline-grid;place-items:center;width:1.05em;height:1.3em;border-radius:.18em;background:rgba(255,178,26,.06);border:1px solid rgba(255,178,26,.3);color:${AC};opacity:0;transform:translateY(-40px) rotateX(70deg);transition:all .7s cubic-bezier(.3,1.4,.5,1)}
 #film .dt span.p{width:.4em;background:none;border:0}#film .sc.on .dt span{opacity:1;transform:none}
-#film .sum{font:700 clamp(18px,3.6vw,32px)/1.6 var(--num);text-align:center;color:var(--mu)}#film .sum b{color:${AC}}
+#film .sum{font:700 clamp(14px,3.9vw,32px)/1.6 var(--num);text-align:center;color:var(--mu);white-space:nowrap}#film .sw em::first-letter{text-transform:uppercase}#film .sum b{color:${AC}}
 #film .chain{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;font:700 clamp(22px,4vw,34px) var(--num)}
 #film .chain b{display:inline-grid;place-items:center;min-width:1.9em;height:1.9em;padding:0 .35em;border-radius:14px;border:1px solid rgba(255,178,26,.5);background:rgba(255,178,26,.1);color:${AC};box-shadow:0 0 24px rgba(255,178,26,.25)}#film .chain i{font-style:normal;opacity:.4}
 #film .mx{margin:0;width:100%;max-width:1100px}
@@ -83,7 +83,9 @@ ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(i => `#film .sc.on .bk svg.viz>*:n
 #film .hint2{font-size:13.5px;color:var(--mu)}
 #fctl{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:45;display:flex;flex-direction:column;gap:8px;width:min(560px,calc(100% - 20px));padding:10px 12px;border-radius:22px;background:rgba(14,13,17,.86);border:1px solid rgba(255,178,26,.22);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);font-family:var(--ui);color:#F1EEE6}
 #fctl .segs{display:flex;gap:3px}#fctl .segs i{flex:1;height:4px;border-radius:3px;background:rgba(241,238,230,.16);overflow:hidden;cursor:pointer;position:relative}#fctl .segs i b{position:absolute;inset:0;width:0;background:${AC};border-radius:3px}#fctl .segs i.done b{width:100%}#fctl .segs i.cp{flex:0 0 7px;background:rgba(255,178,26,.35)}#fctl .segs i.lk{opacity:.35}
-#fctl .ctr{display:flex;align-items:center;gap:4px}#fctl .lbl{flex:1;font:700 13px/1.2 var(--ui);color:rgba(241,238,230,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#fctl .lbl b{color:#F1EEE6}
+#fctl .ctr{display:flex;align-items:center;gap:4px}#fctl .lbl{flex:1;font:700 13px/1.2 var(--ui);color:rgba(241,238,230,.6);overflow:hidden}#fctl .lbl b{display:block;color:#F1EEE6;font-size:11.5px;opacity:.6;white-space:nowrap}#fctl .lbl span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#F1EEE6}
+#ffade{position:fixed;left:0;right:0;bottom:0;height:calc(136px + env(safe-area-inset-bottom));z-index:43;pointer-events:none;background:linear-gradient(180deg,transparent,rgba(7,8,10,.92) 42%,#07080A 70%)}
+@media(max-width:640px){#fctl .ctr{gap:0}#fctl .lbl{font-size:12.5px;line-height:1.25;padding-right:4px}#fctl button{padding:0 9px}#fctl .lg0{display:none}}@media(min-width:641px){#fctl .sm0{display:none}}
 #fctl button{min-height:36px;padding:0 10px;border-radius:999px;border:0;background:none;color:inherit;font:800 13px var(--ui);cursor:pointer;display:inline-flex;gap:6px;align-items:center}#fctl button.on{background:${AC};color:#07080A}
 #fbar{position:fixed;left:0;top:0;height:3px;z-index:60;background:linear-gradient(90deg,#FF6A55,${AC});width:0;transition:width .4s}
 @media(prefers-reduced-motion:reduce){#film .a,#film .bk>*{transition:none!important;opacity:1!important;transform:none!important;filter:none!important}}
@@ -144,10 +146,10 @@ html[data-film] body{overflow:hidden;height:100%;overscroll-behavior:none}
         <div class="fk">5-е число · после сути · куда ты растёшь</div>
         <div class="chain" style="font-size:22px;justify-content:flex-start">${M.P.map(p => `<b>${p.v}</b>`).join('<i>+</i>')}<i>=</i>${M.WC.map((x, j) => `<b>${x}</b>${j < M.WC.length - 1 ? '<i>→</i>' : ''}`).join('')}</div>
         <h3 class="t2">${esc(e5.noun)} · ${esc(e5.el)}</h3>
-        <p style="margin:0">Это энергия следующего уровня: ${esc(e5.ess)}. Когда суть (${core.fin}) прожита, жизнь начинает просить большего — ${esc(e5.gift)}. Так тебя чувствуют люди ещё до слов.</p>
+        <p style="margin:0">Это энергия следующего уровня: ${esc(e5.ess)}. Когда суть (${core.fin}) прожита, жизнь начинает просить большего — ${esc(e5.can)}. Так тебя чувствуют люди ещё до слов.</p>
         <p style="margin:0;color:var(--mu)">Тень витка: ${esc(e5.shadow)}. Вопрос витка: «${esc(e5.q[0])}»</p></div></div>
       <div class="grid2" style="margin-top:12px">
-        <div class="card"><h4>мост · от себя к миссии</h4><p><b style="font:700 20px var(--num)">${M.P[3].v} − ${M.P[0].v} = ${M.BC.join(' → ')}</b><br>Чтобы из «${esc(M.P[0].arch.name)}» дойти до «${esc(core.arch.name)}», нужна энергия ${M.bridge}: ${esc(eb.ess)}. Главный навык жизни — ${esc(eb.gift)}.</p></div>
+        <div class="card"><h4>мост · от себя к миссии</h4><p><b style="font:700 20px var(--num)">${M.P[3].v} − ${M.P[0].v} = ${M.BC.join(' → ')}</b><br>Чтобы от роли «${esc(M.P[0].arch.name)}» дойти до роли «${esc(core.arch.name)}», нужна энергия ${M.bridge}: ${esc(eb.ess)}. Главный навык жизни — ${esc(eb.can)}.</p></div>
         <div class="card"><h4>тип кода</h4><p><b>${tl[0]}</b> — ${tl[1]}</p><div class="tail" style="margin-top:10px">${M.tail.map(x => `<span>${x}</span>`).join('')}</div><p style="font-size:13px;margin-top:6px;color:var(--mu)">Хвост спирали: шесть витков роста от числа реализации.</p></div>
         <div class="card"><h4>скрытые цифры · помощники</h4><p>${M.hidden.length ? `<b>${M.hidden.join(' · ')}</b> — их нет в коде, но они живут в суммах: ${M.hidden.map(d => esc(E[d].noun.toLowerCase())).join(', ')}. Включаются в процессе, а не на поверхности.` : 'Все цифры проводников уже есть в коде — система замкнута сама на себя.'}</p></div>
         <div class="card"><h4>тихие цифры · зоны обучения</h4><p>${M.quiet.length ? `<b>${M.quiet.join(' · ')}</b> — нет нигде: ${M.quiet.map(d => esc(E[d].noun.toLowerCase())).join(', ')}. Эти энергии легче «одолжить» у людей, у которых они в ядре, — ищи их в «Связях».` : 'Во всей системе звучат все десять цифр — редкая полнота.'}</p></div>
@@ -158,10 +160,11 @@ html[data-film] body{overflow:hidden;height:100%;overscroll-behavior:none}
   const extHTML = M => authed() ? `<div class="tb">${extBody(M)}</div>` : `<div class="lock" style="position:relative"><div class="tb">${extBody(M)}</div><div class="veil"><div class="vc">${lockSvg}<div class="lv">уровень 2 · бесплатно после входа</div><h2 class="t2">Пятая энергия и числа целого</h2><p style="margin:0;color:var(--mu)">Число целого, мост к миссии, тип кода и хвост спирали, скрытые помощники и зоны обучения. Разбор сохранится в профиле.</p><button class="btn pri" data-login>Войти и открыть</button><p class="hint2" style="margin:0">Нет аккаунта? Регистрация — 20 секунд.</p></div></div></div>`;
   let CONTACT = { tg: 'iphonra', wa: '375445457757' };
   const myName = () => { try { const u = JSON.parse(localStorage.getItem('ra-user') || 'null'); return (u && (u.name || (u.user && u.user.name) || u.login)) || NM; } catch (e) { return NM; } };
-  function raMsg(M) {
+  function raMsg(M, cnt) {
+    cnt = cnt || LIST.filter(x => !x.card).length;
     const nm = myName(), P = M.P;
     return `Приветствую, Александр!${nm ? ' Меня зовут ' + nm + '.' : ''}
-Я прошёл бесплатный разбор по вашей системе РаДар на ra-dar.club — раскрыто 66,7%: три уровня и ${LIST.filter(x => !x.card).length} модулей.
+Я прошёл бесплатный разбор по вашей системе РаДар на ra-dar.club — раскрыто 66,7%: три уровня и ${(n => n + ' ' + (n % 100 > 10 && n % 100 < 20 ? 'модулей' : n % 10 === 1 ? 'модуль' : n % 10 > 1 && n % 10 < 5 ? 'модуля' : 'модулей'))(cnt)}.
 
 Дата рождения: ${M.ds}
 Мой код: ${M.c.str}
@@ -170,9 +173,9 @@ html[data-film] body{overflow:hidden;height:100%;overscroll-behavior:none}
 
 Хотел бы узнать о полноценном глобальном разборе и записаться на личную консультацию.`;
   }
-  function paidHTML(M) {
+  function paidHTML(M, cnt) {
     const items = [['Двойные и тройные числа', `полная цепочка каждой позиции (${M.P.map(p => p.ch.join('→')).join(' · ')}) — что даёт каждый фильтр`], ['Взаимосвязи 4 чисел', '6 пар: где числа поддерживают друг друга, а где конфликт и самосаботаж'], ['Карта денег', 'каналы дохода по коду: на чём ты зарабатываешь легко, а где сливаешь'], ['Карта отношений', 'какие коды тебе подходят — с подбором людей из «Связей»'], ['Личный год и 12 месяцев', 'прогноз по циклам: когда запускать, когда закрывать'], ['Живая консультация', 'ответы Александра Ра на твои вопросы — голосом, лично']];
-    const msg = raMsg(M), tx = encodeURIComponent(msg), tg = CONTACT.tg || 'iphonra';
+    const msg = raMsg(M, cnt), tx = encodeURIComponent(msg), tg = CONTACT.tg || 'iphonra';
     const tgSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M21.5 3.6 2.9 10.8c-1.3.5-1.3 1.2-.2 1.5l4.8 1.5 1.8 5.6c.2.6.1.9.8.9.5 0 .7-.2 1-.5l2.3-2.2 4.8 3.5c.9.5 1.5.2 1.7-.8l3.2-15c.3-1.3-.5-1.9-1.6-1.4zM8.6 13.4l9.6-6.1c.5-.3.9-.1.5.2l-8.2 7.4-.3 3.4-1.6-4.9z"/></svg>';
     const waSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.4-.2z"/></svg>';
     return `<div class="fk a">уровень 4 · с Александром Ра</div><h2 class="t1 a d1">Последняя треть — лично с автором</h2>
@@ -217,7 +220,7 @@ html[data-film] body{overflow:hidden;height:100%;overscroll-behavior:none}
       g3.forEach(([t, ix], gi) => { const real = ix.filter(i => i < n3); if (!real.length) return; if (gi) chap(t, real.map(i => D3[i].k.split(' · ')[0]).join(' · ')); real.forEach(i => push({ id: 'v' + i, t: 'Вне времени ' + (i + 1) + ' · ' + D3[i].k.split(' · ')[0], cls: 'tall', h: `<div class="in" data-l3="${i}">${RADEEP.mod3HTML(D3[i], n3, false)}</div>` })); });
     }
     chap('Уровень 4 · с Александром Ра', 'Три волны позади. Последняя треть — живой разбор с автором системы, лично.', { wave: 66.7 });
-    push({ id: 'paid', t: 'Записаться к Александру', cls: 'tall', h: `<div class="in" id="fpaid">${paidHTML(M)}</div>` });
+    push({ id: 'paid', t: 'Записаться к Александру', cls: 'tall', h: `<div class="in" id="fpaid">${paidHTML(M, L.filter(x => !x.card).length + 2)}</div>` });
     push({ id: 'end', t: 'Финал', cls: 'tall', h: `<div class="in" id="fend">${endHTML(M)}</div>` });
     /* карточки глав */
     L.forEach((x, i) => { if (!x.card) return; const items = L.filter(y => y.ch === x.ch && !y.card), more = items.slice(0, 7);
@@ -247,8 +250,8 @@ html[data-film] body{overflow:hidden;height:100%;overscroll-behavior:none}
     if (!$('#fbar')) { const b = document.createElement('div'); b.id = 'fbar'; document.body.append(b); }
     if (!$('#fctl')) {
       const c = document.createElement('div'); c.id = 'fctl';
-      c.innerHTML = `<div class="segs" id="fsegs"></div><div class="ctr"><span class="lbl" id="flbl"></span><button class="snd" id="fSnd" aria-label="Звук"></button><button id="fPrev" aria-label="Назад"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button><button id="fPlay"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg><span>Дальше сами</span></button><button id="fNext" aria-label="Дальше"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button></div>`;
-      document.body.append(c);
+      c.innerHTML = `<div class="segs" id="fsegs"></div><div class="ctr"><span class="lbl" id="flbl"></span><button class="snd" id="fSnd" aria-label="Звук"></button><button id="fPrev" aria-label="Назад"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button><button id="fPlay"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg><span class="lg0">Дальше сами</span><span class="sm0">Авто</span></button><button id="fNext" aria-label="Дальше"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button></div>`;
+      const fd = document.createElement('div'); fd.id = 'ffade'; document.body.append(fd, c);
       $('#fPlay').onclick = () => { if (playing) pause(); else { if (cur >= LIST.length - 1) goTo(0); play(); } };
       const sb = () => { $('#fSnd').innerHTML = MUTE ? '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5 6 9H3v6h3l5 4zM22 9l-6 6M16 9l6 6"/></svg>' : '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>'; }; sb();
       $('#fSnd').onclick = () => { MUTE = !MUTE; try { localStorage.setItem('ra-film-snd', MUTE ? '0' : '1'); } catch (e) {} sb(); music(!MUTE); if (!MUTE) snd('in'); };
@@ -273,11 +276,11 @@ html[data-film] body{overflow:hidden;height:100%;overscroll-behavior:none}
   function paint() {
     const S = $('#fsegs').children; for (let i = 0; i < S.length; i++) { S[i].classList.toggle('done', seen.has(i) && i !== cur); S[i].classList.toggle('lk', locked(i)); S[i].firstChild.style.width = i === cur ? (playing ? Math.min(100, (performance.now() - t0) / dur * 100) : (seen.has(i) ? 100 : 0)) + '%' : ''; }
     const x = LIST[cur] || {}, mods = LIST.filter(y => !y.card), n = mods.indexOf(x) + 1;
-    $('#flbl').innerHTML = x.card ? `<b>Глава ${x.ch + 1}</b> · ${esc(x.t)}` : `<b>Модуль ${n} из ${mods.length}</b> · ${esc(x.t || '')}`;
+    $('#flbl').innerHTML = x.card ? `<b>Глава ${x.ch + 1}</b><span>${esc(x.t)}</span>` : `<b>Модуль ${n} из ${mods.length}</b><span>${esc(cap(String(x.t || '').replace(/^(Озарение|Вне времени) \d+ · /, '')))}</span>`;
     $('#fbar').style.width = ((cur + 1) / LIST.length * 100) + '%';
   }
   function tick() { if (!playing) return; if (performance.now() - t0 >= dur) { seen.add(cur); if (cur >= LIST.length - 1 || locked(cur + 1)) { pause(); return; } goTo(cur + 1); t0 = performance.now(); dur = durOf(cur + 1); } paint(); raf = requestAnimationFrame(tick); }
-  function setBtn() { const b = $('#fPlay'); b.classList.toggle('on', playing); b.querySelector('span').textContent = playing ? 'Пауза' : 'Дальше сами'; b.querySelector('svg').innerHTML = playing ? '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>' : '<path d="M7 4l13 8-13 8z"/>'; }
+  function setBtn() { const b = $('#fPlay'); b.classList.toggle('on', playing); b.querySelector('.lg0').textContent = playing ? 'Пауза' : 'Дальше сами'; b.querySelector('.sm0').textContent = playing ? 'Пауза' : 'Авто'; b.querySelector('svg').innerHTML = playing ? '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>' : '<path d="M7 4l13 8-13 8z"/>'; }
   function play() { playing = true; t0 = performance.now(); dur = durOf(cur); setBtn(); cancelAnimationFrame(raf); tick(); }
   function pause() { playing = false; cancelAnimationFrame(raf); setBtn(); paint(); }
   /* фоновая музыка: генеративный эмбиент, заранее рендерится в WAV-петлю и играет через <audio> —
@@ -402,7 +405,7 @@ html[data-film] body{overflow:hidden;height:100%;overscroll-behavior:none}
   addEventListener('popstate', () => { if (document.documentElement.hasAttribute('data-film') && !/reading/.test(location.pathname)) location.reload(); });
   addEventListener('ra-auth', () => { if (LIST.length) refresh(); });
   addEventListener('beforeunload', () => { if (LIST.length) track(true); });
-  window.RAFilm = { start, get audio() { return MEL; } };
+  window.RAFilm = { start, model, get audio() { return MEL; } };
 
   /* прямой заход /reading?d=… (через ?m=film) */
   function boot() {

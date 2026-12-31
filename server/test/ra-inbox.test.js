@@ -24,6 +24,7 @@ test('заявка доходит в кабинет, на аккаунт и в T
   /* чужой «Старт» без ссылки получателем не станет */
   upd = [{ update_id: 1, message: { text: '/start abcdef', chat: { id: 666, type: 'private' }, from: { first_name: 'Чужой' } } }]; const url = (await call('POST', '/api/admin/inbox/link', {}, adm)).j.url, code = url.split('start=')[1];
   upd.push({ update_id: 2, message: { text: '/start ' + code, chat: { id: 77, type: 'private' }, from: { first_name: 'Александр', username: 'iphonra' } } }); const c = await until(async () => { const x = (await box()).cfg.chats; return x.length && x; }); assert.deepEqual(c, [{ id: '77', name: 'Александр (@iphonra)' }]);
+  await until(() => sent.some(m => m.text.startsWith('Готово'))); // приветствие бота уходит уже после записи получателя
   assert.equal((await call('PUT', '/api/admin/inbox/accs', { login: '@sasha' }, adm)).j.accs[0].login, 'sasha'); sent.length = 0;
 
   const db = new DatabaseSync(file); db.exec('PRAGMA busy_timeout=3000'); await call('GET', '/api/vozm/me', null, T); db.prepare("UPDATE wallet SET energy=9000, resource=9000, state=9000 WHERE uid=(SELECT id FROM users WHERE login='anna')").run();
