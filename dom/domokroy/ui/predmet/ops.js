@@ -89,7 +89,7 @@ export const toLocal = (it, p) => rotV([p[0] - it.x, p[1] - (it.y || 0), p[2] - 
 export const center = b => [(b.box[0][0] + b.box[1][0]) / 2, 0, (b.box[0][2] + b.box[1][2]) / 2];
 export function worldBox(it, box) { const a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; for (let m = 0; m < 8; m++) toWorld(it, A3.map(i => box[m >> i & 1][i])).forEach((v, i) => { a[i] = Math.min(a[i], v); b[i] = Math.max(b[i], v); }); return [a, b]; }
 export const rotateItem = (it, b, rot) => { const c = center(b), w = toWorld(it, c), n = { ...it, rot: ((rot % 360) + 360) % 360 }, r = rotV(c, n.rot); return { ...n, x: r1(w[0] - r[0]), z: r1(w[2] - r[2]) }; };
-export function placeG(g, it) { const R = v => rotV(v, it.rot || 0), E = e => typeof e === 'number' ? e : { p: toWorld(it, e.p), n: R(e.n) }; return { ...g, _t: g._t, o: toWorld(it, g.o), X: R(g.X), Y: R(g.Y), Z: R(g.Z), za: E(g.za), zb: E(g.zb) }; }
+export function placeG(g, it) { const R = v => rotV(v, it.rot || 0), E = e => typeof e === 'number' ? e : { p: toWorld(it, e.p), n: R(e.n) }; return { ...g, o: toWorld(it, g.o), X: R(g.X), Y: R(g.Y), Z: R(g.Z), za: E(g.za), zb: E(g.zb) }; }
 // Общая модель сцены: детали стоят на своих местах, марки получают номер предмета (2-С1)
 export function merge(items, bld, name) {
   const parts = [], groups = [], steps = [], H = {}, warn = [], box = [[1e9, 1e9, 1e9], [-1e9, -1e9, -1e9]]; let mass = 0, n = 0, fast = 0;
