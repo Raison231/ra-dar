@@ -71,6 +71,6 @@
     return { ids, mods, M, chapters: CH, passed, done, code: C, name: nm, arch, skills, open: mods.filter(m => m.open).length, total: mods.length, tn, F, SEC };
   }
   /* короткий итог для заявки Александру */
-  const brief = (B, ds) => [`Свобода ${pct(B.M.free)}%, архетип ${B.arch.slice(0, 2).join(' / ') || 'нет'}${B.code ? `, код ${B.code.str}` : ''}${ds ? `, дата ${ds}` : ''}`, ...['knot', 'rock', 'echo', 'loop', 'gain', 'dispute', 'skills', 'grow', 'point', 'route'].map(id => B.mods.find(m => m.id === id)).filter(m => m && m.open).map(m => `${m.name}: ${m.s}`), '', ...B.mods.filter(m => m.sec === 'sph' && m.open).map(m => `${m.name}: ${m.s}`)].join('\n');
+  const brief = (B, ds) => [`Свобода ${pct(B.M.free)}%, архетип ${B.arch.slice(0, 2).join(' / ') || 'нет'}${B.code ? `, код ${B.code.str}` : ''}${ds ? `, дата ${ds}` : ''}`, ...['knot', 'rock', 'echo', 'loop', 'gain', 'dispute', 'skills', 'grow', 'point', 'route'].map(id => B.mods.find(m => m.id === id)).filter(m => m && m.open).map(m => { const x = m.s.replace(/^(Опоры|Повторяется|Навык роста|Точка сборки|90 дней|Главный узел|Выгода узла):\s*/, ''); return `${m.name}: ${x}`; }), '', ...B.mods.filter(m => m.sec === 'sph' && m.open).map(m => `${m.name}: ${m.s}`)].join('\n');
   return { build, brief, SEC, pct, lvl, LV, plural, cap, low };
 });

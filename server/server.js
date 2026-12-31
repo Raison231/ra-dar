@@ -109,7 +109,7 @@ route('POST', '/api/results', async (q, s) => {
   if (limited(ipOf(q), 'r', 20)) return json(s, 429, { error: 'Слишком часто. Попробуйте позже.' });
   const b = await body(q), name = clip(b.name, 60).trim(); if (!name) return json(s, 400, { error: 'name' });
   const card = typeof b.card === 'string' && b.card.startsWith('data:image/') && b.card.length < 600000 ? b.card : '';
-  const data = JSON.stringify({ v: (b.v || []).slice(0, 12).map(Number), charge: (b.charge || []).slice(0, 20), answers: (b.answers || []).slice(0, 20).map(a => ({ q: clip(a.q, 300), pick: clip(a.pick, 200), text: clip(a.text, 1500), charge: +a.charge || 0, sinc: a.sinc == null ? null : +a.sinc, tension: a.tension == null ? null : +a.tension, ev: (a.ev || []).slice(0, 12).map(e => clip(e, 120)) })), face: b.face || null, traits: (b.traits || []).slice(0, 10), insights: (b.insights || []).slice(0, 10).map(x => clip(x, 400)), role: clip(b.role, 10), dur: +b.dur || 0, ua: clip(q.headers['user-agent'], 160) });
+  const data = JSON.stringify({ v: (b.v || []).slice(0, 12).map(Number), charge: (b.charge || []).slice(0, 20), answers: (b.answers || []).slice(0, 20).map(a => ({ q: clip(a.q, 300), pick: clip(a.pick, 200), text: clip(a.text, 1500), charge: +a.charge || 0, w: a.w && typeof a.w === 'object' ? Object.fromEntries(Object.entries(a.w).slice(0, 12).filter(([k, x]) => /^[a-z]{2,8}$/.test(k) && Number.isFinite(x)).map(([k, x]) => [k, Math.max(-2, Math.min(2, x))])) : undefined, sinc: a.sinc == null ? null : +a.sinc, tension: a.tension == null ? null : +a.tension, ev: (a.ev || []).slice(0, 12).map(e => clip(e, 120)) })), face: b.face || null, traits: (b.traits || []).slice(0, 10), insights: (b.insights || []).slice(0, 10).map(x => clip(x, 400)), role: clip(b.role, 10), ds: /^\d{2}\.\d{2}\.\d{4}$/.test(b.ds || '') ? b.ds : '', dur: +b.dur || 0, ua: clip(q.headers['user-agent'], 160) });
   const uo = userOf(q);
   const r = db.prepare('INSERT INTO results(at,name,contact,pack,pack_title,arch,free,top,mode,data,card,ip,user_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run(Date.now(), name, clip(b.contact, 80).trim(), clip(b.pack, 40), clip(b.packTitle, 80), clip(b.arch, 40), +b.free || 0, JSON.stringify((b.top || []).slice(0, 3).map(x => clip(x, 40))), clip(b.mode, 12), data, card, ipOf(q), uo ? uo.id : null);
   if (uo) db.prepare('UPDATE users SET arch=?, phi=? WHERE id=?').run(clip(b.arch, 40), +b.free || 0, uo.id);
@@ -218,7 +218,7 @@ A('GET', '/api/admin/users/:id', (q, s, a, p) => { const u = db.prepare('SELECT 
 A('PATCH', '/api/admin/users/:id', async (q, s, a, p) => { const b = await body(q, 8e3), u = db.prepare('SELECT * FROM users WHERE id=?').get(+p.id); if (!u) return json(s, 404, {}); if (b.role != null && ['user', 'moderator'].includes(b.role)) db.prepare('UPDATE users SET role=? WHERE id=?').run(b.role, u.id);
   db.prepare('UPDATE users SET status=?, badges=? WHERE id=?').run(clip(b.status ?? u.status, 30), JSON.stringify((b.badges || JSON.parse(u.badges || '[]')).slice(0, 12).map(x => clip(x, 40))), u.id); json(s, 200, pubUser(db.prepare('SELECT * FROM users WHERE id=?').get(u.id))); });
 A('DELETE', '/api/admin/users/:id', (q, s, a, p) => { db.prepare("DELETE FROM sessions WHERE kind='user' AND uid=?").run(+p.id); db.prepare('DELETE FROM follows WHERE uid=?').run(+p.id); db.prepare('UPDATE results SET user_id=NULL WHERE user_id=?').run(+p.id); db.prepare('DELETE FROM users WHERE id=?').run(+p.id);
-  for (const t of ['cab_profiles', 'wallet', 'wallet_log', 'vozm_open', 'vozm_state', 'game_hero', 'inbox']) try { db.prepare(`DELETE FROM ${t} WHERE uid=?`).run(+p.id); } catch (e) {} // номер аккаунта может достаться новому человеку
+  for (const t of ['cab_profiles', 'wallet', 'wallet_log', 'vozm_open', 'vozm_state', 'game_hero', 'inbox', 'karta']) try { db.prepare(`DELETE FROM ${t} WHERE uid=?`).run(+p.id); } catch (e) {} // номер аккаунта может достаться новому человеку
   try { db.prepare("UPDATE shop_orders SET uid=0, login='', contact='' WHERE uid=?").run(+p.id); } catch (e) {}
   try { db.prepare("UPDATE buys SET uid=0, login='', contact='', note='' WHERE uid=?").run(+p.id); } catch (e) {}
   try { db.prepare("UPDATE art_orders SET uid=0, login='', contact='', place='', msg='', status=CASE status WHEN 'new' THEN 'off' ELSE status END WHERE uid=?").run(+p.id); } catch (e) {} json(s, 200, { ok: true }); });
@@ -248,6 +248,8 @@ require('./ra-art')({ db, dir: path.join(path.dirname(DB_PATH), 'art'), route, A
 
 /* «Мои покупки»: курсы, консультации, клуб и другое, что оформлено вне сайта. Счётчики для меню */
 require('./ra-buys')({ db, route, A, json, body, clip, limited, ipOf, userOf, emit, SUBS, IB });
+/* карта личности: снимок, достижение за все тесты, аналитика для Александра */
+require('./ra-karta')({ db, route, A, json, body, clip, limited, ipOf, userOf, emit, SUBS, W, IB });
 
 /* ---------- сервер ---------- */
 http.createServer(async (req, res) => {

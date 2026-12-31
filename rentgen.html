@@ -9,7 +9,7 @@
 <meta property="og:title" content="Рентген Ра — 10 вопросов, которые видят тебя насквозь">
 <meta name="theme-color" content="#07080A">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="kl/style.css?v=20261231k">
 <style>
 :root{color-scheme:dark;--bg:#07080A;--fg:#F1EEE6;--mu:rgba(241,238,230,.6);--ln:rgba(241,238,230,.12);--cd:rgba(241,238,230,.045);--ac:#FFB21A;--acT:#FFB21A;--on:#07080A;--bad:#FF6A55;--ok:#7BE0A6;--ui:"Manrope",system-ui,sans-serif;--num:"JetBrains Mono",ui-monospace,monospace}
 :root[data-theme=light]{color-scheme:light;--bg:#F3EFE6;--fg:#0C0D10;--mu:rgba(12,13,16,.62);--ln:rgba(12,13,16,.14);--cd:rgba(12,13,16,.045);--acT:#8A5A00;--bad:#C2361F;--ok:#1E8A50}
@@ -308,7 +308,7 @@ body.vert .qt{font-size:clamp(28px,4.6vh,44px)}
 <div class="toast" id="toast"></div>
 
 <script src="packs.js?v=20261228k"></script>
-<script src="ra-api.js?v=20261231zz"></script><script src="ra-shell.js?v=20261231b"></script><script src="ra-emblem.js?v=20261228k"></script><script src="server/ra-karta-core.js?v=20261231k"></script><script src="ra-tests.js?v=20261231t"></script><script src="ra-modules.js?v=20261228v"></script><script src="ra-club.js?v=20261228k"></script><script src="ra-log.js?v=20261228k"></script><script src="ra-code.js?v=20261231t"></script><script>RAShell('tests', { bar: false })</script>
+<script src="ra-api.js?v=20261231k"></script><script src="ra-shell.js?v=20261231k"></script><script src="ra-emblem.js?v=20261228k"></script><script src="server/ra-karta-core.js?v=20261231k"></script><script src="ra-tests.js?v=20261231k"></script><script src="ra-modules.js?v=20261231k"></script><script src="ra-club.js?v=20261228k"></script><script src="ra-log.js?v=20261228k"></script><script src="ra-code.js?v=20261231t"></script><script src="kl/texts.js?v=20261231k"></script><script src="kl/build.js?v=20261231k"></script><script src="kl/data.js?v=20261231k"></script><script src="kl/viz.js?v=20261231k"></script><script src="kl/ui.js?v=20261231k"></script><script>RAShell('tests', { bar: false })</script>
 <script>
 (() => {
 'use strict';
@@ -523,7 +523,8 @@ function intro() {
   const PK = RA.packs(ST.pub); if (!ST.pack) ST.pack = PK.find(p => p.id === (QS.get('pack') || (ST.pub && ST.pub.state && ST.pub.state.activePack))) || PK[0];
   const W = { name: host ? '' : (acc ? (acc.name || acc.login) : RA.me().name || ''), contact: host ? '' : (acc ? (acc.contact || '') : RA.me().contact || '') };
   const QIN = ['text', 'voice', 'video'].includes(QS.get('in')) ? QS.get('in') : null, RS = window.RAT ? RAT.state() : null;
-  if (window.RAT && ST.pack && RAT.isLocked(ST.pack, RS)) { toast('Этот тест откроется после Рентгена — начнём с него'); ST.pack = PK.find(p => p.id === RAT.FIRST) || PK[0]; }
+  if (window.RAT && ST.pack && RAT.isLocked(ST.pack, RS)) { const why = RAT.lockWhy(ST.pack, RS); ST.pack = RS.passed.size ? PK.find(p => !RAT.isLocked(p, RS) && !RS.passed.has(p.id)) || PK[0] : PK.find(p => p.id === RAT.FIRST) || PK[0]; toast(`${why}. Сейчас открыт «${ST.pack.n}»`); }
+  if (!host && window.RAKD) RAKD.load();
   if (QIN) ST.input = QIN; if (/^\d{2}\.\d{2}\.\d{4}$/.test(QS.get('ds') || '')) ST.ds = QS.get('ds');
   const VID = window.RAT ? RAT.video(RS) : { ok: true }; if (ST.input === 'video' && !VID.ok && !host) { toast(VID.why); ST.input = 'text'; }
   const STEPS = [...(host || !acc ? ['name'] : []), ...(host || !acc ? ['contact'] : []), ...(QS.get('pack') && !host ? [] : ['topic']), ...(QIN && !host ? [] : ['mode'])];
@@ -537,7 +538,7 @@ function intro() {
       ${!host && !acc ? `<button class="wz-ln" id="wzLog">Есть аккаунт? Войти</button>` : ''}`;
     else if (st === 'contact') body = `<div class="k">Шаг ${k + 1} из ${N}</div><h2>${host ? 'Контакт гостя' : `Куда написать, ${esc(W.name.split(' ')[0])}?`}</h2><p>Telegram или WhatsApp. Видит только Александр — чтобы связаться с тобой. Можно пропустить.</p>
       <input class="wz-in" id="wzV" maxlength="80" placeholder="@username или +995…" value="${esc(W.contact)}" enterkeyhint="next" autocapitalize="off">`;
-    else if (st === 'topic') body = `<div class="k">Шаг ${k + 1} из ${N}</div><h2>${host ? 'Тема для гостя' : 'Выбери тему'}</h2><p>Крути колесо. Закрытые темы откроются после Рентгена.</p><div class="wheelw"><div class="wheel" id="wheel">${PK.map((p, i) => { const lk = !host && window.RAT && RAT.isLocked(p, RS); return `<button class="wi${lk ? ' lk' : ''}" data-wi="${i}" style="--pc:${esc(p.c || AC)}">${lk ? '🔒 ' : ''}${esc(p.n)}</button>`; }).join('')}</div><div class="wsel" id="wsel"></div></div>`;
+    else if (st === 'topic') body = `<div class="k">Шаг ${k + 1} из ${N}</div><h2>${host ? 'Тема для гостя' : 'Выбери тему'}</h2><p>Крути колесо. ${host ? 'Гостю доступны все темы.' : RS && RS.passed.size ? 'Темы открываются главами, по мере прохождения.' : 'Начни с Рентгена, он открывает первую главу.'}</p><div class="wheelw"><div class="wheel" id="wheel">${PK.map((p, i) => { const lk = !host && window.RAT && RAT.isLocked(p, RS); return `<button class="wi${lk ? ' lk' : ''}" data-wi="${i}" style="--pc:${esc(p.c || AC)}">${esc(p.n)}</button>`; }).join('')}</div><div class="wsel" id="wsel"></div></div>`;
     else body = `<div class="k">${N > 1 ? `Шаг ${k + 1} из ${N}` : 'Последний штрих'}</div><h2>Как будешь отвечать?</h2><p class="mu" style="margin:0 0 6px">${esc(ST.pack ? ST.pack.n : '')}</p>
       <div class="mfly">${INS.map(([kk]) => { const M = window.RAT ? RAT.MODES[kk] : { n: kk, s: '', c: AC, base: 12 }, off = kk === 'video' && !host && !VID.ok; return `<button data-in="${kk}" class="mc${ST.input === kk ? ' on' : ''}${off ? ' off' : ''}" style="--mc:${M.c}" ${off ? 'aria-disabled="true"' : ''}>${window.RAT ? RAT.modeArt(kk) : ''}<b>${M.n}${off ? ' 🔒' : ''}</b><small>${M.base} граней${M.plus ? ' + ' + M.plus : ''}</small>${off ? `<em>${esc(VID.why)}</em>` : ''}</button>`; }).join('')}</div>
       <div id="inDesc" class="indesc"></div>
@@ -551,7 +552,7 @@ $('#app').innerHTML = `<div class="qcard wz">${dots}${head}<div class="wz-st ${d
     $('#wzN').onclick = next;
     if (st === 'topic') {
       const wh = $('#wheel'), items = [...wh.querySelectorAll('.wi')]; let cur = Math.max(0, PK.indexOf(ST.pack));
-      const sel = i => { const p = PK[i], lk = items[i].classList.contains('lk'); $('#wsel').innerHTML = `${window.RAT ? RAT.art(p, 'md') : ''}<b>${esc(p.n)}</b><span>${esc(p.d || '')}</span>${lk ? '<em>🔒 Откроется после Рентгена</em>' : ''}`; if (!lk) ST.pack = p; $('#wzN').disabled = lk; };
+      const sel = i => { const p = PK[i], lk = items[i].classList.contains('lk'); $('#wsel').innerHTML = `${window.RAT ? RAT.art(p, 'md') : ''}<b>${esc(p.n)}</b><span>${esc(p.d || '')}</span>${lk ? `<em>${RAT.lockWhy(p, RS)}</em>` : ''}`; if (!lk) ST.pack = p; $('#wzN').disabled = lk; };
       const upd = () => { const c = wh.scrollTop + wh.clientHeight / 2; let best = 0, bd = 1e9; items.forEach((it, i) => { const m = it.offsetTop + it.offsetHeight / 2, d = m - c; const a = Math.max(-1, Math.min(1, d / (wh.clientHeight / 2))); it.style.transform = `perspective(500px) rotateX(${-a * 55}deg) scale(${1 - Math.abs(a) * .22})`; it.style.opacity = 1 - Math.abs(a) * .65; if (Math.abs(d) < bd) { bd = Math.abs(d); best = i; } }); if (best !== cur) { cur = best; items.forEach((x, i) => x.classList.toggle('on', i === cur)); sel(cur); } };
       items.forEach((it, i) => it.onclick = () => wh.scrollTo({ top: it.offsetTop - wh.clientHeight / 2 + it.offsetHeight / 2, behavior: 'smooth' }));
       wh.addEventListener('scroll', () => requestAnimationFrame(upd), { passive: true });
@@ -755,8 +756,8 @@ document.addEventListener('keydown', e => {
 async function submitResult(v, free, top, R) {
   const st = () => $('#sendSt'), set = (cls, html) => { const e = st(); if (e) { e.className = 'sendst ' + cls; e.innerHTML = '<i></i>' + html; } };
   let card = ''; try { const c = $('#card'), m = document.createElement('canvas'); m.width = 540; m.height = 960; m.getContext('2d').drawImage(c, 0, 0, 540, 960); card = m.toDataURL('image/jpeg', .8); } catch (e) {}
-  const payload = { name: (ST.who || {}).name || 'Гость', contact: (ST.who || {}).contact || '', pack: ST.pack ? ST.pack.id : 'rentgen', packTitle: ST.pack ? ST.pack.n : 'Рентген', arch: ST.arch ? ST.arch.n : '', free, top: top.map(j => F[j].n), v: v.map(x => +x.toFixed(3)), charge: R.charge.map(x => +x.toFixed(2)), mode: ST.mode === 'face' ? 'video' : ST.input, role: ST.role, dur: Date.now() - (ST.started || Date.now()),
-    answers: ST.ans.map((A, i) => ({ q: Q[i].t, pick: (OP(i, A) || [''])[0], text: [A.voice, A.text, A.extra].filter(Boolean).join(' ').trim(), charge: +(R.charge[i] || 0).toFixed(2), sinc: A.sinc == null ? null : +A.sinc.toFixed(2), tension: A.tension == null ? null : +A.tension.toFixed(2), ev: (A.log || []).slice(0, 10).map(e => fmtS(e.t) + ' ' + e.txt) })),
+  const payload = { name: (ST.who || {}).name || 'Гость', contact: (ST.who || {}).contact || '', pack: ST.pack ? ST.pack.id : 'rentgen', packTitle: ST.pack ? ST.pack.n : 'Рентген', arch: ST.arch ? ST.arch.n : '', free, top: top.map(j => F[j].n), v: v.map(x => +x.toFixed(3)), charge: R.charge.map(x => +x.toFixed(2)), mode: ST.mode === 'face' ? 'video' : ST.input, role: ST.role, ds: ST.ds || '', dur: Date.now() - (ST.started || Date.now()),
+    answers: ST.ans.map((A, i) => ({ q: Q[i].t, pick: (OP(i, A) || [''])[0], text: [A.voice, A.text, A.extra].filter(Boolean).join(' ').trim(), charge: +(R.charge[i] || 0).toFixed(2), sinc: A.sinc == null ? null : +A.sinc.toFixed(2), tension: A.tension == null ? null : +A.tension.toFixed(2), w: (OP(i, A) || [])[1], ev: (A.log || []).slice(0, 10).map(e => fmtS(e.t) + ' ' + e.txt) })),
     face: ST.lastFS ? Object.fromEntries(Object.entries(ST.lastFS).map(([k, x]) => [k, typeof x === 'number' ? +x.toFixed(3) : x])) : null, traits: (ST.lastTR || []).map(([n, x]) => [n, +x.toFixed(2)]), insights: (ST.lastI || []).map(x => x[1]), card };
   try { const r = await RA.send(payload); if (r.left) set('wait', 'Карточка сохранена и уйдёт Александру, как только появится связь'); else set('ok', 'Карточка у Александра в эфире ✓'); }
   catch (e) { set('wait', 'Карточка сохранена и уйдёт Александру, как только появится связь'); }
@@ -935,6 +936,7 @@ async function result() {
   const blk = [];
   const f0 = F[top[0]], who = ST.role === 'host' ? 'гостя' : 'тебя';
   const fs = faceStats(), arch = pickArch(v), TR = traits(v, fs), mins = Math.max(1, Math.round(ST.ans.reduce((s2, a) => s2 + (a.dur || 0), 0) / 60000)), words = ST.ans.reduce((s2, a) => s2 + ((a.voice || '') + ' ' + (a.text || '') + ' ' + (a.extra || '')).trim().split(/\s+/).filter(Boolean).length, 0);
+  const kid = ST.pack ? ST.pack.id : 'rentgen', kA = ST.role !== 'host' && window.RAKD ? RAKD.map() : null; let kG = null;
   ST.arch = arch; if (window.RAT && ST.role !== 'host') RAT.mark(ST.pack ? ST.pack.id : 'rentgen', ST.mode === 'face' ? 'video' : ST.input); try { if (window.RALOG && ST.role !== 'host') { const pid = ST.pack ? ST.pack.id : 'rentgen', A = arch && (arch.name || arch.n || arch.t) || ''; RALOG.add({ k: 'test', key: 'test:' + pid + ':' + new Date().toISOString().slice(0, 10), t: (ST.pack && ST.pack.id !== 'rentgen' ? 'Тест «' + ST.pack.n + '»' : 'Рентген Ра') + (A ? ' · ' + A : ''), ds: ST.ds || '', tags: [A].filter(Boolean) }); } } catch (e) {}
   blk.push({ k: 'событие', t: 'Рентген пройден', say: `Поздравляю. Рентген пройден. ${ST.role === 'host' ? 'Архетип гостя' : 'Твой архетип'} — ${arch.n}.`,
     h: `<div class="hero2"><div class="h2l"><div class="k">РаДар · Рентген Ра · ${new Date().toLocaleDateString('ru-RU')}</div><h2 class="big">${ST.role === 'host' ? 'Гость прошёл' : 'Ты прошёл'}<br><em>рентген.</em></h2>
@@ -1011,6 +1013,9 @@ async function result() {
   // 9 динамика
   if (prev) { const d = v.map((x, j) => x - prev.v[j]), big = d.map((x, j) => [x, j]).sort((a, b) => Math.abs(b[0]) - Math.abs(a[0])).slice(0, 4);
     blk.push({ k: 'динамика', t: `Свобода ${free >= prev.free ? '▲' : '▼'} ${Math.abs(pct(free - prev.free))}`, say: 'Сравнение с прошлым рентгеном.', h: `<div class="bars">${big.map(([x, j]) => `<div class="r"><span>${F[j].n}</span><div class="t"><i style="width:${Math.min(100, Math.abs(x) * 200)}%;background:${x < 0 ? OK : BAD}"></i></div><b>${x > 0 ? '+' : ''}${pct(x)}</b></div>`).join('')}</div>`, m: 'Зелёным — грани, которые ослабли с прошлого раза, красным — которые выросли. Рентген сохраняется только на этом устройстве.' }); }
+  // карта личности: что нового открыл этот тест
+  if (kA) try { if (ST.ds) RAKD.setDs(ST.ds); RAKD.add({ pack: kid, packTitle: ST.pack ? ST.pack.n : 'Рентген', at: Date.now(), arch: arch.n, free, mode: ST.mode === 'face' ? 'video' : ST.input, v: v.map(x => +x.toFixed(3)), charge: R.charge.map(x => +x.toFixed(2)), answers: ST.ans.map((A, i) => ({ q: Q[i].t, pick: (OP(i, A) || [''])[0], text: A.full || '', charge: +(R.charge[i] || 0).toFixed(2), w: (OP(i, A) || [])[1] })) });
+    kG = RAKUI.grown(kA, RAKD.map(), kid); blk.push({ k: 'карта личности', t: kG.done ? 'Карта личности собрана' : kG.add.length ? 'Карта личности выросла' : 'Карта личности обновилась', say: kG.done ? 'Все тесты пройдены. Твоя карта личности собрана целиком.' : kG.add.length ? 'Твоя карта личности выросла.' : 'Твоя карта личности обновилась.', h: kG.h }); } catch (e) { console.error('karta', e); }
   // 10 карточка
   blk.push({ k: 'ачивка', t: `«${esc(ST.pack ? ST.pack.n : 'Рентген')}» пройден`, say: 'Твоя карточка улетела Александру. Подпишись, чтобы не пропустить разборы.',
     h: `<div class="ach"><div class="medal"><span>${esc(ST.pack ? ST.pack.em : '🩻')}</span></div><div><div class="sendst" id="sendSt"><i></i>Отправляю карточку Александру…</div><p class="lead" style="margin-top:8px">Ачивка «${esc(ST.pack ? ST.pack.n : 'Рентген')}» открыта. Профиль соберёт все твои тесты, архетипы и динамику — и откроет поток знакомств по интересам.</p>
@@ -1032,7 +1037,7 @@ async function result() {
   $('#fmAll').onclick = () => { film(false); els.forEach(e => e.classList.add('on')); };
   $('#fm').onclick = () => film(!ST.film);
   ST.blk = blk; setTimeout(() => say(blk[0].say), 400);
-  submitResult(v, free, top, R);
+  submitResult(v, free, top, R).then(async () => { if (!kG || !RA.tok()) return; await RAKD.load(); const s = await RAKD.save(RAKD.map()); if (s && s.fresh) { RAKUI.confetti(); toast('Достижение «Целая карта» твоё, карта ушла Александру'); } });
 }
 function evid(j) {
   const k = F[j].k, out = [];

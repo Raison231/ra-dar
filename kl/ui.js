@@ -9,7 +9,7 @@
   /* один модуль целиком: одинаков в просмотре, после теста и в кабинете Александра */
   function body(m, o = {}) {
     return `<div class="klm"><div class="klm-v">${V.draw(m.viz)}</div><div class="klm-t"><div class="kk">${esc(m.k)}${o.n === false ? '' : ` <span>${m.n}</span>`}</div><h2>${esc(m.t)}</h2><p class="ld">${esc(m.lead)}</p>
-      ${m.pts.length ? `<dl>${m.pts.map((p, i) => `<div style="--d:${.25 + i * .12}s"><dt>${esc(p[0])}</dt><dd>${esc(p[1])}</dd></div>`).join('')}</dl>` : ''}
+      ${m.pts.length ? `<dl>${m.pts.map((p, i) => `<div style="--d:${.25 + i * .12}s"><dt>${esc(p[0])}</dt><dd>${esc(L.cap(p[1]))}</dd></div>`).join('')}</dl>` : ''}
       ${m.needDs && !o.admin ? dsForm() : ''}
       ${m.q ? `<figure><figcaption>Твой ответ · ${esc(m.q.src)}</figcaption><p>${esc(m.q.q)}</p><blockquote>${esc(m.q.a)}</blockquote>${m.q.text && m.q.text.length > 3 ? `<p class="own">«${esc(m.q.text.slice(0, 180))}${m.q.text.length > 180 ? '…' : ''}»</p>` : ''}</figure>` : ''}
       ${m.code ? `<div class="prz"><b>Через дату рождения</b><p>${esc(m.code)}</p></div>` : ''}
@@ -67,6 +67,9 @@
     return last ? 'Замыкает карту личности' : c.need === c.ids.length ? 'Пройди оба, чтобы открыть следующую главу' : c.left === c.need ? 'Пройди любые два, чтобы открыть следующую главу' : 'Ещё один тест, и откроется следующая глава';
   }
 
+  /* у связей заголовок совпадает с названием: на плитке показываем суть */
+  const short = s => { const f = String(s).split(/(?<=[.!?])\s/)[0].replace(/\.$/, ''); return f.length > 110 ? f.slice(0, 107).replace(/\s\S*$/, '') + '…' : f; };
+
   /* ---------- страница ---------- */
   function page() {
     const root = $('#kl'); RAShell('lichnost'); let B = D.map(), first = true;
@@ -76,11 +79,11 @@
         <p>${B.done ? 'Все тесты пройдены. Теперь видно, как связаны твои сферы, что повторяется и куда идти дальше.' : any ? 'Она растёт после каждого теста: открывает новую сферу и показывает, как она связана с остальными.' : `Живой портрет из ${B.total} модулей. Он собирается из твоих ответов и даты рождения, поэтому у каждого человека получается своим.`}</p>
         <div class="bt">${any ? `<button class="btn ${fresh.length || B.done ? 'pri' : ''}" data-play>${fresh.length && fresh.length < B.open ? `Смотреть новое: ${fresh.length} ${mod(fresh.length)}` : 'Смотреть карту'}</button>` : ''}${B.done ? consult(B) : fresh.length && any ? next(B).replace('btn pri', 'btn') : next(B)}</div>
         ${any && !RA.tok() ? '<p class="sv">Карта хранится только в этом браузере. <button data-in>Сохранить в аккаунт</button></p>' : ''}</div></section>
-        ${B.done ? `<section class="kla"><span class="md">${I.spark}</span><div><b>Достижение «Целая карта»</b><p>${inf.done_at ? `Получено ${new Date(inf.done_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })}. Александр видит твою карту в своём кабинете.` : RA.tok() ? 'Карта уходит Александру, знак появится в профиле.' : 'Войди в аккаунт, чтобы получить знак в профиль и отправить карту Александру.'}</p></div></section>` : ''}
+        ${B.done ? `<section class="kla"><span class="md">${I.spark}</span><div><b>Достижение «Целая карта»</b><p>${inf.done_at ? `Получено ${new Date(inf.done_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}. Александр видит твою карту в своём кабинете.` : RA.tok() ? 'Карта уходит Александру, знак появится в профиле.' : 'Войди в аккаунт, чтобы получить знак в профиль и отправить карту Александру.'}</p></div></section>` : ''}
         ${any && !D.ds() ? `<section class="kld"><div><b>Добавь дату рождения</b><p>Карта читает ответы через твой код рождения: видно, что дано от природы, а что выучено.</p></div>${dsForm()}</section>` : ''}
         ${lost.length ? `<p class="kll">${lost.length === 1 ? 'Тест' : 'Тесты'} ${lost.map(id => `<a href="test?p=${encodeURIComponent(id)}">«${esc(B.tn(id))}»</a>`).join(', ')} ${lost.length === 1 ? 'засчитан' : 'засчитаны'}, но ответов на этом устройстве нет. ${RA.tok() ? 'Пройди ещё раз, чтобы сфера появилась на карте.' : 'Войди в аккаунт, где они сохранены.'}</p>` : ''}
         ${B.done ? '' : `<section class="klw0"><h2>Путь по тестам</h2>${path(B)}</section>`}
-        ${ORD.map(s => { const M = B.mods.filter(m => m.sec === s), k = M.filter(m => m.open).length; return `<section class="klse"><header><div><h2>${SEC[s][0]}</h2><p>${SEC[s][1]}</p></div><span class="num">${k}/${M.length}</span></header><div class="klgr">${M.map(m => m.open ? `<button class="klti${seen.has(m.id) ? '' : ' new'}" data-m="${m.id}"><span class="n num">${m.n}</span><small>${esc(m.name)}</small><b>${esc(m.t)}</b></button>` : `<div class="klti lk"><span class="n">${I.lock}</span><small>${esc(m.name)}</small><em>${esc(m.why)}</em></div>`).join('')}</div></section>`; }).join('')}
+        ${ORD.map(s => { const M = B.mods.filter(m => m.sec === s), k = M.filter(m => m.open).length; return `<section class="klse"><header><div><h2>${SEC[s][0]}</h2><p>${SEC[s][1]}</p></div><span class="num">${k}/${M.length}</span></header><div class="klgr">${M.map(m => m.open ? `<button class="klti${seen.has(m.id) ? '' : ' new'}" data-m="${m.id}"><span class="n num">${m.n}</span><small>${esc(m.name)}</small><b>${esc(m.t === m.name ? short(m.s || m.lead) : m.t)}</b></button>` : `<div class="klti lk"><span class="n">${I.lock}</span><small>${esc(m.name)}</small><em>${esc(m.why)}</em></div>`).join('')}</div></section>`; }).join('')}
         ${B.done ? `<section class="klw0"><h2>Путь по тестам</h2>${path(B)}</section>` : ''}<p class="klno">Карта помогает узнать себя. Это не медицинский диагноз и не замена врачу.</p>`;
       const show = id => play(B, id, null, { done: draw });
       $$('[data-m]', root).forEach(b => b.onclick = () => show(b.dataset.m)); const p = $('[data-play]', root); if (p) p.onclick = () => { const f = B.mods.filter(m => m.open && !D.seen().has(m.id)); if (f.length && f.length < B.open) play(B, null, f, { done: draw, keep: 1 }); else show(null); };
