@@ -56,8 +56,10 @@
       const rank = w => (w.hov ? 8 : 0) + (w.it.next ? 4 : 0) + (w.it.big ? 2 : 0) + (w.it.locked ? 0 : 1) + (LB[w.it.i] > .2 ? .5 : 0) + w.depth * .3, put = {};
       want.sort((a, b) => rank(b) - rank(a)).forEach(w => {
         g.font = `700 ${w.hov ? 14 : 12}px Manrope,system-ui`; const tw = g.measureText(w.it.name).width / 2, X = Math.max(tw + 8, Math.min(Wd - tw - 8, w.x));
-        for (const Y of [w.y - w.r - 9, w.y + w.r + 18]) { const b = [X - tw, Y - 11, X + tw, Y + 3]; if (!hit(b)) { busy.push(b); put[w.it.i] = 1; w.X = X; w.Y = Y; break; } }
-        if (!put[w.it.i] && w.hov) { w.X = X; w.Y = w.y - w.r - 9; put[w.it.i] = 1; }
+        const side = w.x > Wd / 2 ? 1 : -1, sx = w.x + side * (w.r + 9 + tw), top = w.y - w.r - 9, low = w.y + w.r + 18;
+        const spots = [[X, top], [X, low], ...(w.it.big || w.it.next ? [[sx, w.y + 4], [sx, w.y + 24], [sx, w.y + 44], [X, low + 18], [X, low + 34]] : [])];
+        for (const [PX, Y] of spots) { const b = [PX - tw, Y - 11, PX + tw, Y + 3]; if (!hit(b)) { busy.push(b); put[w.it.i] = 1; w.X = PX; w.Y = Y; break; } }
+        if (!put[w.it.i] && (w.hov || w.it.next)) { w.X = X; w.Y = w.y - w.r - 9; put[w.it.i] = 1; }
         const a = LB[w.it.i] = put[w.it.i] ? Math.min(1, (LB[w.it.i] || 0) + (rm ? 1 : .08)) : 0;
         if (a) { g.fillStyle = fg; g.globalAlpha = a * (w.it.locked ? .6 : Math.min(1, w.depth + .15)); g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText(w.it.name, w.X, w.Y); g.globalAlpha = 1; }
       });
