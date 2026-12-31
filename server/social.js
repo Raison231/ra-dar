@@ -86,7 +86,7 @@ CREATE INDEX IF NOT EXISTS follows_t ON follows(target);`);
     const me = need(q, s); if (!me) return; const b = await body(q, 2e3); if (!checkPw(b.password || '', me)) return json(s, 400, { error: 'Пароль не подходит' });
     ['DELETE FROM sessions WHERE kind=\'user\' AND uid=?', 'DELETE FROM follows WHERE uid=?', 'DELETE FROM likes WHERE uid=? OR tid=?', 'DELETE FROM notes WHERE uid=?', 'UPDATE results SET user_id=NULL WHERE user_id=?', 'DELETE FROM users WHERE id=?'].forEach(sql => run(sql, ...(sql.includes('OR tid') ? [me.id, me.id] : [me.id])));
     /* номер удалённого аккаунта может достаться новому человеку, поэтому личное стираем везде */
-    for (const t of ['cab_profiles', 'wallet', 'wallet_log', 'vozm_open', 'vozm_state', 'game_hero']) try { run(`DELETE FROM ${t} WHERE uid=?`, me.id); } catch (e) {}
+    for (const t of ['cab_profiles', 'wallet', 'wallet_log', 'vozm_open', 'vozm_state', 'game_hero', 'inbox']) try { run(`DELETE FROM ${t} WHERE uid=?`, me.id); } catch (e) {}
     try { run("UPDATE shop_orders SET uid=0, login='', contact='' WHERE uid=?", me.id); } catch (e) {} // заказы остаются для учёта, но без человека
     try { run("UPDATE buys SET uid=0, login='', contact='', note='' WHERE uid=?", me.id); } catch (e) {}
     try { run("UPDATE art_orders SET uid=0, login='', contact='', place='', msg='', status=CASE status WHEN 'new' THEN 'off' ELSE status END WHERE uid=?", me.id); } catch (e) {}

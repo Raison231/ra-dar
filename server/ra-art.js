@@ -16,7 +16,7 @@
 'use strict';
 const crypto = require('node:crypto'), fs = require('node:fs'), path = require('node:path'), G = require('./ra-art-core'), S = require('./ra-shop-cat'), V = require('./ra-vozm-cards');
 const HOUR = 36e5, KEEP = "('new','paid','sent','done')", K3 = ['energy', 'resource', 'state'], FMAX = 1.9e6;
-module.exports = function install({ db, dir, route, A, json, body, clip, limited, ipOf, userOf, kvGet, kvSet, emit, SUBS, W, VZ }) {
+module.exports = function install({ db, dir, route, A, json, body, clip, limited, ipOf, userOf, kvGet, kvSet, emit, SUBS, W, VZ, IB }) {
   db.exec(`CREATE TABLE IF NOT EXISTS art_items(id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER, upd INTEGER, pos INTEGER, status TEXT DEFAULT 'draft', data TEXT, asks INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS art_files(id TEXT PRIMARY KEY, at INTEGER, mime TEXT, w INTEGER, h INTEGER, small INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS art_orders(id INTEGER PRIMARY KEY AUTOINCREMENT, item INTEGER, uid INTEGER, login TEXT, name TEXT, by TEXT, usd REAL, full REAL, pts TEXT, card INTEGER, cardn TEXT, at INTEGER, upd INTEGER, till INTEGER, status TEXT, contact TEXT, place TEXT, msg TEXT, reply TEXT, track TEXT, docs TEXT);
@@ -49,7 +49,7 @@ CREATE INDEX IF NOT EXISTS art_orders_uid ON art_orders(uid, id);`);
   const base = G.baseOf, pts = (x, r = rate()) => x.pts && x.mode !== 'ask' ? G.ptsOf(base(x), r, x.ptsv) : null;
   /* бронь истекает сама: картина снова свободна, карта возвращается человеку */
   function sweep() {
-    for (const r of all("SELECT * FROM art_orders WHERE status='new' AND till<?", Date.now())) atomic(() => { if (!run("UPDATE art_orders SET status='late', upd=? WHERE id=? AND status='new'", Date.now(), r.id).changes) return; free(r); note(r.uid, `Бронь ${r.sid ? 'созвучия' : 'картины'} «${r.name}» закончилась. Если всё ещё хочешь ${r.sid ? 'его' : 'её'} забрать, напиши Александру или оформи заказ снова`); });
+    for (const r of all("SELECT * FROM art_orders WHERE status='new' AND till<?", Date.now())) atomic(() => { if (!run("UPDATE art_orders SET status='late', upd=? WHERE id=? AND status='new'", Date.now(), r.id).changes) return; free(r); IB.close('art:' + r.id); note(r.uid, `Бронь ${r.sid ? 'созвучия' : 'картины'} «${r.name}» закончилась. Если всё ещё хочешь ${r.sid ? 'его' : 'её'} забрать, напиши Александру или оформи заказ снова`); });
   }
   const busy = id => all(`SELECT status, till FROM art_orders WHERE ${HAS} AND status IN ${KEEP}`, id, id), qty = x => x.kind === 'print' ? Math.max(1, x.qty || 1) : 1;
   function state(x) { if (x.status === 'sold') return { st: 'sold', left: 0 }; const L = busy(x.id), left = Math.max(0, qty(x) - L.length); if (left) return { st: 'free', left }; const h = L.filter(o => o.status === 'new'); return h.length ? { st: 'held', left: 0, till: Math.min(...h.map(o => o.till)) } : { st: 'sold', left: 0 }; }
@@ -104,9 +104,10 @@ CREATE INDEX IF NOT EXISTS art_orders_uid ON art_orders(uid, id);`);
       id = atomic(() => { const usd = card ? Math.round(full * (100 - card.pct)) / 100 : full, id = put({ by: 'money', usd, full: Q ? x.full : full, card: card && card.id, cardn: card ? `${card.name}: Александр берёт на себя ${card.pct}%` : Q && x.pct ? `Александр берёт на себя ${x.pct}%` : null }, 'new', till); if (card && !VZ.take(u.id, card.id, `Картина «${x.title}», заказ галереи`, contact)) throw no('Эту карту уже использовали'); return id; });
     }
     if (!u.contact) run('UPDATE users SET contact=? WHERE id=?', contact, u.id); const o = one('SELECT * FROM art_orders WHERE id=?', id);
+    IB.send({ kind: 'art', ref: 'art:' + id, u, contact, tab: 'art', title: `${Q ? 'Созвучие' : 'Картина'} «${x.title}», ${o.by === 'pts' ? 'оплачено запасами' : o.usd + ' $'}`, text: [`РА-Г-${String(id).padStart(4, '0')}. ${o.by === 'pts' ? 'Можно готовить к отправке.' : 'Бронь, ждёт оплаты.'}`, o.cardn || '', `Доставка: ${place}`, msg ? `Пожелания: ${msg}` : ''].filter(Boolean).join('\n') });
     emit(SUBS.admin, 'art', { t: o.by === 'pts' ? 'pts' : 'new', id, name: u.name || u.login, login: u.login, item: x.title, usd: o.usd, set: !!Q }); json(s, 200, { id, ...me({ ...u, contact: u.contact || contact }) });
   });
-  U('POST', '/api/art/order/:id', (q, s, u, p) => { const r = one("SELECT * FROM art_orders WHERE id=? AND uid=? AND status='new'", +p.id, u.id); if (!r) throw no('Этот заказ уже нельзя отменить'); atomic(() => { run("UPDATE art_orders SET status='off', upd=? WHERE id=?", Date.now(), r.id); free(r); }); emit(SUBS.admin, 'art', { t: 'off', item: r.name, login: u.login }); json(s, 200, me(u)); });
+  U('POST', '/api/art/order/:id', (q, s, u, p) => { const r = one("SELECT * FROM art_orders WHERE id=? AND uid=? AND status='new'", +p.id, u.id); if (!r) throw no('Этот заказ уже нельзя отменить'); atomic(() => { run("UPDATE art_orders SET status='off', upd=? WHERE id=?", Date.now(), r.id); free(r); }); IB.close('art:' + r.id); emit(SUBS.admin, 'art', { t: 'off', item: r.name, login: u.login }); json(s, 200, me(u)); });
   U('POST', '/api/art/got/:id', (q, s, u, p) => { const r = one("SELECT * FROM art_orders WHERE id=? AND uid=? AND status='sent'", +p.id, u.id); if (!r) throw no('Этот заказ ещё не в пути'); run("UPDATE art_orders SET status='done', upd=? WHERE id=?", Date.now(), r.id); emit(SUBS.admin, 'art', { t: 'got', item: r.name, login: u.login }); json(s, 200, me(u)); });
   route('POST', '/api/art/ask/:id', (q, s, a, p) => { const z = p.id[0] === 's', x = z ? getSet(p.id.slice(1)) : get(p.id); if (!x || x.status !== 'live' || limited(ipOf(q), 'aa' + p.id + ':', 1, 6 * HOUR) || limited(ipOf(q), 'aq', 20)) return json(s, 200, { ok: true }); run(`UPDATE ${z ? 'art_sets' : 'art_items'} SET asks=asks+1 WHERE id=?`, x.id); const u = userOf(q); emit(SUBS.admin, 'art', { t: 'ask', item: x.title, login: u ? u.login : '', set: z }); json(s, 200, { ok: true }); });
 
@@ -175,6 +176,7 @@ CREATE INDEX IF NOT EXISTS art_orders_uid ON art_orders(uid, id);`);
       if (b.status === 'no') free(r); if (b.status === 'paid' && r.card) VZ.settle(r.card, true);
       if (b.status === 'back') { free(r); if (r.by === 'pts' && r.uid) W.add(r.uid, obj(r.pts, {}), 'back-art', 'back-art:' + r.id); }
     });
+    IB.close('art:' + r.id);
     if (r.sid) note(r.uid, { paid: `Оплата за созвучие «${r.name}» получена. Все картины твои, Александр готовит их к отправке.`, no: `Заказ созвучия «${r.name}» закрыт.`, sent: `Картины созвучия «${r.name}» уже в пути.${track ? ' Отслеживание: ' + track : ''}`, done: `Созвучие «${r.name}» доставлено. Пусть картины звучат в твоём доме!`, back: `Заказ созвучия «${r.name}» отменён, ${r.by === 'pts' ? 'запасы вернулись на баланс' : 'деньги возвращены'}.` }[b.status] + say);
     else note(r.uid, { paid: `Оплата за картину «${r.name}» получена. Она твоя, Александр готовит её к отправке.`, no: `Заказ картины «${r.name}» закрыт.`, sent: `Картина «${r.name}» уже в пути.${track ? ' Отслеживание: ' + track : ''}`, done: `Картина «${r.name}» доставлена. Спасибо, что выбрал её!`, back: `Заказ картины «${r.name}» отменён, ${r.by === 'pts' ? 'запасы вернулись на баланс' : 'деньги возвращены'}.` }[b.status] + say); json(s, 200, { ok: true });
   });

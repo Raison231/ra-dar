@@ -138,7 +138,7 @@ V.tools = () => {
 };
 V.products = () => {
   const L = (PUB && PUB.profile.products && PUB.profile.products.length) ? PUB.profile.products : DEF_PROD;
-  $('#tab').innerHTML = `<div class="grid">${L.map((p, i) => tile({ i: esc(p.em || '✦'), n: p.n, d: p.d, price: p.price, tag: p.tag, tagc: p.tag === 'Скоро' ? '#8A8F98' : p.tag === 'Премиум' ? '#B08A3E' : '#FF6A55', h: p.link || tg(), cta: p.link ? 'Подробнее' : 'Написать Александру' }, i + 1)).join('')}</div>
+  $('#tab').innerHTML = `<div class="grid">${L.map((p, i) => tile({ i: esc(p.em || '✦'), n: p.n, d: p.d, price: p.price, tag: p.tag, tagc: p.tag === 'Скоро' ? '#8A8F98' : p.tag === 'Премиум' ? '#B08A3E' : '#FF6A55', h: p.link || RA_TG(`Здравствуйте, Александр! Интересует «${p.n}»${p.price ? `, ${p.price}` : ''}. Подскажите, пожалуйста, условия и ближайшее время.`), cta: p.link ? 'Подробнее' : 'Написать Александру' }, i + 1)).join('')}</div>
     <div class="card" style="margin-top:14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:220px"><b style="font-size:18px">Не знаешь, что выбрать?</b><p class="mu" style="margin:4px 0 0;font-size:14px">Пройди бесплатный тест — Александр увидит твою карточку и подскажет, с чего начать.</p></div><a class="btn pri" href="rentgen">Пройти Рентген</a></div>`; tilt();
 };
 V.people = async () => {

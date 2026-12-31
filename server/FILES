@@ -2,6 +2,8 @@ server.js
 cabinet-api.js
 social.js
 ra-plus.js
+ra-inbox.js
+ra-claim.js
 ra-stats.js
 ra-live.js
 ra-wallet.js

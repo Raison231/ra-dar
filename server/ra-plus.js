@@ -1,9 +1,9 @@
 /* РаДар · стена Александра, восстановление доступа, полный профиль человека для Ра, аналитика из 12 разделов,
    расширение профиля пользователя (ссылки, «предлагаю / ищу», навыки).
-   Подключается в server.js: require('./ra-plus')({ db, route, A, json, body, clip, limited, ipOf, userOf, pubUser, hashPw, checkPw, emit, SUBS, kvGet }). */
+   Подключается в server.js: require('./ra-plus')({ db, route, A, json, body, clip, limited, ipOf, userOf, pubUser, hashPw, checkPw, emit, SUBS, kvGet, IB }). */
 'use strict';
 const crypto = require('node:crypto');
-module.exports = function install({ db, route, A, json, body, clip, limited, ipOf, userOf, pubUser, hashPw, checkPw, emit, SUBS, kvGet }) {
+module.exports = function install({ db, route, A, json, body, clip, limited, ipOf, userOf, pubUser, hashPw, checkPw, emit, SUBS, kvGet, IB }) {
   db.exec(`CREATE TABLE IF NOT EXISTS posts(id INTEGER PRIMARY KEY, at INTEGER, kind TEXT, title TEXT, text TEXT, image TEXT, link TEXT, link_t TEXT, pinned INTEGER DEFAULT 0, views INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS post_likes(uid INTEGER, pid INTEGER, at INTEGER, PRIMARY KEY(uid, pid));
 CREATE TABLE IF NOT EXISTS recovery(id INTEGER PRIMARY KEY, at INTEGER, uid INTEGER, login TEXT, contact TEXT, note TEXT, done INTEGER DEFAULT 0);`);
@@ -50,11 +50,12 @@ CREATE TABLE IF NOT EXISTS recovery(id INTEGER PRIMARY KEY, at INTEGER, uid INTE
     const b = await body(q, 4e3), login = String(b.login || '').trim().toLowerCase().replace(/^@/, '');
     const u = one("SELECT * FROM users WHERE login=? OR (email<>'' AND lower(email)=?)", login, login);
     const r = run('INSERT INTO recovery(at,uid,login,contact,note) VALUES(?,?,?,?,?)', Date.now(), u ? u.id : null, clip(login, 120), clip(b.contact, 120), clip(b.note, 300));
+    IB.send({ kind: 'access', ref: 'access:' + r.lastInsertRowid, name: login, contact: clip(b.contact, 80), tab: 'access', title: 'Просит вернуть доступ в аккаунт', text: `Логин или почта: ${clip(login, 120) || 'не указан'}${u ? '' : ' (такого аккаунта нет)'}${b.note ? '\n' + clip(b.note, 300) : ''}` });
     emit(SUBS.admin, 'recovery', { id: Number(r.lastInsertRowid), login, found: !!u });
     json(s, 200, { ok: true }); // одинаковый ответ, чтобы нельзя было проверять, какие логины существуют
   });
   A('GET', '/api/admin/recovery', (q, s) => json(s, 200, all('SELECT r.*, u.name, u.email, u.contact ucontact FROM recovery r LEFT JOIN users u ON u.id=r.uid ORDER BY r.done, r.id DESC LIMIT 200')));
-  A('POST', '/api/admin/recovery/:id/done', (q, s, a, p) => { run('UPDATE recovery SET done=1 WHERE id=?', +p.id); json(s, 200, { ok: true }); });
+  A('POST', '/api/admin/recovery/:id/done', (q, s, a, p) => { run('UPDATE recovery SET done=1 WHERE id=?', +p.id); IB.close('access:' + +p.id); json(s, 200, { ok: true }); });
   A('POST', '/api/admin/users/:id/reset', (q, s, a, p) => {
     const u = one('SELECT * FROM users WHERE id=?', +p.id); if (!u) return json(s, 404, { error: 'нет' });
     const pw = crypto.randomBytes(6).toString('base64url').replace(/[-_]/g, 'x').slice(0, 8), h = hashPw(pw);

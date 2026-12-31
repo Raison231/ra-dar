@@ -2,19 +2,20 @@
    GET  /api/vozm                     витрина: карты с правками Александра, сколько осталось в этом месяце
    GET  /api/vozm/me                  баланс, свои карты, усиления, дар недели. Заодно начисляет за новые дела на платформе (поле got)
    POST /api/vozm/open   {id, mix}    открыть карту; mix: недостающее переплавить из других запасов
-   POST /api/vozm/mine/:id {t, …}     t=pick {pick} выбрать продукт · t=ask {contact, msg} заявка Александру · t=back вернуть неиспользованную
+   POST /api/vozm/mine/:id {t, …}     t=pick {pick} выбрать продукт · t=ask {contact, ans, pick} заявка Александру, ans ответы на поля карты (ra-claim.js); пока он не ответил, заявку можно дополнить · t=back вернуть неиспользованную
    POST /api/vozm/week   {i}          дар недели: одна из трёх закрытых сфер
    POST /api/vozm/change {from, to, n} переплавить запасы
    GET  /api/admin/vozm · PATCH /api/admin/vozm/claims/:id {status, reply} · PUT /api/admin/vozm/cards/:id · POST /api/admin/vozm/give
    Состояние карты: open открыта → ask ждёт Александра → yes подтверждена → done исполнена; no отклонена, back возвращена (в обоих случаях запасы вернулись) */
 'use strict';
-const V = require('./ra-vozm-cards');
+const V = require('./ra-vozm-cards'), Q = require('./ra-claim');
 const K3 = ['energy', 'resource', 'state'], WEEK = 7 * 864e5, LIVE = "('open','ask','yes')";
-module.exports = function install({ db, route, A, json, body, clip, limited, ipOf, userOf, kvGet, kvSet, emit, SUBS, W, GM }) {
+module.exports = function install({ db, route, A, json, body, clip, limited, ipOf, userOf, kvGet, kvSet, emit, SUBS, W, GM, IB }) {
   db.exec(`CREATE TABLE IF NOT EXISTS vozm_open(id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, card TEXT, at INTEGER, upd INTEGER, status TEXT, price TEXT, name TEXT, pct INTEGER, pick TEXT, contact TEXT, msg TEXT, reply TEXT, gift TEXT, till INTEGER);
 CREATE INDEX IF NOT EXISTS vozm_open_uid ON vozm_open(uid, id);
 CREATE INDEX IF NOT EXISTS vozm_open_card ON vozm_open(card, at);
 CREATE TABLE IF NOT EXISTS vozm_state(uid INTEGER PRIMARY KEY, week INTEGER DEFAULT 0, shield INTEGER DEFAULT 0, boost TEXT DEFAULT '[]');`);
+  try { db.exec('ALTER TABLE vozm_open ADD COLUMN ans TEXT'); } catch (e) {} // ответы на поля карты
   const one = (q, ...a) => db.prepare(q).get(...a), all = (q, ...a) => db.prepare(q).all(...a), run = (q, ...a) => db.prepare(q).run(...a);
   const no = (m, x) => Object.assign(new Error(m), { game: true, ...x }), obj = (s, d) => { try { return JSON.parse(s) || d; } catch (e) { return d; } };
   const atomic = fn => { db.exec('SAVEPOINT vozm'); try { const x = fn(); db.exec('RELEASE vozm'); return x; } catch (e) { db.exec('ROLLBACK TO vozm'); db.exec('RELEASE vozm'); throw e; } };
@@ -73,7 +74,7 @@ CREATE TABLE IF NOT EXISTS vozm_state(uid INTEGER PRIMARY KEY, week INTEGER DEFA
 
   /* ---------- карты человека ---------- */
   const code = id => 'РА-' + String(id * 7919 % 9973).padStart(4, '0') + '-' + id;
-  const mine = r => ({ id: r.id, code: code(r.id), card: r.card, at: r.at, upd: r.upd, status: r.status, price: obj(r.price, {}), name: r.name, pct: r.pct, pick: r.pick, contact: r.contact, msg: r.msg, reply: r.reply, gift: r.gift, till: r.till });
+  const mine = r => ({ id: r.id, code: code(r.id), card: r.card, at: r.at, upd: r.upd, status: r.status, price: obj(r.price, {}), name: r.name, pct: r.pct, pick: r.pick, contact: r.contact, msg: r.msg, ans: obj(r.ans, null), reply: r.reply, gift: r.gift, till: r.till });
   const active = (uid, id) => one(`SELECT id FROM vozm_open WHERE uid=? AND card=? AND status IN ${LIVE}`, uid, id);
   const put = (uid, c, status, price, gift, till) => Number(run('INSERT INTO vozm_open(uid,card,at,upd,status,price,name,pct,gift,till) VALUES(?,?,?,?,?,?,?,?,?,?)', uid, c.id, Date.now(), Date.now(), status, JSON.stringify(price), c.n, c.pct || null, gift || null, till || null).lastInsertRowid);
   function boost(uid, card, x, days) { const till = Date.now() + days * 864e5; setSt(uid, 'boost', JSON.stringify([...boosts(uid), { card, e: x.e ? 1 : 0, r: x.r ? 1 : 0, s: x.s ? 1 : 0, till }])); return till; }
@@ -91,7 +92,8 @@ CREATE TABLE IF NOT EXISTS vozm_state(uid INTEGER PRIMARY KEY, week INTEGER DEFA
     if (c.auto === 'shield') setSt(u.id, 'shield', 1); if (c.auto === 'week') setSt(u.id, 'week', 0);
     return null;
   }
-  const me = (u, got) => { const s = st(u.id), M = usedMap(); return { w: W.get(u.id), got: got || [], mine: all('SELECT * FROM vozm_open WHERE uid=? ORDER BY id DESC LIMIT 200', u.id).map(mine), used: M, boost: boosts(u.id), shield: !!s.shield, week: s.week + WEEK, contact: u.contact || '', now: Date.now() }; };
+  const dsOf = uid => { const r = one('SELECT data FROM cab_profiles WHERE uid=?', uid); return clip((r && obj(r.data, {}).profile || {}).ds, 10); };
+  const me = (u, got) => { const s = st(u.id), M = usedMap(); return { w: W.get(u.id), got: got || [], mine: all('SELECT * FROM vozm_open WHERE uid=? ORDER BY id DESC LIMIT 200', u.id).map(mine), used: M, boost: boosts(u.id), shield: !!s.shield, week: s.week + WEEK, contact: u.contact || '', who: { name: u.name || '', login: u.login, ds: dsOf(u.id) }, now: Date.now() }; };
 
   const U = (m, p, fn) => route(m, p, async (q, s, a, pr) => { const u = userOf(q); if (!u) return json(s, 401, { error: 'Нужен вход' }); try { return await fn(q, s, u, pr); } catch (e) { if (e.game) return json(s, 409, { error: e.message, short: e.short }); throw e; } });
   route('GET', '/api/vozm', (q, s) => { const E = edits(), M = usedMap(); json(s, 200, { cards: V.CARDS.map(c => view(live(c, E), M)) }); });
@@ -111,15 +113,19 @@ CREATE TABLE IF NOT EXISTS vozm_state(uid INTEGER PRIMARY KEY, week INTEGER DEFA
   const refund = (r, why) => { const p = obj(r.price, {}); if (V.worth({ energy: 0, resource: 0, state: 0, ...p })) W.add(r.uid, p, 'back-' + why, 'back:' + r.id); };
   U('POST', '/api/vozm/mine/:id', async (q, s, u, p) => {
     if (limited(ipOf(q), 'vm', 120)) return json(s, 429, { error: 'Слишком часто. Подожди немного' });
-    const b = await body(q, 1e4), r = own(u, p), c = cardOf(r.card) || {}; if (r.status !== 'open') throw no('Заявка по этой карте уже отправлена');
+    const b = await body(q, 1e4), r = own(u, p), c = cardOf(r.card) || {}; if (r.status !== 'open' && !(r.status === 'ask' && b.t === 'ask')) throw no('Заявка по этой карте уже отправлена');
     if (b.t === 'back') { atomic(() => { run("UPDATE vozm_open SET status='back', upd=? WHERE id=?", Date.now(), r.id); refund(r, 'self'); }); return json(s, 200, me(u)); }
     const need = c.kind === 'pct', pick = b.pick == null ? r.pick : String(b.pick); if (need && pick && !(c.on || []).includes(pick)) throw no('Эта карта к такому продукту не подходит');
     if (b.t === 'pick') { run('UPDATE vozm_open SET pick=?, upd=? WHERE id=?', pick || null, Date.now(), r.id); return json(s, 200, me(u)); }
     if (b.t !== 'ask') throw no('Неизвестное действие'); if (need && !pick) throw no('Выбери продукт, к которому применить карту');
     const contact = clip(b.contact, 80).trim(); if (contact.length < 3) throw no('Оставь контакт, чтобы Александр мог ответить');
-    run("UPDATE vozm_open SET status='ask', pick=?, contact=?, msg=?, upd=? WHERE id=?", need ? pick : null, contact, clip(b.msg, 1000).trim(), Date.now(), r.id);
+    /* страница, открытая до обновления, присылает одну строку msg без ответов: принимаем и её */
+    const x = b.ans && typeof b.ans === 'object' ? Q.clean(r.card, need ? pick : null, b.ans) : null; if (x && x.err) throw no(x.err.m, { short: x.err.k });
+    const msg = x ? Q.lines(r.card, need ? pick : null, x.a, Q.mine).join('\n') : clip(b.msg, 1000).trim(), more = r.status === 'ask';
+    run("UPDATE vozm_open SET status='ask', pick=?, contact=?, msg=?, ans=?, upd=? WHERE id=?", need ? pick : null, contact, msg, x ? JSON.stringify(x.a) : null, Date.now(), r.id);
+    IB.send({ kind: 'card', ref: 'card:' + r.id, u, contact, tab: 'vozm', title: `Карта «${r.name}»${need ? ', ' + V.PRODUCTS[pick][0] : ''}`, text: [`${code(r.id)}. ${c.d || ''}${need ? `\nПродукт: ${V.PRODUCTS[pick][0]}, ты берёшь на себя ${r.pct}%` : ''}`, msg].filter(Boolean).join('\n\n') });
     if (!u.contact) run('UPDATE users SET contact=? WHERE id=?', contact, u.id);
-    emit(SUBS.admin, 'vozm', { t: 'ask', id: r.id, name: u.name || u.login, login: u.login, card: r.name, contact }); json(s, 200, me({ ...u, contact }));
+    emit(SUBS.admin, 'vozm', { t: 'ask', more, id: r.id, name: u.name || u.login, login: u.login, card: r.name, contact }); json(s, 200, me({ ...u, contact }));
   });
 
   /* ---------- дар недели ----------
@@ -154,7 +160,7 @@ CREATE TABLE IF NOT EXISTS vozm_state(uid INTEGER PRIMARY KEY, week INTEGER DEFA
     const b = await body(q, 4e3), r = one('SELECT * FROM vozm_open WHERE id=?', +p.id); if (!r) return json(s, 404, { error: 'Заявки нет' });
     if (!ST[b.status] || b.status === 'ask') return json(s, 400, { error: 'Такого состояния нет' }); if (!['open', 'ask', 'yes'].includes(r.status)) return json(s, 409, { error: 'Заявка уже закрыта' });
     const reply = clip(b.reply ?? r.reply, 600).trim();
-    atomic(() => { run('UPDATE vozm_open SET status=?, reply=?, upd=? WHERE id=?', b.status, reply, Date.now(), r.id); if (b.status === 'no') refund(r, 'no'); });
+    atomic(() => { run('UPDATE vozm_open SET status=?, reply=?, upd=? WHERE id=?', b.status, reply, Date.now(), r.id); if (b.status === 'no') refund(r, 'no'); }); IB.close('card:' + r.id);
     const paid = V.worth({ energy: 0, resource: 0, state: 0, ...obj(r.price, {}) });
     note(r.uid, `Карта «${r.name}»: ` + (b.status === 'yes' ? 'Александр подтвердил.' : b.status === 'done' ? 'исполнена.' : 'сейчас не получится.' + (paid ? ' Всё вернулось на баланс.' : '')) + (reply ? ' ' + reply : '')); json(s, 200, { ok: true });
   });

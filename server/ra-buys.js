@@ -10,7 +10,7 @@
 const { PRODUCTS } = require('./ra-vozm-cards');
 const LIST = Object.fromEntries([...Object.entries(PRODUCTS).filter(([k]) => k !== 'paint').map(([k, p]) => [k, { n: p[0], price: p[1] ? `${p[1]} ${p[2]}` : '', kind: p[3] }]), ['club', { n: 'Клуб RaDar Pro', price: '', kind: 'club' }], ['other', { n: 'Другая покупка', price: '', kind: 'other' }]]);
 const ST = ['ask', 'pay', 'on', 'done', 'no'], WAIT = 10;
-module.exports = function install({ db, route, A, json, body, clip, limited, ipOf, userOf, emit, SUBS }) {
+module.exports = function install({ db, route, A, json, body, clip, limited, ipOf, userOf, emit, SUBS, IB }) {
   db.exec(`CREATE TABLE IF NOT EXISTS buys(id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, login TEXT, product TEXT, name TEXT, price TEXT, at INTEGER, upd INTEGER, status TEXT, contact TEXT, note TEXT, reply TEXT, link TEXT, till INTEGER);
 CREATE INDEX IF NOT EXISTS buys_uid ON buys(uid, id);`);
   const one = (q, ...a) => db.prepare(q).get(...a), all = (q, ...a) => db.prepare(q).all(...a), run = (q, ...a) => db.prepare(q).run(...a);
@@ -34,10 +34,11 @@ CREATE INDEX IF NOT EXISTS buys_uid ON buys(uid, id);`);
     if (limited(ipOf(q), 'by', 20)) return json(s, 429, { error: 'Слишком часто. Подожди немного' });
     const b = await body(q, 4e3), k = String(b.product), p = Object.hasOwn(LIST, k) && LIST[k], note = str(b.note, 600), contact = str(b.contact, 80); if (!p) throw no('Выбери, что ты купил'); if (k === 'other' && note.length < 3) throw no('Напиши, что это за покупка');
     if (contact.length < 3) throw no('Оставь контакт, чтобы Александр нашёл твою оплату'); if (one("SELECT COUNT(*) n FROM buys WHERE uid=? AND status='ask'", u.id).n >= WAIT) throw no('Александр ещё не ответил на прошлые сообщения. Подожди немного');
-    run("INSERT INTO buys(uid,login,product,name,price,at,upd,status,contact,note) VALUES(?,?,?,?,'',?,?,'ask',?,?)", u.id, u.login, k, p.n, Date.now(), Date.now(), contact, note);
+    const id = Number(run("INSERT INTO buys(uid,login,product,name,price,at,upd,status,contact,note) VALUES(?,?,?,?,'',?,?,'ask',?,?)", u.id, u.login, k, p.n, Date.now(), Date.now(), contact, note).lastInsertRowid);
+    IB.send({ kind: 'buy', ref: 'buy:' + id, u, contact, tab: 'buys', title: `Сообщение об оплате: ${p.n}`, text: `РА-П-${String(id).padStart(4, '0')}. Человек пишет, что уже оплатил. Проверь оплату и подтверди.${note ? '\n' + note : ''}` });
     if (!u.contact) run('UPDATE users SET contact=? WHERE id=?', contact, u.id); emit(SUBS.admin, 'buy', { name: u.name || u.login, login: u.login, item: p.n }); json(s, 200, me({ ...u, contact: u.contact || contact }));
   });
-  U('POST', '/api/buys/:id', (q, s, u, p) => { if (!run("UPDATE buys SET status='off', upd=? WHERE id=? AND uid=? AND status='ask'", Date.now(), +p.id, u.id).changes) throw no('Эту покупку уже нельзя убрать'); json(s, 200, me(u)); });
+  U('POST', '/api/buys/:id', (q, s, u, p) => { if (!run("UPDATE buys SET status='off', upd=? WHERE id=? AND uid=? AND status='ask'", Date.now(), +p.id, u.id).changes) throw no('Эту покупку уже нельзя убрать'); IB.close('buy:' + +p.id); json(s, 200, me(u)); });
 
   /* ---------- кабинет Александра ---------- */
   const SAY = { pay: 'ждёт оплаты', on: 'всё готово, можно начинать', done: 'завершено', no: 'Александр не нашёл эту покупку' };
@@ -57,7 +58,7 @@ CREATE INDEX IF NOT EXISTS buys_uid ON buys(uid, id);`);
   });
   Z('PATCH', '/api/admin/buys/:id', async (q, s, a, p) => {
     const b = await body(q, 6e3), r = one("SELECT * FROM buys WHERE id=? AND status<>'off'", +p.id); if (!r || !r.uid) throw no('Покупки нет'); const x = fields(b), K = Object.keys(x).filter(k => (x[k] ?? '') !== (r[k] ?? '')); if (!K.length) return json(s, 200, { ok: true });
-    run(`UPDATE buys SET ${K.map(k => k + '=?').join(', ')}, upd=? WHERE id=?`, ...K.map(k => x[k]), Date.now(), r.id); const n = { ...r, ...x };
+    run(`UPDATE buys SET ${K.map(k => k + '=?').join(', ')}, upd=? WHERE id=?`, ...K.map(k => x[k]), Date.now(), r.id); if (x.status) IB.close('buy:' + r.id); const n = { ...r, ...x };
     if (['status', 'reply', 'link', 'till'].some(k => K.includes(k))) tell(r.uid, `${n.name}: ${K.includes('status') ? SAY[n.status] : 'есть новости'}.${K.includes('reply') && n.reply ? ' ' + n.reply : ''}`); json(s, 200, { ok: true });
   });
 };
