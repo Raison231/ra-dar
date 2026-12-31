@@ -9,8 +9,8 @@ ME.hooks.toast = toast; ME.hooks.note = note;
 const S = () => X.S, L0 = () => X.S && X.S.tr[0].last, now = () => ME.now();
 
 /* ---------- тема, голос, слои ---------- */
-const th = LS.get('mg-scan-theme', ''); if (th) document.documentElement.dataset.theme = th;
-$('#thB').onclick = () => { const r = document.documentElement, n = r.dataset.theme === 'light' ? 'dark' : 'light'; r.dataset.theme = n; LS.set('mg-scan-theme', n); redraw(); };
+
+$('#thB').onclick = () => { const r = document.documentElement, n = r.dataset.theme === 'light' ? 'dark' : 'light'; r.dataset.theme = n; redraw(); };
 const ttsUI = () => { $('#ttsB').textContent = ME.voiceOn ? '🔊' : '🔇'; $('#ttsB').title = ME.voiceOn ? 'Голос ведущего включён' : 'Голос ведущего выключен'; };
 $('#ttsB').onclick = () => { ME.voiceOn = !ME.voiceOn; LS.set('mg-scan-tts', ME.voiceOn); ttsUI(); if (!ME.voiceOn) try { speechSynthesis.cancel(); } catch (e) {} else ME.say('Голос включён'); };
 ttsUI();

@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<link rel="manifest" href="/app/radar.webmanifest"><link rel="apple-touch-icon" href="/app/radar-180.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="РаДар"><meta name="apple-mobile-web-app-status-bar-style" content="black"><script src="/ra-app.js?v=20261231a"></script>
+<link rel="manifest" href="/app/radar.webmanifest"><link rel="apple-touch-icon" href="/app/radar-180.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="РаДар"><meta name="apple-mobile-web-app-status-bar-style" content="default"><script src="/ra-app.js?v=20261231p"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Все тесты · РаДар</title>
 <meta name="description" content="Тесты системы «РаДар» Александра Ра: отношения, границы, страхи, деньги, успех, предназначение, семья, лидерство, самоценность. 10 вопросов, 12 граней, карточка-разбор.">
@@ -13,10 +13,10 @@
 <style>
 .tkl{margin:44px 0 40px}.tkh{display:flex;gap:16px;justify-content:space-between;align-items:flex-end;flex-wrap:wrap}.tkh h2{font-size:clamp(28px,4vw,42px)}.tkh p{margin:6px 0 0;max-width:52ch}
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(16px,4vw,48px);align-items:center;padding:clamp(26px,6vw,70px) 0 10px}@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
-.hero h1{font-size:clamp(42px,7.6vw,90px)}.hero h1 em{font-style:normal;background:linear-gradient(100deg,var(--iv0,#E8C27A),var(--iv3,#CDBBFF));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero h1{font-size:clamp(42px,7.6vw,90px)}.hero h1 em{font-style:normal;background:linear-gradient(100deg,var(--iv0,#E8C27A),var(--iv3,#CDBBFF));-webkit-background-clip:text;background-clip:text;color:transparent}:root[data-theme=light] .hero h1 em{background-image:linear-gradient(100deg,#8A5A00,#6B45B0)}
 .hero p{max-width:46ch;color:var(--mu);font-size:clamp(16px,2vw,19px);margin:16px 0 0}
 .tor{position:relative;height:clamp(320px,44vw,480px);border-radius:32px;border:1px solid var(--ln);background:radial-gradient(70% 70% at 50% 50%,rgba(232,194,122,.1),transparent 70%)}.tor canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-.tor .hint{position:absolute;left:16px;bottom:12px;font-size:12px;font-weight:700;color:var(--mu);pointer-events:none}
+.tor{margin-bottom:34px}.tor .hint{position:absolute;left:0;right:0;bottom:-28px;text-align:center;font-size:12px;font-weight:700;color:var(--mu);pointer-events:none}
 .feat{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(16px,4vw,40px);align-items:center;margin:30px 0;padding:clamp(20px,4vw,40px);border-radius:34px;border:1px solid color-mix(in srgb,#E8C27A 50%,transparent);background:radial-gradient(90% 120% at 0% 0%,rgba(255,178,26,.16),transparent 60%),var(--ink2);position:relative;overflow:hidden}
 @media(max-width:760px){.feat{grid-template-columns:minmax(0,1fr)}.feat .rat-wrap.lg{margin:0 auto;width:220px;height:220px}}
 .feat h2{font-size:clamp(34px,5.4vw,62px);margin:10px 0}.feat .rat-wrap.lg{width:300px;height:300px}
@@ -43,7 +43,7 @@
  <div class="tgrid" id="grid"></div>
  <p class="mu" style="text-align:center;margin:40px 0 60px;font-size:14px">Все тесты создаёт и обновляет Александр Ра. Новые появляются с меткой NEW — включи 🔔, чтобы не пропустить.</p>
 </main>
-<script src="packs.js?v=20261228k"></script><script src="ra-api.js?v=20261231m"></script><script src="ra-shell.js?v=20261231mr"></script><script src="server/ra-karta-core.js?v=20261231m"></script><script src="ra-tests.js?v=20261231m"></script><script src="ra-modules.js?v=20261231mr"></script><script src="ra-code.js?v=20261231t"></script><script src="kl/texts.js?v=20261231m"></script><script src="kl/build.js?v=20261231m"></script><script src="kl/data.js?v=20261231m"></script><script src="kl/viz.js?v=20261231m"></script><script src="kl/ui.js?v=20261231m"></script><script src="ra-club.js?v=20261228k"></script><script src="ra-torus.js?v=20261228k"></script>
+<script src="packs.js?v=20261228k"></script><script src="ra-api.js?v=20261231m"></script><script src="ra-shell.js?v=20261231p"></script><script src="server/ra-karta-core.js?v=20261231m"></script><script src="ra-tests.js?v=20261231m"></script><script src="ra-modules.js?v=20261231mr"></script><script src="ra-code.js?v=20261231t"></script><script src="kl/texts.js?v=20261231m"></script><script src="kl/build.js?v=20261231m"></script><script src="kl/data.js?v=20261231m"></script><script src="kl/viz.js?v=20261231m"></script><script src="kl/ui.js?v=20261231m"></script><script src="ra-club.js?v=20261231p"></script><script src="ra-torus.js?v=20261231p"></script>
 <script>
 (() => {
 const $ = s => document.querySelector(s), esc = raEsc; let PUB = null, F = 'all';

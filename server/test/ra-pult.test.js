@@ -24,9 +24,9 @@ test('кабинет 1.5: сводка, разделы, поиск, путь ч�
   assert.ok(JSON.stringify((await get('/home')).feed).includes('Нино Проверка'));
   assert.ok(JSON.stringify(await get('/find?q=' + encodeURIComponent('нино'))).includes('Нино Проверка'), 'поиск без учёта регистра');
   assert.equal((await get('/person/' + uid)).rows.filter(x => x.s === 'tests').length, 2);
-  assert.equal((await call('GET', '/api/admin/results?status=unseen', null, adm)).j.list.length, 2);
+  assert.equal((await call('GET', '/api/admin/results?status=unseen', null, adm)).j.length, 2);
   assert.equal((await call('POST', P + '/seen', { id: a }, adm)).j.n, 1);
-  assert.equal((await call('GET', '/api/admin/results?status=unseen', null, adm)).j.list.length, 1);
+  assert.equal((await call('GET', '/api/admin/results?status=unseen', null, adm)).j.length, 1);
   assert.equal((await call('POST', P + '/seen', { all: 1 }, adm)).j.n, 0);
   assert.equal((await call('GET', `/api/admin/users/${uid}/full`, null, adm)).j.results.length, 2, 'в профиле видны тесты человека');
 });

@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<link rel="manifest" href="/app/radar.webmanifest"><link rel="apple-touch-icon" href="/app/radar-180.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="РаДар"><meta name="apple-mobile-web-app-status-bar-style" content="black"><script src="/ra-app.js?v=20261231a"></script>
+<link rel="manifest" href="/app/radar.webmanifest"><link rel="apple-touch-icon" href="/app/radar-180.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="РаДар"><meta name="apple-mobile-web-app-status-bar-style" content="default"><script src="/ra-app.js?v=20261231p"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Рентген Ра · 10 вопросов · РаДар</title>
 <meta name="description" content="10 вопросов, которые кажутся случайными, а на деле просвечивают 12 граней: страхи, самосаботаж, сброс и перегруз ответственности, деньги, границы. Отвечай голосом, видео или текстом, можно со считыванием по лицу.">
@@ -309,7 +309,7 @@ body.vert .qt{font-size:clamp(28px,4.6vh,44px)}
 <div class="toast" id="toast"></div>
 
 <script src="packs.js?v=20261228k"></script>
-<script src="ra-api.js?v=20261231m"></script><script src="ra-shell.js?v=20261231mr"></script><script src="ra-emblem.js?v=20261228k"></script><script src="server/ra-karta-core.js?v=20261231m"></script><script src="ra-tests.js?v=20261231m"></script><script src="ra-modules.js?v=20261231mr"></script><script src="ra-club.js?v=20261228k"></script><script src="ra-log.js?v=20261228k"></script><script src="ra-code.js?v=20261231t"></script><script src="kl/texts.js?v=20261231m"></script><script src="kl/build.js?v=20261231m"></script><script src="kl/data.js?v=20261231m"></script><script src="kl/viz.js?v=20261231m"></script><script src="kl/ui.js?v=20261231m"></script><script>RAShell('tests', { bar: false })</script>
+<script src="ra-api.js?v=20261231m"></script><script src="ra-shell.js?v=20261231p"></script><script src="ra-emblem.js?v=20261228k"></script><script src="server/ra-karta-core.js?v=20261231m"></script><script src="ra-tests.js?v=20261231m"></script><script src="ra-modules.js?v=20261231mr"></script><script src="ra-club.js?v=20261231p"></script><script src="ra-log.js?v=20261228k"></script><script src="ra-code.js?v=20261231t"></script><script src="kl/texts.js?v=20261231m"></script><script src="kl/build.js?v=20261231m"></script><script src="kl/data.js?v=20261231m"></script><script src="kl/viz.js?v=20261231m"></script><script src="kl/ui.js?v=20261231m"></script><script>RAShell('tests', { bar: false })</script>
 <script>
 (() => {
 'use strict';
@@ -447,7 +447,7 @@ STT.pause = () => { if (STT.on) STT.stop(); };
 STT.reset = (txt = '') => { STT.committed = txt; STT.sess = ''; STT.interim = ''; };
 
 /* ---- настройки ---- */
-const root = document.documentElement; try { const t = LS.get('rg-theme', null); if (t) root.dataset.theme = t; } catch (e) {}
+const root = document.documentElement;
 function syncBtns() { $('#bVoice').classList.toggle('on', ST.voice); }
 $('#bVoice').onclick = () => { ST.voice = !ST.voice; LS.set('rg-voice', ST.voice); if (!ST.voice) try { speechSynthesis.cancel(); } catch (e) {} syncBtns(); toast(ST.voice ? 'Голос ведущего включён' : 'Голос ведущего выключен'); };
 function fillVoices() {
@@ -468,7 +468,7 @@ $('#sVoice').onchange = e => { ST.voice = e.target.checked; LS.set('rg-voice', S
 $('#sAir').onchange = e => { document.body.classList.toggle('air', e.target.checked); LS.set('rg-air', e.target.checked); rerender(); };
 $('#sVert').onchange = e => { document.body.classList.toggle('vert', e.target.checked); LS.set('rg-vert', e.target.checked); };
 $('#sTimer').onchange = e => { ST.timer = e.target.checked; const t = $('#tTimer'); if (t) t.setAttribute('aria-pressed', ST.timer); };
-$('#sLight').onchange = e => { root.dataset.theme = e.target.checked ? 'light' : 'dark'; LS.set('rg-theme', root.dataset.theme); };
+$('#sLight').onchange = e => { root.dataset.theme = e.target.checked ? 'light' : 'dark'; };
 $('#sVname').onchange = e => { LS.set('rg-vname', e.target.value); say('Привет. Так звучит этот голос.'); };
 $('#sRate').oninput = e => { ST.rate = +e.target.value; LS.set('rg-rate', ST.rate); $('#sRateV').textContent = ST.rate.toFixed(2) + '×'; };
 $('#sTest').onclick = () => { const was = ST.voice; ST.voice = true; say('Если бы завтра все забыли, кто ты, что бы ты сделал первым?'); ST.voice = was; };
