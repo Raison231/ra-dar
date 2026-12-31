@@ -250,6 +250,8 @@ require('./ra-art')({ db, dir: path.join(path.dirname(DB_PATH), 'art'), route, A
 require('./ra-buys')({ db, route, A, json, body, clip, limited, ipOf, userOf, emit, SUBS, IB });
 /* карта личности: снимок, достижение за все тесты, аналитика для Александра */
 require('./ra-karta')({ db, route, A, json, body, clip, limited, ipOf, userOf, emit, SUBS, W, IB });
+/* «Разработка»: заявки и вопросы разработчикам РаДара */
+require('./ra-dev')({ route, json, body, clip, limited, ipOf, userOf, IB });
 
 /* ---------- сервер ---------- */
 http.createServer(async (req, res) => {
