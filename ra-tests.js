@@ -80,7 +80,11 @@
     ST = build(uniq); LSs('ra-prog', { list: uniq }); document.dispatchEvent(new CustomEvent('rat:progress', { detail: ST })); return ST;
   }
   const mark = (pack, mode) => { const l = local(), x = { pack, mode, at: Date.now() }; l.push(x); LSs('ra-passed', l.slice(-200)); const all = (state().list || []).concat([x]); ST = build(all); LSs('ra-prog', { list: all }); };
-  const isLocked = (p, s) => { s = s || state(); return p.id !== FIRST && !s.passed.size; };
+  /* главы тестов: правила в server/ra-karta-core.js, список тестов берём с учётом добавленных Александром */
+  const chapters = s => { s = s || state(); if (!window.RAKARTA || !window.RA) return null; const pub = LSg('ra-pub', null), P = RA.packs(pub), have = new Set(P.map(p => p.id)); return RAKARTA.chapters(RAKARTA.order(P.filter(p => !RAKARTA.BASE.includes(p.id)).map(p => ({ id: p.id }))).filter(id => have.has(id)), s.passed); };
+  const onAir = id => { const st = (LSg('ra-pub', null) || {}).state; return !!(st && st.live && st.live.on && st.live.pack === id); };
+  const isLocked = (p, s) => { s = s || state(); if (p.id === FIRST || s.passed.has(p.id)) return false; if (!s.passed.size) return true; if (onAir(p.id)) return false; const C = chapters(s); return C ? RAKARTA.locked(p.id, C, s.passed) : false; };
+  const lockWhy = (p, s) => { s = s || state(); const C = chapters(s), c = C && RAKARTA.chapterOf(C, p.id); if (!s.passed.size || !c || c.n === 1) return 'Откроется после Рентгена'; if (c.extra) return 'Откроется после первой главы'; const b = C[c.n - 2]; return b.need === b.ids.length ? `Откроется после всей главы ${b.n}` : `Откроется после любых ${b.need} тестов главы ${b.n}`; };
   const video = s => { s = s || state();
     if (!s.passed.size) return { ok: false, why: 'Откроется после первого теста', left: VIDEO_MAX };
     const left = Math.max(0, VIDEO_MAX - s.videoUsed); if (!left) return { ok: false, why: 'Видео-разборы использованы · новые откроются у Александра', left: 0 };
@@ -92,17 +96,16 @@
   /* общая карточка теста для всех страниц */
   const card = (p, pub) => {
     const s = state(), lock = isLocked(p, s), done = s.passed.has(p.id), n = (pub && pub.packCounts && pub.packCounts[p.id]) || 0, live = pub && pub.state && pub.state.live && pub.state.live.on && pub.state.live.pack === p.id, tags = [];
-    if (live) tags.push(['В эфире', '#FF4B3E']); if (p.st && window.RA && RA.PST[p.st] && p.st !== 'new') tags.push(RA.PST[p.st]); if (window.RA && RA.isNew(p)) tags.push(['NEW', '#FF6A55']); if (done) tags.push(['✓ Пройден', '#8EE3B4']); if (p.id === FIRST && !s.passed.size) tags.push(['Старт', '#E8C27A']);
+    if (live) tags.push(['В эфире', '#FF4B3E']); if (p.st && window.RA && RA.PST[p.st] && p.st !== 'new') tags.push(RA.PST[p.st]); if (window.RA && RA.isNew(p) && !lock) tags.push(['NEW', '#FF6A55']); if (done) tags.push(['✓ Пройден', '#8EE3B4']); if (p.id === FIRST && !s.passed.size) tags.push(['Старт', '#E8C27A']); if (lock) tags.push(['Закрыт', '#4A4652']);
     return `<a class="tc rat-tc${lock ? ' rat-lock' : ''}" href="test?p=${esc(p.id)}" style="--pc:${esc(p.c || '#E8C27A')}"><div class="tags">${tags.map(t => `<span class="pst" style="--pc:${t[1]}">${t[0]}</span>`).join('')}</div>${art(p, 'sm')}<h3>${esc(p.n)}</h3><p>${esc(p.d || '')}</p>
-     <div class="ft">${lock ? '<span class="rat-lk">🔒 Откроется после Рентгена</span>' : p.au !== false ? '<span class="by"><span class="ava au" style="width:22px;height:22px"><span style="font-size:8px">Ра</span></span>Создал <b>Александр Ра</b><span class="ck">✓</span></span>' : ''}<span class="sp"></span><span class="mu num" style="font-size:12px">10 вопр.${n ? ' · ' + n + ' прошли' : ''}</span></div></a>`;
+     <div class="ft">${lock ? `<span class="rat-lk">${lockWhy(p, s)}</span>` : p.au !== false ? '<span class="by"><span class="ava au" style="width:22px;height:22px"><span style="font-size:8px">Ра</span></span>Создал <b>Александр Ра</b><span class="ck">✓</span></span>' : ''}<span class="sp"></span><span class="mu num" style="font-size:12px">10 вопр.${n ? ' · ' + n + ' прошли' : ''}</span></div></a>`;
   };
   if (!document.getElementById('rat-css')) { const st = document.createElement('style'); st.id = 'rat-css'; st.textContent = `
 .rat-wrap{display:block;width:120px;height:120px}.rat-wrap.sm{width:84px;height:84px;margin:-4px 0 6px -6px}.rat-wrap.lg{width:min(380px,80vw);height:min(380px,80vw)}.rat-wrap.md{width:150px;height:150px}.rat-wrap>svg.rat-art{width:100%!important;height:100%!important;max-width:none!important;overflow:visible;display:block}
 .rat-tc{position:relative}.rat-lock{filter:saturate(.25);opacity:.72}.rat-lock .rat-art{opacity:.55}.rat-lk{font-size:12px;font-weight:800;color:var(--mu)}
-.rat-lock::after{content:"🔒";position:absolute;right:16px;top:14px;font-size:18px}
 @media (prefers-reduced-motion:reduce){.rat-art *{animation:none!important}}`; document.head.appendChild(st); }
   const modeArt = (m, cls) => `<span class="rat-wrap ${cls || ''}" style="color:var(--fg,#F4F1EB)">${MODES[m].art(MODES[m].c)}</span>`;
   window.raTestCard = card;
-  window.RAT = { FIRST, art, modeArt, ART, MODES, state, refresh, mark, isLocked, video, lockedCount, card, VIDEO_MAX };
+  window.RAT = { FIRST, art, modeArt, ART, MODES, state, refresh, mark, isLocked, lockWhy, chapters, video, lockedCount, card, VIDEO_MAX };
   if (window.RA) refresh();
 })();

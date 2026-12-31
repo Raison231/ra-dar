@@ -8,8 +8,9 @@
 <meta name="theme-color" content="#0E0D11">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="ra-ui.css?v=20261228k">
+<link rel="stylesheet" href="ra-ui.css?v=20261228k"><link rel="stylesheet" href="kl/style.css?v=20261231a">
 <style>
+.tkl{margin:44px 0 40px}.tkh{display:flex;gap:16px;justify-content:space-between;align-items:flex-end;flex-wrap:wrap}.tkh h2{font-size:clamp(28px,4vw,42px)}.tkh p{margin:6px 0 0;max-width:52ch}
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(16px,4vw,48px);align-items:center;padding:clamp(26px,6vw,70px) 0 10px}@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
 .hero h1{font-size:clamp(42px,7.6vw,90px)}.hero h1 em{font-style:normal;background:linear-gradient(100deg,var(--iv0,#E8C27A),var(--iv3,#CDBBFF));-webkit-background-clip:text;background-clip:text;color:transparent}
 .hero p{max-width:46ch;color:var(--mu);font-size:clamp(16px,2vw,19px);margin:16px 0 0}
@@ -33,7 +34,7 @@
 <body>
 <header id="nav"></header>
 <main class="wrap">
- <section class="hero"><div><div class="k">РаДар · тесты</div><h1 style="margin-top:12px">Пройди один.<br><em>Открой двенадцать.</em></h1><p>Каждый тест — 10 вопросов, которые кажутся случайными, а на деле просвечивают 12 граней личности. Начни с Рентгена: он соберёт твой архетип и откроет все остальные сферы.</p><div id="prog"></div><div id="liveBox"></div></div>
+ <section class="hero"><div><div class="k">РаДар · тесты</div><h1 style="margin-top:12px">Пройди один.<br><em>Открой двенадцать.</em></h1><p>Каждый тест — 10 вопросов, которые кажутся случайными, а на деле просвечивают 12 граней личности. Начни с Рентгена: он соберёт твой архетип и откроет первую главу. Дальше главы открываются одна за другой, а ответы складываются в карту личности.</p><div id="prog"></div><div id="liveBox"></div></div>
   <div class="tor"><canvas id="tor" aria-label="Тор сфер: каждая сфера — тест. Крути пальцем или мышью"></canvas><div class="hint">крути тор · нажми на сферу</div></div></section>
  <div id="feat"></div>
  <div id="lockb"></div>
@@ -41,7 +42,7 @@
  <div class="tgrid" id="grid"></div>
  <p class="mu" style="text-align:center;margin:40px 0 60px;font-size:14px">Все тесты создаёт и обновляет Александр Ра. Новые появляются с меткой NEW — включи 🔔, чтобы не пропустить.</p>
 </main>
-<script src="packs.js?v=20261228k"></script><script src="ra-api.js?v=20261228v"></script><script src="ra-shell.js?v=20261228v"></script><script src="ra-tests.js?v=20261228k"></script><script src="ra-modules.js?v=20261228v"></script><script src="ra-club.js?v=20261228k"></script><script src="ra-torus.js?v=20261228k"></script>
+<script src="packs.js?v=20261228k"></script><script src="ra-api.js?v=20261228v"></script><script src="ra-shell.js?v=20261228v"></script><script src="server/ra-karta-core.js?v=20261231a"></script><script src="ra-tests.js?v=20261231a"></script><script src="ra-modules.js?v=20261228v"></script><script src="ra-code.js?v=20261228k"></script><script src="kl/texts.js?v=20261231a"></script><script src="kl/build.js?v=20261231a"></script><script src="kl/data.js?v=20261231a"></script><script src="kl/viz.js?v=20261231a"></script><script src="kl/ui.js?v=20261231a"></script><script src="ra-club.js?v=20261228k"></script><script src="ra-torus.js?v=20261228k"></script>
 <script>
 (() => {
 const $ = s => document.querySelector(s), esc = raEsc; let PUB = null, F = 'all';
@@ -58,13 +59,12 @@ function draw() {
   $('#prog').innerHTML = started ? `<div class="prog"><b>${doneN} из ${ALL.length}</b><div class="pb"><i style="width:${Math.round(doneN / ALL.length * 100)}%"></i></div><span class="mu">сфер раскрыто</span></div>
     <div class="vid">${RAT.modeArt('video')}<div><b>${V.ok ? '🎥 Видео-разбор доступен' : '🎥 Видео-разбор'}</b><br><span>${esc(V.why)}</span></div></div>` : '';
   if (!started && first) $('#feat').innerHTML = `<section class="feat">${RAT.art(first, 'lg')}<div><div class="k">Начни отсюда · бесплатно · 8 минут</div><h2>Рентген</h2>
-    <p class="mu" style="font-size:18px;max-width:52ch;margin:0">Системный тест нейросети РаДар. 10 вопросов просвечивают 12 главных граней — и собирают твой архетип. После него откроются все остальные тесты.</p>
+    <p class="mu" style="font-size:18px;max-width:52ch;margin:0">Системный тест нейросети РаДар. 10 вопросов просвечивают 12 главных граней — и собирают твой архетип. После него откроются первые три теста.</p>
     <div class="f12">${['Страх провала', 'Осуждение', 'Проявленность', 'Самосаботаж', 'Ответственность', 'Гиперответственность', 'Контроль', 'Право хотеть', 'Деньги', 'Границы', 'Прошлое', 'Ясность пути'].map(x => `<span>${x}</span>`).join('')}</div>
     <div class="mrow">${['text', 'voice', 'video'].map(m => `<div class="${m === 'video' ? 'off' : ''}">${RAT.modeArt(m)}<div>${RAT.MODES[m].n}${m === 'video' ? ' 🔒' : ''}<small>${m === 'video' ? 'после первого теста' : RAT.MODES[m].s}</small></div></div>`).join('')}</div>
     <div style="margin-top:22px;display:flex;gap:10px;flex-wrap:wrap"><a class="btn pri" href="test?p=rentgen">Пройти Рентген →</a></div></div></section>`;
   else $('#feat').innerHTML = '';
-  const locked = ALL.filter(p => RAT.isLocked(p, S));
-  $('#lockb').innerHTML = locked.length ? `<div class="lockb"><i>🔒</i><div><b>${locked.length} ${locked.length === 1 ? 'тест откроется' : locked.length < 5 ? 'теста откроются' : 'тестов откроются'} после Рентгена</b><span>Пройди первый тест — и вся карта сфер станет доступна. Видео-разбор со считыванием лица откроется там же.</span></div></div>` : '';
+  const B = RAKD.map(); $('#lockb').innerHTML = `<section class="kl tkl"><div class="tkh"><div><h2>Путь по тестам</h2><p class="mu">${started ? `Каждый тест добавляет модули на карту личности. Сейчас открыто ${B.open} из ${B.total}.` : 'Шесть глав. Каждый пройденный тест раскрывает новую часть карты личности.'}</p></div>${B.open ? '<a class="btn" href="lichnost">Моя карта личности</a>' : ''}</div>${RAKUI.path(B)}</section>`;
   let P = ALL.filter(p => p.id !== RAT.FIRST || started).filter(p => !q || (p.n + ' ' + (p.d || '')).toLowerCase().includes(q));
   if (F === 'new') P = P.filter(RA.isNew); else if (F === 'hit') P = P.filter(p => p.st === 'hit' || ((PUB && PUB.packCounts && PUB.packCounts[p.id]) || 0) > 0); else if (F === 'open') P = P.filter(p => !RAT.isLocked(p, S)); else if (F === 'done') P = P.filter(p => S.passed.has(p.id));
   const live = PUB && PUB.state && PUB.state.live && PUB.state.live.on ? PUB.state.live.pack : null; P.sort((a, b) => (b.id === live) - (a.id === live) || S.passed.has(a.id) - S.passed.has(b.id));
@@ -72,7 +72,7 @@ function draw() {
   const lp = live && ALL.find(p => p.id === live);
   $('#liveBox').innerHTML = lp ? `<a class="live" href="test?p=${esc(lp.id)}"><i></i><div><b>Сейчас в эфире у Александра: ${esc(lp.n)}</b><span>Пройди сейчас — твоя карточка появится прямо в трансляции</span></div></a>` : '';
 }
-draw(); RA.pub().then(p => { PUB = p; draw(); }); setInterval(() => { if (document.visibilityState === 'visible') RA.pub().then(p => { if (p) { PUB = p; draw(); } }); }, 45000); document.addEventListener('rat:progress', draw);
+draw(); RAKD.load().then(draw); RA.pub().then(p => { PUB = p; draw(); }); setInterval(() => { if (document.visibilityState === 'visible') RA.pub().then(p => { if (p) { PUB = p; draw(); } }); }, 45000); document.addEventListener('rat:progress', draw);
 })();
 </script>
 </body>
