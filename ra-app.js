@@ -7,6 +7,22 @@
   const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), droid = /Android/.test(ua);
   const inapp = /Barcelona|Instagram|Threads|FBAN|FBAV|FB_IAB|musical_ly|BytedanceWebview|TikTok|VKAndroidApp|VKClient|Line\//i.test(ua) || (ios && !/Safari\//.test(ua)) || (droid && /; wv\)/.test(ua));
   const on = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  /* одна тема на все страницы (ra-theme = radar-theme) и строка состояния телефона в цвет шапки.
+     data-only="dark" на <html>: страница всегда тёмная (игра), выбор человека при этом не меняется */
+  const root = document.documentElement, TH = k => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : ''; } catch (e) { return ''; } };
+  if (!PULT) root.dataset.theme = root.dataset.only || TH('ra-theme') || TH('radar-theme') || 'dark';
+  const hex = c => { const m = String(c).match(/[\d.]+/g); return m && m.length >= 3 && !(m.length > 3 && +m[3] === 0) ? '#' + m.slice(0, 3).map(x => Math.round(+x).toString(16).padStart(2, '0')).join('') : ''; };
+  function bar() {
+    const light = root.dataset.theme === 'light', nav = document.getElementById('nav'), b = document.body; let c = light ? '#F5F2EC' : '#0E0D11';
+    if (document.querySelector('.rs-au')) c = '#0E0D11'; else if (b && !(nav && nav.offsetHeight)) c = hex(getComputedStyle(b).backgroundColor) || c;
+    let m = document.querySelector('meta[name=theme-color]'); if (!m) { m = document.createElement('meta'); m.name = 'theme-color'; document.head.append(m); }
+    if (m.content !== c) m.content = c;
+  }
+  new MutationObserver(() => { if (!PULT && !root.dataset.only) { const t = JSON.stringify(root.dataset.theme || 'dark'); try { localStorage.setItem('ra-theme', t); localStorage.setItem('radar-theme', t); } catch (e) {} } bar(); }).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+  addEventListener('DOMContentLoaded', () => { bar(); new MutationObserver(bar).observe(document.body, { childList: true, attributes: true, attributeFilter: ['class'] }); });
+  addEventListener('load', bar);
+  { const s = document.createElement('style'); s.textContent = 'html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{overflow-x:clip}@media(max-width:360px){h1,h2,h3{overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto}}@media(orientation:landscape){body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}}'; document.head.append(s); }
+
   const NAME = PULT ? 'Кабинет Ра' : 'РаДар', LINK = 'https://ra-dar.club/' + (PULT ? 'ra-pult-x7q2m' : '') + '?install=1';
   let ask = null, box = null;
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; if (box) draw(); });

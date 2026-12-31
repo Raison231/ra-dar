@@ -7,7 +7,7 @@
     let Wd = 0, Ht = 0; const fit = () => { const b = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2); Wd = b.width; Ht = b.height; cv.width = Wd * d; cv.height = Ht * d; g.setTransform(d, 0, 0, d, 0, 0); };
     fit(); const ro = new ResizeObserver(fit); ro.observe(cv);
     const Rm = 1, rm2 = .38;
-    const proj = (x, y, z) => { const cy = Math.cos(S.yaw), sy = Math.sin(S.yaw), cp = Math.cos(S.pitch), sp = Math.sin(S.pitch); let X = x * cy - z * sy, Z = x * sy + z * cy; let Y = y * cp - Z * sp; Z = y * sp + Z * cp; const sc = Math.min(Wd, Ht * 1.5) * .3 * S.zoom, f = 3.4 / (3.4 + Z); return [Wd / 2 + X * sc * f, Ht / 2 + Y * sc * f, Z, f]; };
+    const proj = (x, y, z) => { const cy = Math.cos(S.yaw), sy = Math.sin(S.yaw), cp = Math.cos(S.pitch), sp = Math.sin(S.pitch); let X = x * cy - z * sy, Z = x * sy + z * cy; let Y = y * cp - Z * sp; Z = y * sp + Z * cp; const sc = Math.min(Wd, Ht * 1.5) * (Wd < 520 ? .27 : .3) * S.zoom, f = 3.4 / (3.4 + Z); return [Wd / 2 + X * sc * f, Ht / 2 + Y * sc * f, Z, f]; };
     const pt = (u, v) => [(Rm + rm2 * Math.cos(v)) * Math.cos(u), rm2 * Math.sin(v), (Rm + rm2 * Math.cos(v)) * Math.sin(u)];
     const pos = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
     cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); const p = pos(e); S.drag = { x: p[0], y: p[1], m: 0 }; });
@@ -16,7 +16,7 @@
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => S.drag = null); cv.addEventListener('pointerleave', () => S.hover = -1);
     cv.addEventListener('wheel', e => { e.preventDefault(); S.zoom = Math.max(.7, Math.min(1.8, S.zoom * (e.deltaY < 0 ? 1.07 : .93))); }, { passive: false });
     const pick = p => { let b = -1, bd = 26; S.items.forEach((it, i) => { if (!it.s) return; const d = Math.hypot(it.s[0] - p[0], it.s[1] - p[1]); if (d < bd) { bd = d; b = i; } }); return b; };
-    let last = 0;
+    let last = 0; const LB = {};
     function frame(ts) {
       if (S.dead) return; const dt = Math.min(.05, (ts - (last || ts)) / 1000); last = ts; S.t += dt;
       if (!S.drag) { S.yaw += S.vy; S.vy *= .93; if (!rm) S.yaw += dt * .16; }
@@ -38,8 +38,9 @@
       g.globalAlpha = 1;
       // узлы-сферы
       const arr = S.items.map((it, i) => { const u = -Math.PI / 2 + i / n * TAU; it.s = proj(...pt(u, Math.PI / 2)); it.i = i; return it; }).slice().sort((a, b) => b.s[2] - a.s[2]);
+      const want = [], busy = [[Wd / 2 - 62, Ht / 2 - 28, Wd / 2 + 62, Ht / 2 + 30]];
       arr.forEach(it => {
-        const [x, y, z, f] = it.s, depth = .4 + .6 * (1 - (z + 1) / 2), r = (it.big ? 17 : 12) * f * S.zoom, c = it.color || ac, hov = S.hover === it.i;
+        const [x, y, z, f] = it.s, depth = .4 + .6 * (1 - (z + 1) / 2), r = (it.big ? 17 : 12) * f * S.zoom, c = it.color || ac, hov = S.hover === it.i; if (!it.locked || depth > .55) busy.push([x - r, y - r, x + r, y + r]);
         if (!it.locked) { const gl = g.createRadialGradient(x, y, 0, x, y, r * 3.4); gl.addColorStop(0, c); gl.addColorStop(1, 'rgba(0,0,0,0)'); g.globalAlpha = (it.done ? .7 : .35) * depth; g.fillStyle = gl; g.beginPath(); g.arc(x, y, r * 3.4, 0, TAU); g.fill(); }
         if (it.next && !it.done) { const q = (S.t % 1.8) / 1.8; g.beginPath(); g.arc(x, y, r + q * 26, 0, TAU); g.strokeStyle = c; g.globalAlpha = (1 - q) * .9; g.lineWidth = 2; g.stroke(); g.lineWidth = 1; }
         g.globalAlpha = depth; g.beginPath(); g.arc(x, y, r, 0, TAU);
@@ -47,9 +48,20 @@
         g.lineWidth = 1; g.globalAlpha = 1;
         if (it.done) { g.fillStyle = '#0b0a0e'; g.font = `800 ${Math.round(r)}px Manrope,system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('✓', x, y + 1); }
         if (it.locked && depth > .55) { g.font = `${Math.round(r * .9)}px system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.globalAlpha = .6; g.fillText('🔒', x, y + 1); g.globalAlpha = 1; }
-        if (hov || depth > .78 || it.big) { g.font = `700 ${hov ? 14 : 12}px Manrope,system-ui`; g.fillStyle = fg; g.globalAlpha = it.locked ? .45 : Math.min(1, depth + .15); g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText(it.name, x, y - r - 9); g.globalAlpha = 1; }
+        if (hov || depth > .78 || it.big) want.push({ it, x, y, r, hov, depth });
         if (hov) { g.beginPath(); g.arc(x, y, r + 6, 0, TAU); g.strokeStyle = fg; g.lineWidth = 2; g.stroke(); g.lineWidth = 1; }
       });
+      // подписи: сначала важные, каждая ищет свободное место над сферой или под ней; если места нет, плавно гаснет
+      const hit = b => b[0] < 6 || b[2] > Wd - 6 || b[1] < 6 || b[3] > Ht - 6 || busy.some(q => b[0] < q[2] + 3 && b[2] > q[0] - 3 && b[1] < q[3] + 2 && b[3] > q[1] - 2);
+      const rank = w => (w.hov ? 8 : 0) + (w.it.next ? 4 : 0) + (w.it.big ? 2 : 0) + (w.it.locked ? 0 : 1) + (LB[w.it.i] > .2 ? .5 : 0) + w.depth * .3, put = {};
+      want.sort((a, b) => rank(b) - rank(a)).forEach(w => {
+        g.font = `700 ${w.hov ? 14 : 12}px Manrope,system-ui`; const tw = g.measureText(w.it.name).width / 2, X = Math.max(tw + 8, Math.min(Wd - tw - 8, w.x));
+        for (const Y of [w.y - w.r - 9, w.y + w.r + 18]) { const b = [X - tw, Y - 11, X + tw, Y + 3]; if (!hit(b)) { busy.push(b); put[w.it.i] = 1; w.X = X; w.Y = Y; break; } }
+        if (!put[w.it.i] && w.hov) { w.X = X; w.Y = w.y - w.r - 9; put[w.it.i] = 1; }
+        const a = LB[w.it.i] = put[w.it.i] ? Math.min(1, (LB[w.it.i] || 0) + (rm ? 1 : .08)) : 0;
+        if (a) { g.fillStyle = fg; g.globalAlpha = a * (w.it.locked ? .6 : Math.min(1, w.depth + .15)); g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText(w.it.name, w.X, w.Y); g.globalAlpha = 1; }
+      });
+      S.items.forEach((it, i) => { if (!put[i]) LB[i] = 0; });
       // центр: доля пройденного
       g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = fg; g.font = '800 34px "JetBrains Mono",ui-monospace,monospace'; g.fillText(`${done}/${n}`, Wd / 2, Ht / 2 - 6); g.globalAlpha = .55; g.font = '700 12px Manrope,system-ui'; g.fillText('сфер раскрыто', Wd / 2, Ht / 2 + 20); g.globalAlpha = 1;
       cv.style.cursor = S.hover >= 0 ? 'pointer' : S.drag ? 'grabbing' : 'grab';
