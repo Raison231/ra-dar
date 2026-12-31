@@ -7,6 +7,7 @@
   try { const t = localStorage.getItem('ra-theme') || localStorage.getItem('radar-theme'); if (t) document.documentElement.dataset.theme = JSON.parse(t); } catch (e) {}
   const MIRROR = /github\.io$/.test(location.hostname);
   const HREF = { home: './', tests: 'tests', people: 'people', cab: MIRROR ? 'https://ra-dar.club/cabinet' : 'cabinet', me: 'account', ra: 'ra', matrix: 'matrix' }, KARTY = MIRROR ? 'https://ra-dar.club/karty' : 'karty', ZAP = MIRROR ? 'https://ra-dar.club/zapasy' : 'zapasy', BUYS = MIRROR ? 'https://ra-dar.club/pokupki' : 'pokupki';
+  const HERE = (document.currentScript || {}).src || '';
   const LOGO = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" stroke-opacity=".3"/><circle cx="20" cy="20" r="11" fill="none" stroke="currentColor" stroke-opacity=".3"/><g><animateTransform attributeName="transform" type="rotate" from="0 20 20" to="360 20 20" dur="6s" repeatCount="indefinite"/><path d="M20 20L20 2A18 18 0 0 1 35.6 11z" fill="currentColor" opacity=".9"/></g><circle cx="20" cy="20" r="3" fill="currentColor"/></svg>';
   const I = {
     home: '<path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/>',
@@ -28,6 +29,9 @@
 .rs-ib{position:relative;width:40px;height:40px;border-radius:50%;border:1px solid rgba(128,128,128,.28);background:none;color:inherit;display:grid;place-items:center;cursor:pointer;padding:0}.rs-ib b{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:#FF4B3E;color:#fff;font:800 11px/18px system-ui;padding:0 5px;text-align:center}
 .rs-wal{position:relative;display:flex;gap:9px;align-items:center;min-height:40px;padding:0 13px;border-radius:99px;border:1px solid rgba(128,128,128,.28);color:inherit;text-decoration:none;font:700 13px "JetBrains Mono",ui-monospace,monospace;letter-spacing:-.05em;white-space:nowrap}.rs-wal:empty{display:none}.rs-wal span{display:flex;gap:4px;align-items:center}.rs-wal svg,.rs-got svg{width:15px;height:15px;flex:none}.rs-wal.gift:after{content:"";position:absolute;top:-2px;right:4px;width:10px;height:10px;border-radius:50%;background:#FFB21A;box-shadow:0 0 12px #FFB21A}
 @media(max-width:420px){.rs-wal{gap:6px;padding:0 9px;font-size:11.5px}.rs-wal span{gap:2px}.rs-wal svg{width:12px;height:12px}}
+.rs-wq{display:grid;place-items:center;width:30px;height:40px;margin-left:-37px;margin-right:1px;padding:0;border:0;background:none;color:inherit;cursor:pointer;position:relative}.rs-wq i{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:rgba(128,128,128,.26);font:800 11px/1 Manrope,system-ui;opacity:.85;transition:background .2s,color .2s}.rs-wq:hover i,.rs-wq:focus-visible i{background:#FFB21A;color:#0E0D11;opacity:1}.rs-wal{padding-right:37px}.rs-wal:empty+.rs-wq{display:none}
+@media(max-width:420px){.rs-wal{padding-right:28px}.rs-wq{width:28px;margin-left:-34px;margin-right:6px}.rs-wq i{width:16px;height:16px;font-size:10px}}
+.rs-n.big{padding:16px;background:radial-gradient(120% 120% at 0 0,rgba(255,178,26,.12),transparent 60%),rgba(244,241,235,.04)}.rs-n.big b{font-size:16.5px}.rs-n.big span{opacity:.78;font-size:14.5px;line-height:1.5;margin-top:6px}.rs-n u{display:inline-block;text-decoration:none;font:800 13.5px Manrope,system-ui;margin:12px 0 4px;padding:10px 15px;border-radius:99px;background:#F4F1EB;color:#0E0D11}
 .rs-got{position:fixed;left:50%;top:calc(72px + env(safe-area-inset-top));transform:translate(-50%,-24px) scale(.94);opacity:0;z-index:140;pointer-events:none;max-width:min(92vw,420px);padding:12px 18px;border-radius:22px;text-decoration:none;color:#F4F1EB;background:rgba(18,16,20,.93);border:1px solid rgba(255,178,26,.45);box-shadow:0 20px 60px rgba(0,0,0,.5);font-family:Manrope,system-ui;transition:transform .5s cubic-bezier(.2,1.2,.3,1),opacity .35s}.rs-got.on{opacity:1;transform:translateX(-50%);pointer-events:auto}.rs-got b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rs-got div{display:flex;gap:14px;margin-top:5px;font:700 14px "JetBrains Mono",ui-monospace,monospace;letter-spacing:-.04em}.rs-got span{display:flex;gap:4px;align-items:center}
 .rs-av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;overflow:hidden;font:800 15px Manrope,system-ui;color:#0E0D11;background:linear-gradient(140deg,#F4F1EB,#C9C2B6);border:0;cursor:pointer;padding:0;flex:none}.rs-av img{width:100%;height:100%;object-fit:cover}
 .rs-in{font:800 14px Manrope,system-ui;min-height:40px;padding:0 16px;border-radius:999px;border:0;background:#F4F1EB;color:#0E0D11;cursor:pointer;white-space:nowrap}:root[data-theme=light] .rs-in{background:#121116;color:#F5F2EC}
@@ -124,11 +128,11 @@ body.rs-hs:not(.rs-so) .rs-sb{transform:rotate(180deg);right:23px}body.rs-hs:not
     const s = RA.session(), u = s && s.user, A = k => ACTIVE === k ? 'on' : '';
     el.className = 'rs-h'; el.innerHTML = `<div class="rs-w"><a class="rs-lg" href="${HREF.home}">${LOGO}РаДар</a>
       <a class="rs-l ${A('tests')}" href="${HREF.tests}">Тесты</a><a class="rs-l ${A('people')}" href="${HREF.people}">Люди</a><a class="rs-l ${A('cab')}" href="${HREF.cab}">Кабинет</a><a class="rs-l ${A('igra')}" href="${MIRROR ? 'https://ra-dar.club/igra' : 'igra'}">Игры Ра</a><a class="rs-l ${A('karty')}" href="${KARTY}">Возможности</a><a class="rs-l ${A('ra')}" href="${HREF.ra}">Александр Ра</a><a class="rs-l ${A('key')}" href="${MIRROR ? 'https://ra-dar.club/key' : 'key'}">Ключ</a><a class="rs-l ${A('ask')}" href="${MIRROR ? 'https://ra-dar.club/ask' : 'ask'}">Вопросы</a><a class="rs-l ${A('biz')}" href="${MIRROR ? 'https://ra-dar.club/biz' : 'biz'}">Бизнес</a><a class="rs-l ${A('club')}" href="${MIRROR ? 'https://ra-dar.club/club' : 'club'}" style="color:#E8C27A">Клуб</a>
-      <span class="rs-sp"></span>${u && ACTIVE !== 'igra' ? `<a class="rs-wal" id="rsWal" href="${KARTY}" aria-label="Баланс и возможности"></a>` : ''}<button class="rs-ib" id="rsBell" aria-label="Уведомления">${ico('bell', 19)}</button>
+      <span class="rs-sp"></span>${u && ACTIVE !== 'igra' ? `<a class="rs-wal" id="rsWal" href="${KARTY}" aria-label="Баланс и возможности"></a><button class="rs-wq" id="rsWq" aria-label="Что это за баллы"><i>?</i></button>` : ''}<button class="rs-ib" id="rsBell" aria-label="Уведомления">${ico('bell', 19)}</button>
       ${u ? `<button class="rs-av" id="rsMe" aria-label="Меню профиля">${avIn(u)}</button>` : `<button class="rs-in g rs-in-s" data-auth="login" aria-label="Войти">${ico('key', 16)}<span>Войти</span></button>`}</div>`;
     el.querySelectorAll('[data-auth]').forEach(b => b.onclick = () => RAShell.auth(b.dataset.auth));
     const me = el.querySelector('#rsMe'); if (me) me.onclick = menu;
-    el.querySelector('#rsBell').onclick = openBell;
+    el.querySelector('#rsBell').onclick = openBell; const wq = el.querySelector('#rsWq'); if (wq) wq.onclick = () => RAShell.points();
     const tools = document.getElementById('rsTools'); if (tools) el.querySelector('.rs-w').insertBefore(tools, el.querySelector('#rsBell'));
     if (OPTS.bar !== false) {
       let b = document.getElementById('rsBar'); if (!b) { b = document.createElement('nav'); b.id = 'rsBar'; b.className = 'rs-b'; document.body.append(b); }
@@ -147,14 +151,14 @@ body.rs-hs:not(.rs-so) .rs-sb{transform:rotate(180deg);right:23px}body.rs-hs:not
   const RAWAL = window.RAWAL = {
     me: null, run: 0,
     set(m) { RAWAL.me = m; try { sessionStorage.setItem('ra-wal', JSON.stringify({ at: Date.now(), w: m.w, week: m.week, tok: RA.tok().slice(0, 8) })); } catch (e) {} RAWAL.draw(m); },
-    draw(m) { const el = document.getElementById('rsWal'); if (el) { el.innerHTML = WC.map(x => `<span>${wi(x)}${short(m.w[x[0]])}</span>`).join(''); el.classList.toggle('gift', m.week <= Date.now()); el.title = m.week <= Date.now() ? 'Тебя ждёт дар недели' : 'Твой баланс'; } },
+    draw(m) { RAWAL.w = m.w; const el = document.getElementById('rsWal'); if (el) { el.innerHTML = WC.map(x => `<span>${wi(x)}${short(m.w[x[0]])}</span>`).join(''); el.classList.toggle('gift', m.week <= Date.now()); el.title = m.week <= Date.now() ? 'Тебя ждёт дар недели' : 'Твой баланс'; } },
     async pull(force) {
       if (!RA.tok()) return null; let c; try { c = JSON.parse(sessionStorage.getItem('ra-wal') || 'null'); } catch (e) {}
       if (c && c.tok === RA.tok().slice(0, 8)) { RAWAL.draw(c); if (!force && Date.now() - c.at < 45e3) return null; }
       const u = (RA.session() || {}).user || {}, key = 'ra-day', today = u.login + new Date().toDateString(); let day = null, d; try { d = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
       if (!d || d.k !== today) try { const h = await RA.u('GET', '/api/game/hero?tz=' + -new Date().getTimezoneOffset()), f = (h.fx || []).filter(x => x.k === 'day').pop(); d = { k: today, run: (h.day || {}).run || 0 }; if (f && h.day && Date.now() - h.day.at < 6e4) day = { t: `День ${f.run} подряд`, w: { energy: f.e, resource: f.r, state: f.s } }; localStorage.setItem(key, JSON.stringify(d)); } catch (e) {}
       RAWAL.run = (d && d.run) || 0;
-      try { const m = await RA.u('GET', '/api/vozm/me'); RAWAL.set(m); RAWAL.toast([...(day ? [day] : []), ...m.got]); return m; } catch (e) { return null; }
+      try { const m = await RA.u('GET', '/api/vozm/me'); RAWAL.set(m); if (m.got.some(x => x.k === 'hello')) countBell(); RAWAL.toast([...(day ? [day] : []), ...m.got]); return m; } catch (e) { return null; }
     },
     toast(L) {
       if (!L.length) return; const w = {}; L.forEach(x => WC.forEach(([k]) => w[k] = (w[k] || 0) + (x.w[k] || 0))); const o = document.querySelector('.rs-got'); if (o) o.remove();
@@ -230,15 +234,17 @@ body.rs-hs:not(.rs-so) .rs-sb{transform:rotate(180deg);right:23px}body.rs-hs:not
   let NOTES = { unread: 0, items: [] }, NEWS = [], CABN = { unread: 0, items: [] };
   async function countBell() {
     const b = document.getElementById('rsBell'); if (!b) return;
-    try { NEWS = JSON.parse(localStorage.getItem('ra-news') || '[]'); } catch (e) {}
+    try { NEWS = RA.myNews(JSON.parse(localStorage.getItem('ra-news') || '[]')); } catch (e) {}
     const draw = () => { const n = NEWS.filter(x => x.id > RA.newsSeen()).length + (NOTES.unread || 0) + (CABN.unread || 0); b.innerHTML = ico('bell', 19) + (n ? `<b>${n > 99 ? '99+' : n}</b>` : ''); };
-    draw(); NEWS = await RA.news(); if (RA.tok()) { try { NOTES = await RA.u('GET', '/api/me/notes'); } catch (e) {} try { CABN = await RA.u('GET', '/api/cab/notifs'); } catch (e) {} } draw();
+    draw(); NEWS = RA.myNews(await RA.news()); if (RA.tok()) { try { NOTES = await RA.u('GET', '/api/me/notes'); } catch (e) {} try { CABN = await RA.u('GET', '/api/cab/notifs'); } catch (e) {} } draw();
   }
+  const CTA = RAShell.noteCta = { hello: x => x.link === 'tests' ? 'Перейти к тестам' : 'Пройти Рентген', points: () => 'Подробнее о баллах' };
   function openBell() {
     const seen = RA.newsSeen(), d = (t) => new Date(t).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
-    const mine = RA.tok() ? `<div class="rs-k" style="margin-top:6px">Тебе</div>${NOTES.items.length ? NOTES.items.slice(0, 20).map(x => `<a class="rs-n" href="${esc(x.link || '#')}">${x.read ? '' : '<i>NEW</i>'}<b>${esc(x.text)}</b><small>${d(x.at)}</small></a>`).join('') : '<p>Здесь появятся лайки, подписки и ответы.</p>'}` : '';
+    const mine = RA.tok() ? `<div class="rs-k" style="margin-top:6px">Тебе</div>${NOTES.items.length ? NOTES.items.slice(0, 20).map(x => `<a class="rs-n${CTA[x.kind] ? ' big' : ''}" data-k="${esc(x.kind)}" href="${esc(x.link || '#')}">${x.read ? '' : '<i>NEW</i>'}<b>${esc(x.text)}</b>${x.body ? `<span>${esc(x.body)}</span>` : ''}${CTA[x.kind] ? `<u>${CTA[x.kind](x)}</u>` : ''}<small>${d(x.at)}</small></a>`).join('') : '<p>Здесь появятся лайки, подписки и ответы.</p>'}` : '';
     const cab = RA.tok() && CABN.items.length ? `<div class="rs-k" style="margin-top:14px">Сообщения и заявки</div>${CABN.items.slice(0, 10).map(x => `<a class="rs-n" href="${HREF.cab}">${x.read ? '' : '<i>NEW</i>'}<b>${esc(x.name || x.from || 'Сообщение')}</b><span>${esc(x.text || '')}</span><small>${d(x.at)}</small></a>`).join('')}` : '';
-    sheet(`<button class="rs-x" aria-label="Закрыть">✕</button><h2>Уведомления</h2>${mine}${cab}<div class="rs-k" style="margin-top:14px">Новое на РаДаре</div>${NEWS.length ? NEWS.map(x => `<a class="rs-n" href="${esc(x.link || '#')}">${x.id > seen ? '<i>NEW</i>' : ''}<b>${esc(x.title)}</b><span>${esc(x.text || '')}</span><small>${d(x.at)}</small></a>`).join('') : '<p>Пока тихо. Здесь появятся новые тесты и функции.</p>'}`);
+    const sh = sheet(`<button class="rs-x" aria-label="Закрыть">✕</button><h2>Уведомления</h2>${mine}${cab}<div class="rs-k" style="margin-top:14px">Новое на РаДаре</div>${NEWS.length ? NEWS.map(x => `<a class="rs-n" href="${esc(x.link || '#')}">${x.id > seen ? '<i>NEW</i>' : ''}<b>${esc(x.title)}</b><span>${esc(x.text || '')}</span><small>${d(x.at)}</small></a>`).join('') : '<p>Пока тихо. Здесь появятся новые тесты и функции.</p>'}`);
+    sh.querySelectorAll('[data-k=points]').forEach(a => a.onclick = e => { e.preventDefault(); sh.remove(); RAShell.points(); });
     if (NEWS[0]) RA.markNews(NEWS[0].id); if (NOTES.unread) { RA.u('POST', '/api/me/notes/read').catch(() => {}); NOTES.unread = 0; NOTES.items.forEach(x => x.read = true); }
     countBell();
   }
@@ -314,6 +320,9 @@ body.rs-hs:not(.rs-so) .rs-sb{transform:rotate(180deg);right:23px}body.rs-hs:not
     };
     draw();
   };
+  /* окно «Что это за баллы»: грузится по первому нажатию, вместе с каталогом, откуда берёт настоящие числа начислений */
+  const load = (f, ok) => ok() ? Promise.resolve() : new Promise((y, n) => { const s = document.createElement('script'), v = HERE.split('?')[1]; s.src = new URL(f + (v ? '?' + v : ''), HERE || location.href).href; s.onload = y; s.onerror = () => { s.remove(); n(new Error(f)); }; document.head.append(s); });
+  RAShell.points = async k => { try { await Promise.all([load('ra-bally.js', () => window.RABALLY), load('server/ra-vozm-cards.js', () => window.RAVOZM)]); RABALLY({ sheet, k, WC, wi, KARTY, HREF, w: RAWAL.w }); } catch (e) { raToast('Не загрузилось. Попробуй ещё раз'); } };
   /* сколько покупок ждут шага человека (todo) и сколько в работе (live) */
   RAShell.buys = async () => { try { return await RA.u('GET', '/api/buys/n'); } catch (e) { return { todo: 0, live: 0 }; } };
   RAShell.need = fn => { if (RA.tok()) return fn(); RAShell.auth('reg', () => { fn(); RAShell(ACTIVE, OPTS); }); };

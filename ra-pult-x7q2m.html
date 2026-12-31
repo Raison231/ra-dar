@@ -131,6 +131,7 @@ svg.viz{width:100%;height:auto;display:block;overflow:visible;font-family:var(--
  <header class="top"><span class="dot" id="conn" title="Связь"></span><h1 id="ttl">Эфир</h1><button class="ib" id="snd" title="Звук уведомлений">🔔</button><a class="ib" href="ra" target="_blank" title="Моя страница">👤</a></header>
  <main id="pages">
   <section class="pg" data-p="live"></section>
+  <section class="pg hide" data-p="inbox"></section>
   <section class="pg hide" data-p="people"></section>
   <section class="pg hide" data-p="stats"></section>
   <section class="pg hide" data-p="packs"></section>
@@ -149,10 +150,11 @@ svg.viz{width:100%;height:auto;display:block;overflow:visible;font-family:var(--
  <nav class="tabs" role="tablist">
  <div class="nlg">РаДар <small>кабинет Ра</small></div>
  <button data-t="live" class="m5" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M6.3 6.3a8 8 0 000 11.4M17.7 6.3a8 8 0 010 11.4"/></svg><span>Пульт эфира</span><span class="bd hide" id="bdLive">0</span></button>
+ <button data-t="inbox" class="m5"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13l3-9h10l3 9v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M4 13h5l1.500 3h3l1.500-3h5"/></svg><span>Заявки</span><span class="bd hide" id="bdIx">0</span></button>
  <button data-t="wall" class="m5"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Стена</span></button>
  <button data-t="people" class="m5"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0114 0M16 4a4 4 0 010 8M22 21a7 7 0 00-4-6.3"/></svg><span>Люди</span></button>
  <button data-t="followers" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg><span>Подписчики</span></button>
- <button data-t="stats" class="m5"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Аналитика</span></button>
+ <button data-t="stats" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Аналитика</span></button>
  <button data-t="packs" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h7"/></svg><span>Пакеты тестов</span></button>
  <button data-t="vozm" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="11" height="15" rx="2.5"/><path d="M11 5l1-1.500a1.500 1.500 0 012-.5l5.500 3.200a2 2 0 01.7 2.700L15 18"/><circle cx="9.500" cy="12.500" r="2"/></svg><span>Возможности</span><span class="bd hide" id="bdVz">0</span></button>
  <button data-t="shop" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span>Заказы и оплата</span><span class="bd hide" id="bdSh">0</span></button>
@@ -167,7 +169,7 @@ svg.viz{width:100%;height:auto;display:block;overflow:visible;font-family:var(--
 </div>
 <div class="toast" id="toast"></div><div class="flash" id="flash"></div>
 <script src="packs.js?v=20261228k"></script>
-<script src="ra-api.js?v=20261228v"></script>
+<script src="ra-api.js?v=20261231zz"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script src="ra-emblem.js?v=20261228k"></script>
 <script>
@@ -213,6 +215,7 @@ function connect() {
     else if (ev === 'follower') { toast(`⭐ Новый подписчик: ${d.name || d.contact}`); if (ST.stats) ST.stats.followers++; if (ST.tab === 'live') RENDER.live(true); }
     else if (ev === 'state') { ST.state = d; if (ST.tab === 'live') studio(); }
     else if (ev === 'act') { d._new = true; ST.acts = [d, ...(ST.acts || [])].slice(0, 200); ding(); toast(`${(AK[d.kind] || AK.other)[0]} ${d.name || 'Гость'} · ${(AK[d.kind] || AK.other)[2]}`); if (ST.tab === 'live') RENDER.live(true); else { ST.unread++; badge(); } }
+    else if (ev === 'inbox') { ding(); if (PULT.onInbox) PULT.onInbox(d); }
     else if (ev === 'vozm') { ding(); if (PULT.onVozm) PULT.onVozm(d); }
     else if (ev === 'shop') { if (d.t !== 'open') ding(); if (PULT.onShop) PULT.onShop(d); }
     else if (ev === 'art') { ding(); if (PULT.onArt) PULT.onArt(d); }
@@ -225,7 +228,7 @@ async function boot() {
   try { await api('GET', '/api/admin/me'); } catch (e) { if (e.status !== 401) { $('#conn').className = 'dot err'; toast('Нет связи с сервером'); } return; }
   const safe = (pr, d) => pr.catch(e => { console.warn(e); return d; });
   const [pub, st, feed] = await Promise.all([safe(RA.pub(), null), safe(api('GET', '/api/admin/stats'), {}), safe(api('GET', '/api/admin/results?limit=40'), [])]);
-  if (window.PULT && PULT.loadVozm) PULT.loadVozm(); if (window.PULT && PULT.loadBuys) PULT.loadBuys(); if (window.PULT && PULT.loadShop) PULT.loadShop(); if (window.PULT && PULT.loadArt) PULT.loadArt();
+  if (window.PULT && PULT.loadInbox) PULT.loadInbox(); if (window.PULT && PULT.loadVozm) PULT.loadVozm(); if (window.PULT && PULT.loadBuys) PULT.loadBuys(); if (window.PULT && PULT.loadShop) PULT.loadShop(); if (window.PULT && PULT.loadArt) PULT.loadArt();
   ST.pub = pub; ST.state = pub && pub.state; ST.stats = st; ST.feed = feed.map(r => ({ ...r, packTitle: r.pack_title }));
   try { const A0 = await api('GET', '/api/admin/live/acts?limit=150', null, 6000); ST.acts = A0.rows; ST.actsToday = A0.today; } catch (e) { ST.acts = []; }
   connect(); go(ST.tab);
@@ -544,6 +547,6 @@ try { const t = LS.get('ra-admin-theme', null); if (t) document.documentElement.
 if (TOK) boot(); else showLogin();
 })();
 </script>
-<script src="server/ra-vozm-cards.js?v=20261228k"></script><script src="vozm/art.js?v=20261228k"></script><script src="ra-pult-plus.js?v=20261228v"></script><script src="ra-pult-vozm.js?v=20261228k"></script><script src="server/ra-shop-cat.js?v=20261228x"></script><script src="ra-pult-shop.js?v=20261228r"></script><script src="server/ra-art-core.js?v=20261228x"></script><script src="gal/room.js?v=20261228x"></script><script src="gal/crop.js?v=20261228x"></script><script src="ra-pult-art.js?v=20261228x"></script><script src="ra-pult-sets.js?v=20261228x"></script><script src="ra-pult-buys.js?v=20261228v"></script>
+<script src="server/ra-vozm-cards.js?v=20261228k"></script><script src="vozm/art.js?v=20261228k"></script><script src="ra-pult-plus.js?v=20261231zz"></script><script src="ra-pult-vozm.js?v=20261228k"></script><script src="server/ra-shop-cat.js?v=20261228x"></script><script src="ra-pult-shop.js?v=20261228r"></script><script src="server/ra-art-core.js?v=20261228x"></script><script src="gal/room.js?v=20261228x"></script><script src="gal/crop.js?v=20261228x"></script><script src="ra-pult-art.js?v=20261228x"></script><script src="ra-pult-sets.js?v=20261228x"></script><script src="ra-pult-buys.js?v=20261228v"></script><script src="ra-pult-inbox.js?v=20261231zz"></script>
 </body>
 </html>

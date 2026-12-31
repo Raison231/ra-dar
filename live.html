@@ -94,9 +94,9 @@ body.clear .scan,body.green .scan{display:none}
  </div>
  <div class="pop" id="pop"></div>
 </div>
-<script src="ra-api.js?v=20261228v"></script>
-<script src="ra-code.js?v=20261228k"></script>
-<script src="ra-matrix.js?v=20261228k"></script>
+<script src="ra-api.js?v=20261231zz"></script>
+<script src="ra-code.js?v=20261231t"></script>
+<script src="ra-matrix.js?v=20261231t"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script>
 (() => {
@@ -142,7 +142,7 @@ function slidesOf(pos) { const E = (window.RACODE && RACODE.E) || {}, e = i => E
     { n: pos[0], k: PN[0], h: `${e(0).adj || ''} ${e(0).noun || ''}`.trim(), body: `<p>Внутри тебя — <b>${esc(e(0).ess || '')}</b>.</p><div class="chips">${(e(0).skills || []).map(x => `<span>${esc(x)}</span>`).join('')}${e(0).el ? `<span>стихия: ${esc(e(0).el)}</span>` : ''}</div>` },
     { n: pos[1], k: PN[1], h: `Ты ${esc(e(1).v2 || 'действуешь')}`, body: `<p>Твой способ действовать — как <b>${esc(String(e(1).noun || '').toLowerCase())}</b>: ${esc(e(1).gift || '')}.</p><p style="color:var(--mu)">${esc(cap(e(1).sph && e(1).sph.work || ''))}</p>` },
     { n: pos[2], k: PN[2], h: esc(e(2).noun || ''), body: `<p>Твой дар — <b>${esc(e(2).gift || '')}</b>.</p><p style="color:var(--mu)">Суперсила: ${esc(e(2).sup || '')}</p>` },
-    { n: pos[3], k: PN[3], h: esc(cap(e(3).ess || '')), body: `<p>Задача этой жизни — через <b>${esc(String(e(3).noun || '').toLowerCase())}</b>: ${esc(e(3).sup || e(3).gift || '')}.</p><p style="color:var(--mu)">Ключ роста: ${esc(e(3).sph && e(3).sph.growth || '')}</p>` },
+    { n: pos[3], k: PN[3], h: esc(cap(e(3).ess || '')), body: `<p>Задача этой жизни — через роль «<b>${esc(String(e(3).noun || '').toLowerCase())}</b>»: ${esc(e(3).sup || e(3).gift || '')}.</p><p style="color:var(--mu)">Ключ роста: ${esc(e(3).sph && e(3).sph.growth || '')}</p>` },
     { n: '✦', k: ['деньги · любовь · тень', 'что важно знать прямо сейчас'], h: 'Карта жизни', body: `<div class="row3"><div><i>деньги</i>${esc(cap(e(2).sph && e(2).sph.money || ''))}</div><div><i>отношения</i>${esc(cap(e(0).sph && e(0).sph.love || ''))}</div><div class="sh"><i>тень</i>${esc(cap(e(2).shadow || ''))}</div></div>` }
   ]; }
 function drawSlide() { const w = $('.mxw'), i = SL.i; w.classList.toggle('slides', i > 0); $('#spD').innerHTML = [0, 1, 2, 3, 4, 5].map(k => `<i class="${k === i ? 'on' : k < i ? 'dn' : ''}"></i>`).join('') + (SL.auto ? `<u><em class="run" style="--t:${i === 0 ? 7 : 8}s"></em></u>` : '');

@@ -31,6 +31,8 @@
     u: (m, p, d) => call(m, p, d, RA.tok()),
     logout() { RA.u('POST', '/api/me/logout').catch(() => {}); LSs('ra-user', null); try { localStorage.removeItem('rc-token'); } catch (e) {} },
     async news() { try { const n = await call('GET', '/api/news', null, null, 6000); LSs('ra-news', n); return n; } catch (e) { return LSg('ra-news', []); } },
+    /* человеку с аккаунтом показываем только то, что вышло после его регистрации: новичка встречает приветствие, а не старые новости */
+    myNews: L => { const u = (LSg('ra-user', null) || {}).user; return u && u.at ? L.filter(x => x.at >= u.at) : L; },
     newsSeen: () => LSg('ra-news-seen', 0), markNews: id => LSs('ra-news-seen', id),
     isNew: p => !!p && (p.st === 'new' || (p.created && Date.now() - p.created < 14 * 864e5)),
     async flush() {
@@ -42,7 +44,7 @@
     follow(name, contact, source) { return call('POST', '/api/follow', { name, contact, source }); },
     /* «живые» события: короткий опрос раз в 2,5 с (не держит соединение и не забивает лимит браузера в 6 соединений); если сервер старый — прежний EventSource */
     stream(path, on) {
-      const EVS = ['result', 'state', 'follower', 'user', 'news', 'act', 'vozm', 'shop', 'art', 'buy'];
+      const EVS = ['result', 'state', 'follower', 'user', 'news', 'act', 'vozm', 'shop', 'art', 'buy', 'inbox'];
       const sse = () => { try { const es = new EventSource(base + path); EVS.forEach(ev => es.addEventListener(ev, e => { try { on(ev, JSON.parse(e.data)); } catch (x) {} })); es.onopen = () => on('open'); es.onerror = () => on('error'); return es; } catch (e) { return null; } };
       const pp = path.replace('/stream', '/poll'); let since = 0, stop = false, t = 0, ok = null, es = null;
       const tick = async () => { if (stop) return; try { const r = await fetch(base + pp + (pp.includes('?') ? '&' : '?') + 'since=' + since, { cache: 'no-store' }); if (r.status === 404) { es = sse(); return; } if (!r.ok) throw new Error(r.status); const j = await r.json(); if (ok !== true) { ok = true; on('open'); } if (since) (j.ev || []).forEach(x => { try { on(x.ev, x.data); } catch (e) {} }); since = j.seq || since; } catch (e) { if (ok !== false) { ok = false; on('error'); } } t = setTimeout(tick, document.visibilityState === 'hidden' ? 15000 : 2500); };
@@ -93,4 +95,9 @@
   };
   setTimeout(() => { if (RA.tok() && LSg('rc-session', '')) RA.migrateLocalCab().then(ok => { if (ok && /cabinet/.test(location.pathname)) location.reload(); }); }, 600);
   setTimeout(() => RA.flush().catch(() => {}), 1500);
+  /* любая кнопка «Написать Александру» с готовым текстом: копия текста уходит в «Заявки» его кабинета (server/ra-inbox.js). sendBeacon успевает, даже если страница уже закрывается */
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a[href]'), C = window.RA_CONTACT || { tg: 'iphonra', wa: '375445457757' }, h = a ? a.href : '', wa = h.startsWith('https://wa.me/' + C.wa + '?') || !!a && a.dataset.ra === 'wa'; if (!wa && !h.startsWith('https://t.me/' + C.tg + '?') && !(a && a.dataset.ra === 'tg')) return;
+    try { const text = new URL(h).searchParams.get('text'); if (text && navigator.sendBeacon) navigator.sendBeacon(base + '/api/inbox/say', JSON.stringify({ text, via: wa ? 'wa' : 'tg', page: location.pathname, tok: RA.tok() })); } catch (x) {}
+  }, true);
 })();

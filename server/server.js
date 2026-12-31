@@ -185,7 +185,7 @@ route('POST', '/api/auth/register', async (q, s) => {
   const uid = Number(r.lastInsertRowid); claimTo(uid, b.claim);
   const last = db.prepare('SELECT arch, free FROM results WHERE user_id=? ORDER BY id DESC LIMIT 1').get(uid); if (last) db.prepare('UPDATE users SET arch=?, phi=? WHERE id=?').run(last.arch, last.free, uid);
   if (b.followRa) db.prepare('INSERT OR IGNORE INTO follows(uid,target,at) VALUES(?,?,?)').run(uid, 'ra', Date.now());
-  const u = db.prepare('SELECT * FROM users WHERE id=?').get(uid); emit(SUBS.admin, 'user', pubUser(u)); json(s, 200, { token: newSession(uid), user: pubUser(u) });
+  const u = db.prepare('SELECT * FROM users WHERE id=?').get(uid); SOC.welcome(u); emit(SUBS.admin, 'user', pubUser(u)); json(s, 200, { token: newSession(uid), user: pubUser(u) });
 });
 route('POST', '/api/auth/login', async (q, s) => {
   if (limited(ipOf(q), 'ul', 15)) return json(s, 429, { error: 'Слишком много попыток. Подождите 10 минут.' });
@@ -218,16 +218,18 @@ A('GET', '/api/admin/users/:id', (q, s, a, p) => { const u = db.prepare('SELECT 
 A('PATCH', '/api/admin/users/:id', async (q, s, a, p) => { const b = await body(q, 8e3), u = db.prepare('SELECT * FROM users WHERE id=?').get(+p.id); if (!u) return json(s, 404, {}); if (b.role != null && ['user', 'moderator'].includes(b.role)) db.prepare('UPDATE users SET role=? WHERE id=?').run(b.role, u.id);
   db.prepare('UPDATE users SET status=?, badges=? WHERE id=?').run(clip(b.status ?? u.status, 30), JSON.stringify((b.badges || JSON.parse(u.badges || '[]')).slice(0, 12).map(x => clip(x, 40))), u.id); json(s, 200, pubUser(db.prepare('SELECT * FROM users WHERE id=?').get(u.id))); });
 A('DELETE', '/api/admin/users/:id', (q, s, a, p) => { db.prepare("DELETE FROM sessions WHERE kind='user' AND uid=?").run(+p.id); db.prepare('DELETE FROM follows WHERE uid=?').run(+p.id); db.prepare('UPDATE results SET user_id=NULL WHERE user_id=?').run(+p.id); db.prepare('DELETE FROM users WHERE id=?').run(+p.id);
-  for (const t of ['cab_profiles', 'wallet', 'wallet_log', 'vozm_open', 'vozm_state', 'game_hero']) try { db.prepare(`DELETE FROM ${t} WHERE uid=?`).run(+p.id); } catch (e) {} // номер аккаунта может достаться новому человеку
+  for (const t of ['cab_profiles', 'wallet', 'wallet_log', 'vozm_open', 'vozm_state', 'game_hero', 'inbox']) try { db.prepare(`DELETE FROM ${t} WHERE uid=?`).run(+p.id); } catch (e) {} // номер аккаунта может достаться новому человеку
   try { db.prepare("UPDATE shop_orders SET uid=0, login='', contact='' WHERE uid=?").run(+p.id); } catch (e) {}
   try { db.prepare("UPDATE buys SET uid=0, login='', contact='', note='' WHERE uid=?").run(+p.id); } catch (e) {}
   try { db.prepare("UPDATE art_orders SET uid=0, login='', contact='', place='', msg='', status=CASE status WHEN 'new' THEN 'off' ELSE status END WHERE uid=?").run(+p.id); } catch (e) {} json(s, 200, { ok: true }); });
 /* личный кабинет: аккаунты, профили с бизнесом, поиск людей (cabinet.html) */
 require('./cabinet-api')({ db, route, json, body, clip, limited, ipOf, token, hashPw, checkPw });
 /* соцслой: профили, лайки, подписки, уведомления, статистика, роли */
-require('./social')({ db, route, json, body, clip, limited, ipOf, userOf, pubUser, emit, SUBS, checkPw });
+const SOC = require('./social')({ db, route, json, body, clip, limited, ipOf, userOf, pubUser, emit, SUBS, checkPw });
+/* «Заявки»: общий центр обращений к Александру. Кабинет, аккаунты сайта, бот в Telegram */
+const IB = require('./ra-inbox')({ db, route, A, json, body, clip, limited, ipOf, userOf, kvGet, kvSet, emit, SUBS });
 /* стена Ра, восстановление доступа, полный профиль, аналитика, расширенный профиль */
-require('./ra-plus')({ db, route, A, json, body, clip, limited, ipOf, userOf, pubUser, hashPw, checkPw, emit, SUBS, kvGet });
+require('./ra-plus')({ db, route, A, json, body, clip, limited, ipOf, userOf, pubUser, hashPw, checkPw, emit, SUBS, kvGet, IB });
 
 /* единый центр эфира: все разборы сайта → кабинет Ра и оверлей */
 require('./ra-live')({ db, route, A, json, body, clip, limited, ipOf, userOf, emit, SUBS });
@@ -237,15 +239,15 @@ require('./ra-stats')({ db, route, A, json, body, clip, limited, ipOf, userOf })
 const W = require('./ra-wallet')({ db, route, json, userOf }); // общий баланс: энергия, ресурсы, состояние
 const GM = require('./ra-game')({ db, route, json, body, clip, limited, ipOf, userOf, W });
 /* «Возможности»: 108 карт за накопленное, заявки Александру, дар недели, начисления за дела на платформе */
-const VZ = require('./ra-vozm')({ db, route, A, json, body, clip, limited, ipOf, userOf, kvGet, kvSet, emit, SUBS, W, GM });
+const VZ = require('./ra-vozm')({ db, route, A, json, body, clip, limited, ipOf, userOf, kvGet, kvSet, emit, SUBS, W, GM, IB });
 /* «Запасы»: пакеты и боксы за деньги, заказы через Александра, оплата через Tribute, реквизиты для документов */
-require('./ra-shop')({ db, route, A, json, body, clip, limited, ipOf, userOf, kvGet, kvSet, emit, SUBS, W, VZ });
+require('./ra-shop')({ db, route, A, json, body, clip, limited, ipOf, userOf, kvGet, kvSet, emit, SUBS, W, VZ, IB });
 
 /* «Галерея»: картины Александра, фото и интерьеры, бронь и заказы. Снимки лежат в папке art рядом с базой */
-require('./ra-art')({ db, dir: path.join(path.dirname(DB_PATH), 'art'), route, A, json, body, clip, limited, ipOf, userOf, kvGet, kvSet, emit, SUBS, W, VZ });
+require('./ra-art')({ db, dir: path.join(path.dirname(DB_PATH), 'art'), route, A, json, body, clip, limited, ipOf, userOf, kvGet, kvSet, emit, SUBS, W, VZ, IB });
 
 /* «Мои покупки»: курсы, консультации, клуб и другое, что оформлено вне сайта. Счётчики для меню */
-require('./ra-buys')({ db, route, A, json, body, clip, limited, ipOf, userOf, emit, SUBS });
+require('./ra-buys')({ db, route, A, json, body, clip, limited, ipOf, userOf, emit, SUBS, IB });
 
 /* ---------- сервер ---------- */
 http.createServer(async (req, res) => {

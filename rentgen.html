@@ -308,7 +308,7 @@ body.vert .qt{font-size:clamp(28px,4.6vh,44px)}
 <div class="toast" id="toast"></div>
 
 <script src="packs.js?v=20261228k"></script>
-<script src="ra-api.js?v=20261228v"></script><script src="ra-shell.js?v=20261228v"></script><script src="ra-emblem.js?v=20261228k"></script><script src="server/ra-karta-core.js?v=20261231a"></script><script src="ra-tests.js?v=20261231a"></script><script src="ra-modules.js?v=20261228v"></script><script src="ra-club.js?v=20261228k"></script><script src="ra-log.js?v=20261228k"></script><script src="ra-code.js?v=20261228k"></script><script>RAShell('tests', { bar: false })</script>
+<script src="ra-api.js?v=20261231zz"></script><script src="ra-shell.js?v=20261231b"></script><script src="ra-emblem.js?v=20261228k"></script><script src="server/ra-karta-core.js?v=20261231k"></script><script src="ra-tests.js?v=20261231t"></script><script src="ra-modules.js?v=20261228v"></script><script src="ra-club.js?v=20261228k"></script><script src="ra-log.js?v=20261228k"></script><script src="ra-code.js?v=20261231t"></script><script>RAShell('tests', { bar: false })</script>
 <script>
 (() => {
 'use strict';
@@ -845,6 +845,7 @@ function faceStats() {
     du: A.reduce((s, a) => s + (a.du || 0), 0), fs: A.reduce((s, a) => s + (a.fs || 0), 0), micro: A.reduce((s, a) => s + (a.micro || 0), 0), ev: A.reduce((s, a) => s + (a.log || []).length, 0),
     blink: mean(A.map(a => a.blink || 0)), aver: mean(A.map(a => a.avert || 0)), shakes: A.reduce((s, a) => s + (a.shakes || 0), 0), nods: A.reduce((s, a) => s + (a.nods || 0), 0) };
 }
+const PL = (n, a, b, c) => { const h = n % 100, k = n % 10; return h > 10 && h < 20 ? c : k === 1 ? a : k > 1 && k < 5 ? b : c; };
 function insights(v, R, fs) {
   const I = [], g = k => v[FI[k]], A = ST.ans, qn = i => `вопросе ${i + 1}`;
   const hi = R.charge.indexOf(Math.max(...R.charge)), lo = R.charge.indexOf(Math.min(...R.charge));
@@ -856,7 +857,7 @@ function insights(v, R, fs) {
     if (fs.du + fs.fs > 1) I.push(fs.du >= fs.fs ? ['😊', `Из ${fs.du + fs.fs} улыбок ${fs.du} настоящих — с глазами. Когда тебе хорошо, ты не играешь.`] : ['🙂', `Вежливых улыбок (${fs.fs}) больше, чем настоящих (${fs.du}). Ты улыбаешься, чтобы сгладить неловкость, — люди это чувствуют.`]);
     if (fs.shakes) { const sh = A.findIndex(a => a.shakes); I.push(['↔', `Голова качнулась «нет» на ${qn(sh)} — даже если вслух ты говорил другое.`]); }
     const av = A.map(a => a.avert || 0), ai = av.indexOf(Math.max(...av)); if (av[ai] > .35) I.push(['↗', `На ${qn(ai)} ты отводил взгляд ${pct(av[ai])}% времени. Так мозг ищет ответ — или прячется от него.`]);
-    if (fs.micro) I.push(['⚡', `Камера поймала ${fs.micro} микровыражений — вспышек эмоций короче полсекунды, которые человек не успевает проконтролировать.`]);
+    if (fs.micro) I.push(['⚡', `Камера поймала ${fs.micro} ${PL(fs.micro, 'микровыражение', 'микровыражения', 'микровыражений')} — вспышек эмоций короче полсекунды, которые человек не успевает проконтролировать.`]);
   }
   if (g('over') > .5 && g('blame') > .45) I.push(['⚖', 'Ты качаешься между «всё на мне» и «виноваты другие». Обе крайности защищают от одного и того же — от честного «вот моя часть».']);
   if (g('money') > .5 && g('worth') > .45) I.push(['💰', 'Деньги и самоценность у тебя связаны: потолок дохода сейчас определяется не рынком, а тем, сколько ты разрешаешь себе стоить.']);
@@ -974,7 +975,7 @@ async function result() {
         ['Развёрнутость', Math.min(1, perAns / 40), `${Math.round(perAns)} слов на ответ — ${perAns < 10 ? 'коротко: ты закрываешь тему, не пуская глубже' : perAns > 35 ? 'развёрнуто: тебе важно, чтобы поняли правильно' : 'по делу, без лишнего'}`],
         ['Категоричность', Math.min(1, cat / Math.max(1, VA.length) * .5), cat ? `${cat} абсолютных слов («всегда», «никогда», «должен»). Категоричность — признак жёстких внутренних правил, которые когда-то защищали.` : 'Мало абсолютных слов — ты гибко смотришь на ситуации.']];
       blk.push({ k: 'голос · +5 параметров', t: 'Что выдал голос', say: `Голос добавил пять параметров. Темп — ${wpm} слов в минуту.`, h: `<div class="trs">${P5.map(([n, x, d]) => `<div class="tr"><div class="trh"><b>${n}</b><span class="num">${pct(x)}</span></div><div class="t"><i style="width:${pct(x)}%"></i></div><small>${esc(d)}</small></div>`).join('')}</div>`, m: 'Эти параметры доступны только в режиме «Голос»: текст не показывает, как ты говоришь, — только что.' }); } }
-  { const I = insights(v, R, fs); ST.lastI = I; ST.lastTR = TR; ST.lastFS = fs; blk.push({ k: 'инсайты', t: `${I.length} инсайтов`, say: 'Главные инсайты. ' + I[0][1], h: `<div class="ins">${I.map(([ic, tx]) => `<div><i>${ic}</i><p>${esc(tx)}</p></div>`).join('')}</div>` }); }
+  { const I = insights(v, R, fs); ST.lastI = I; ST.lastTR = TR; ST.lastFS = fs; blk.push({ k: 'инсайты', t: `${I.length} ${PL(I.length, 'инсайт', 'инсайта', 'инсайтов')}`, say: 'Главные инсайты. ' + I[0][1], h: `<div class="ins">${I.map(([ic, tx]) => `<div><i>${ic}</i><p>${esc(tx)}</p></div>`).join('')}</div>` }); }
   // 2 главный тормоз
   top.slice(0, 2).forEach((j, n) => { const f = F[j]; blk.push({ k: n ? 'второй тормоз' : 'главный тормоз', t: f.n, say: `${n ? 'Второй тормоз' : 'Главный тормоз'} — ${f.n}. ${f.hi.split('.')[0]}.`,
     h: `<p class="lead">${esc(f.hi)}</p><div class="box"><small>во что это обходится</small>${esc(f.cost)}</div><div class="box"><small>как это прозвучало в ответах</small>${esc(evid(j))}</div><div class="box a"><small>что делать</small><ul>${f.pr.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div><div class="box"><small>вопрос, который стоит задать себе</small>«${esc(f.ask)}»</div>` }); });

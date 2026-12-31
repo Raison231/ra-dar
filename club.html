@@ -52,7 +52,7 @@ section.s{padding:clamp(54px,8vw,100px) 0 0}section.s h2{font-size:clamp(34px,5.
 .tl .fr{margin-top:10px;padding-top:10px;border-top:1px dashed var(--ln);font-size:13px;color:var(--mu)}
 /* author */
 .au{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:26px;align-items:center;padding:clamp(22px,4vw,40px);border-radius:32px;border:1px solid rgba(255,178,26,.3);background:radial-gradient(60% 80% at 0% 50%,rgba(255,178,26,.12),transparent 70%),var(--cd)}@media(max-width:820px){.au{grid-template-columns:minmax(0,1fr)}}
-.au svg{width:100%;max-width:320px;margin:0 auto;display:block}.au blockquote{margin:14px 0;padding:0 0 0 16px;border-left:3px solid var(--ac);font:700 clamp(18px,2.2vw,22px)/1.45 var(--ui)}
+.au svg{width:100%;max-width:320px;margin:0 auto;display:block}.au blockquote::before{content:"";position:absolute;left:0;top:2px;width:36px;height:36px;border-radius:50%;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ac) 40%,transparent);background:radial-gradient(circle,var(--ac) 0 2.4px,transparent 3px),radial-gradient(circle,transparent 6.4px,color-mix(in srgb,var(--ac) 38%,transparent) 7px 7.6px,transparent 8.2px),conic-gradient(from 20deg,transparent 0 68%,color-mix(in srgb,var(--ac) 60%,transparent))}.au blockquote{margin:14px 0;padding:2px 0 0 52px;position:relative;font:700 clamp(18px,2.2vw,22px)/1.45 var(--ui)}
 .aust{display:flex;flex-wrap:wrap;gap:16px;margin:14px 0}.aust div b{display:block;font:700 30px/1 var(--num);color:var(--ac)}.aust div span{font-size:13px;color:var(--mu)}
 /* pricing */
 .pr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch}@media(max-width:820px){.pr{grid-template-columns:minmax(0,1fr)}}
@@ -65,7 +65,7 @@ section.s{padding:clamp(54px,8vw,100px) 0 0}section.s h2{font-size:clamp(34px,5.
 /* for whom */
 .who{display:flex;flex-wrap:wrap;gap:8px}.who span{padding:12px 18px;border-radius:999px;border:1px solid var(--ln);background:var(--cd);font:700 15px var(--ui)}
 /* table */
-.tbl{border:1px solid var(--ln);border-radius:24px;overflow:hidden}.tr{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);gap:10px;padding:13px 18px;border-bottom:1px solid var(--ln);font-size:15px;align-items:center}.tr:last-child{border:0}.tr.h{background:rgba(241,238,230,.04);font:800 12px var(--ui);letter-spacing:.1em;text-transform:uppercase;color:var(--mu)}.tr .y{color:#7BE0A6;font-weight:800}.tr .n{color:var(--mu)}
+.tbl{border:1px solid var(--ln);border-radius:24px;overflow:hidden}.tr{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);gap:10px;padding:13px 18px;border-bottom:1px solid var(--ln);font-size:15px;align-items:center}.tr:last-child{border:0}.tr.h{background:rgba(241,238,230,.04);font:800 12px var(--ui);letter-spacing:.1em;text-transform:uppercase;color:var(--mu)}.tr .y{color:#7BE0A6;font-weight:800}.tr .n{color:var(--mu)}@media(max-width:560px){.tr{grid-template-columns:minmax(0,1.15fr) minmax(0,.95fr) minmax(0,1.1fr);gap:8px;padding:12px 13px;font-size:13.5px;line-height:1.35}.tr.h{letter-spacing:.02em;font-size:11px}.tr>*{overflow-wrap:break-word;hyphens:auto}}
 .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}@media(max-width:760px){.steps{grid-template-columns:minmax(0,1fr)}}.steps div{padding:20px;border-radius:22px;border:1px solid var(--ln)}.steps b{display:block;font:700 34px var(--num);color:var(--ac);margin-bottom:8px}
 details{border-top:1px solid var(--ln);padding:16px 0}details summary{cursor:pointer;font-weight:800;font-size:17px;list-style:none}details summary::-webkit-details-marker{display:none}details summary:after{content:"+";float:right;color:var(--ac)}details[open] summary:after{content:"–"}details p{color:var(--mu);margin:10px 0 0}
 .fin{margin:clamp(54px,8vw,100px) 0 60px;padding:clamp(28px,5vw,60px);border-radius:36px;text-align:center;border:1px solid rgba(255,178,26,.45);background:radial-gradient(60% 100% at 50% 0%,rgba(255,178,26,.24),transparent 70%),var(--cd)}.fin h2{font-size:clamp(34px,5.6vw,64px);margin:12px 0}.fin .btns{justify-content:center;margin-top:22px}
@@ -141,7 +141,7 @@ details{border-top:1px solid var(--ln);padding:16px 0}details summary{cursor:poi
 <div class="stk" id="stk"><div><b>от 12 €</b><br><span>Клуб RaDar Pro</span></div><a class="btn pri" data-join target="_blank" rel="noopener">Вступить</a></div>
 <footer class="foot"><div class="w"><span>Система «РаДар» · Александр Ра</span><a href="author">Об авторе</a><a href="consult">Консультация</a><a href="ask">Вопросы жизни</a><a href="team">Разбор команды</a><a href="./">Главная</a><a href="oferta">Оферта</a><a href="privacy">Конфиденциальность</a><a href="rekvizity">Контакты</a></div></footer>
 
-<script src="ra-api.js?v=20261228v"></script><script src="ra-shell.js?v=20261228v"></script><script src="ra-modules.js?v=20261228v"></script><script src="ra-club.js?v=20261228k"></script><script src="ra-log.js?v=20261228k"></script>
+<script src="ra-api.js?v=20261231zz"></script><script src="ra-shell.js?v=20261231b"></script><script src="ra-modules.js?v=20261228v"></script><script src="ra-club.js?v=20261228k"></script><script src="ra-log.js?v=20261228k"></script>
 <script>
 RAShell('club');
 (function () {

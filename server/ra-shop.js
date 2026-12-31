@@ -13,7 +13,7 @@
 'use strict';
 const crypto = require('node:crypto'), S = require('./ra-shop-cat'), V = require('./ra-vozm-cards');
 const DAY = 864e5, LEGAL = ['seller', 'regno', 'address', 'email', 'phone', 'law', 'bank'];
-module.exports = function install({ db, route, A, json, body, clip, limited, ipOf, userOf, kvGet, kvSet, emit, SUBS, W, VZ }) {
+module.exports = function install({ db, route, A, json, body, clip, limited, ipOf, userOf, kvGet, kvSet, emit, SUBS, W, VZ, IB }) {
   db.exec(`CREATE TABLE IF NOT EXISTS shop_orders(id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, login TEXT, item TEXT, name TEXT, n INTEGER, usd REAL, at INTEGER, upd INTEGER, status TEXT, via TEXT, contact TEXT, reply TEXT, docs TEXT, left INTEGER DEFAULT 0, got TEXT DEFAULT '[]');
 CREATE INDEX IF NOT EXISTS shop_orders_uid ON shop_orders(uid, id);
 CREATE INDEX IF NOT EXISTS shop_orders_st ON shop_orders(status, item);
@@ -54,12 +54,14 @@ CREATE TABLE IF NOT EXISTS shop_pays(id INTEGER PRIMARY KEY AUTOINCREMENT, purch
     const id = was ? was.id : Number(run("INSERT INTO shop_orders(uid,login,item,name,at,status) VALUES(?,?,?,?,?,'new')", u.id, u.login, x.id, x.n, Date.now()).lastInsertRowid);
     run('UPDATE shop_orders SET n=?, usd=?, contact=?, docs=?, at=?, upd=? WHERE id=?', n, usd, contact, docs, Date.now(), Date.now(), id);
     if (!u.contact) run('UPDATE users SET contact=? WHERE id=?', contact, u.id);
+    IB.send({ kind: 'shop', ref: 'shop:' + id, u, contact, tab: 'shop', title: `Заказ «${x.n}»${n > 1 ? ' × ' + n : ''}, ${usd} $`, text: `${code(id)}. Ждёт оплаты.${x.d ? '\n' + x.d : ''}` });
     emit(SUBS.admin, 'shop', { t: 'new', id, name: u.name || u.login, login: u.login, item: x.n, n, usd, contact }); json(s, 200, { id, ...me({ ...u, contact: u.contact || contact }) });
   });
-  U('POST', '/api/shop/order/:id', (q, s, u, p) => { if (!run("UPDATE shop_orders SET status='off', upd=? WHERE id=? AND uid=? AND status='new'", Date.now(), +p.id, u.id).changes) throw no('Этот заказ уже нельзя отменить'); json(s, 200, me(u)); });
+  U('POST', '/api/shop/order/:id', (q, s, u, p) => { if (!run("UPDATE shop_orders SET status='off', upd=? WHERE id=? AND uid=? AND status='new'", Date.now(), +p.id, u.id).changes) throw no('Этот заказ уже нельзя отменить'); IB.close('shop:' + +p.id); json(s, 200, me(u)); });
 
   /* ---------- выдача: ровно один раз на заказ ---------- */
   function grant(r, via) {
+    IB.close('shop:' + r.id);
     const x = S.byId[r.item]; if (!x) throw no('Товара больше нет в каталоге');
     atomic(() => {
       if (!run("UPDATE shop_orders SET status='paid', via=?, upd=?, left=? WHERE id=? AND status='new'", via, Date.now(), x.rnd ? r.n : 0, r.id).changes) throw no('Заказ уже обработан');
@@ -131,7 +133,7 @@ CREATE TABLE IF NOT EXISTS shop_pays(id INTEGER PRIMARY KEY AUTOINCREMENT, purch
   Z('PATCH', '/api/admin/shop/orders/:id', async (q, s, a, p) => {
     const b = await body(q, 4e3), r = one('SELECT * FROM shop_orders WHERE id=?', +p.id); if (!r || !r.uid) throw no('Заказа нет'); const reply = clip(b.reply, 300).trim();
     if (b.status === 'paid') { grant(r, 'ra'); if (reply) run('UPDATE shop_orders SET reply=? WHERE id=?', reply, r.id); }
-    else if (b.status === 'no') { if (!run("UPDATE shop_orders SET status='no', reply=?, upd=? WHERE id=? AND status='new'", reply, Date.now(), r.id).changes) throw no('Заказ уже обработан'); note(r.uid, `${r.name}: заказ закрыт.${reply ? ' ' + reply : ''}`); }
+    else if (b.status === 'no') { if (!run("UPDATE shop_orders SET status='no', reply=?, upd=? WHERE id=? AND status='new'", reply, Date.now(), r.id).changes) throw no('Заказ уже обработан'); IB.close('shop:' + r.id); note(r.uid, `${r.name}: заказ закрыт.${reply ? ' ' + reply : ''}`); }
     else if (b.status === 'back') revoke(r, reply); else throw no('Такого состояния нет'); json(s, 200, { ok: true });
   });
   Z('PUT', '/api/admin/shop/items/:id', async (q, s, a, p) => { const x = S.byId[p.id]; if (!x) throw no('Товара нет'); const b = await body(q, 2e3), E = { ...(kvGet('shop', {}) || {}) }, c = { ...(E[x.id] || {}) }; if (b.usd != null) { const v = Math.round(+b.usd * 100) / 100; if (!(v >= .5 && v <= 1e4)) throw no('Цена от 0,5 до 10 000 $'); c.usd = v; } if (b.off != null) c.off = !!b.off; E[x.id] = c; kvSet('shop', E); json(s, 200, { ok: true }); });

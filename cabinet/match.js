@@ -34,7 +34,7 @@ function pair(a,b,me,other){
  const pct=Math.min(99,Math.round(s[best]*.62+base*.38+shared*3+common*3));
  const cold=a.L===5||b.L===5;
  const code=R.UNION23[R.red(a.top+b.top)]||'Союз';
- return{pct,best,type:TYPES[best],s,rel:rL,code,rt:R.REL23[rL[0]]||[],argue:[R.ARGUE23[a.L],R.ARGUE23[b.L]],cold,
+ return{pct,best,type:TYPES[best],s,rel:rL,code,rt:R.REL23[rL[0]]||[],argue:[(R.ARGUE2||R.ARGUE23)[a.L],R.ARGUE23[b.L]],cold,
   tone:cold?'Лёгкий деловой союз: пятёрка сводит людей и миры, но не держит — договаривайтесь о целях, а не о привязанности.':(best==='love'?'Тёплый союз: вы чувствуете друг друга глубже слов.':best==='biz'?'Рабочий союз: вместе быстрее превращаете идеи в результат.':best==='mentor'?'Союз роста: один держит масштаб, другой даёт свежий импульс.':best==='art'?'Творческий союз: идеи рождаются в диалоге.':'Лёгкий союз: с вами просто и весело.')}}
 window.RMATCH={pair,TYPES,RW};
 })();

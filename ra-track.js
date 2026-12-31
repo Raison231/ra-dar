@@ -1,5 +1,12 @@
 /* РаДар · счётчик посещений (своя аналитика, без Google и Яндекса).
    Просмотры, время и скролл, источники и UTM-метки, цели: инструменты, регистрация, клуб, консультация. */
+/* новогодняя тема: с 31 декабря по 5 января включительно по Тбилиси, потом не грузится. Сам файл: ra-ny.js */
+(function () {
+  var q, n = Date.now();
+  try { q = (location.search.match(/[?&]ny=([01])/) || [])[1]; if (q) sessionStorage.setItem('ra-ny', q); q = q || sessionStorage.getItem('ra-ny'); } catch (e) {}
+  if (q === '0' || (q !== '1' && !(n >= Date.UTC(2026, 11, 30, 20) && n < Date.UTC(2027, 0, 5, 20)))) return;
+  var s = document.createElement('script'); s.src = '/ra-ny.js?v=20261231a'; document.head.append(s);
+})();
 (function () {
   if (window.RATRACK || /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !/[?&]track=1/.test(location.search)) return;
   if (navigator.webdriver) return;
