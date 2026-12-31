@@ -89,7 +89,7 @@ CREATE TABLE IF NOT EXISTS inbox_out(id INTEGER PRIMARY KEY AUTOINCREMENT, iid I
   }
 
   /* ---------- человек открыл чат с готовым текстом ---------- */
-  const OWN = /РА-(?:\d{4}-\d+|[ЗПГ]-\d+)/; // номера карт и заказов: такие заявки уже пришли сами
+  const OWN = /РА-(?:\d{4}-\d+|[ЗПГР]-\d+)/; // номера карт и заказов: такие заявки уже пришли сами
   route('POST', '/api/inbox/say', async (q, s) => {
     if (limited(ipOf(q), 'ib', 20)) return json(s, 429, { ok: false }); const b = await body(q, 3e4), tk = clip(b.tok, 80); if (tk) q.headers.authorization = 'Bearer ' + tk;
     const u = userOf(q), text = clip(b.text, 5000).trim(), via = b.via === 'wa' ? 'WhatsApp' : 'Telegram'; if (text.length < 20) return json(s, 200, { ok: true });

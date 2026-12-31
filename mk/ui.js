@@ -26,7 +26,7 @@
   const login = (fn, sub) => { if (RA.tok()) return fn(); RAShell.auth('reg', async () => { RAShell('market'); await load(); fn(); }, { title: 'Сначала профиль', sub }); };
 
   /* ---------- витрина ---------- */
-  const OWN = [['consult', 'psy', 'Консультация Александра Ра', 'Личный разговор с автором системы'], ['team', 'money', 'Разбор команды', 'Роли, сильные пары и трение'], ['galereya', 'art', 'Картины Александра', 'Доставка в любую страну']];
+  const OWN = [['consult', 'psy', 'Консультация Александра Ра', 'Личный разговор с автором системы'], ['razrabotka', 'it', 'Сайты, приложения и игры', 'Разработка под твоё дело'], ['galereya', 'art', 'Картины Александра', 'Доставка в любую страну']];
   const bizOf = id => D.biz.find(b => b.id === id), hit = (...a) => { const q = Q.toLowerCase().split(/\s+/).filter(Boolean), s = a.join(' ').toLowerCase(); return q.every(x => s.includes(x)); };
   const itemCard = x => { const b = bizOf(x.bid); return `<button class="mc" data-i="${x.id}">${cov(x.img || b.img, b.cat)}<span class="mt0"><small>${M.byCat[b.cat].n}</small><b>${esc(x.title)}</b><span class="by0">${esc(b.name)}</span><span class="pr1">${M.price(x)}</span></span></button>`; };
   const bizCard = b => { const n = D.items.filter(x => x.bid === b.id).length; return `<button class="mc" data-b="${b.id}">${cov(b.img, b.cat)}<span class="mt0"><small>${M.byCat[b.cat].n}</small><b>${esc(b.name)}</b><span class="by0">${esc(where(b))}</span><span class="pr1">${n ? `${n} ${plural(n, 'услуга', 'услуги', 'услуг')}` : 'Под задачу'}</span></span></button>`; };
