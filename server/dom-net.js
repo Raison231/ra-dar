@@ -7,7 +7,7 @@ const { DatabaseSync } = require('node:sqlite');
 const gzip = promisify(zlib.gzip), gunzip = promisify(zlib.gunzip);
 const FILE = process.env.DOM_NET_DB || path.join(__dirname, 'net.db'), DIR = path.dirname(FILE), ORIGINS = (process.env.DOM_ORIGINS || 'https://ra-dar.club,https://www.ra-dar.club').split(',').map(s => s.trim());
 let domPort = +process.env.DOM_PORT_ACC || 0;
-const LIM = { players: 16, total: +process.env.DOM_NET_MAX || 80, objs: 5000, obj: 8192, world: 4e6, loaded: 24e6, asset: 1.5e6, assets: 60e6, worlds: 10, meta: 20000, idle: +process.env.DOM_NET_IDLE || 6e5 };
+const LIM = { players: 16, total: +process.env.DOM_NET_MAX || 80, objs: 5000, obj: 8192, vox: 16384, cells: 9, world: 6e6, loaded: 24e6, asset: 1.5e6, assets: 60e6, worlds: 10, meta: 20000, idle: +process.env.DOM_NET_IDLE || 6e5 };
 try { fs.writeFileSync('/proc/self/oom_score_adj', '900'); } catch {} // если памяти не хватит, первым уйдёт этот процесс, а не РаДар
 
 /* ---------- база ---------- */
@@ -58,7 +58,16 @@ function roleIn(w, u, key) {
   if (m && RANK[m.role]) return m.role; if (w.access === 'private' && !m && !(typeof key === 'string' && key.length === w.key.length && crypto.timingSafeEqual(Buffer.from(sha(key)), Buffer.from(sha(w.key))))) return '';
   return u.guest && w.access === 'open' ? 'guest' : w.jn;
 }
-const canEdit = (R, p, o) => rank(p) >= 3 || (rank(p) === 2 && (o.by === p.uid || (R.w.edit === 'all' && !o.lock)));
+/* районы: участок 64×64 м это объект c:i,j, хозяин в полях own, ownName, with (их пишет только сервер). Те же правила у клиента: engine/net/zones.js */
+const OWN = ['own', 'ownName', 'with'], fl = x => Math.floor(x / 64), fin = x => typeof x === 'number' && Number.isFinite(x);
+function cellsOf(id, o) {
+  const S = new Set(), ring = (x, z, r) => { r = Math.min(Math.max(0, r), 400); for (let i = fl(x - r); i <= fl(x + r); i++) for (let j = fl(z - r); j <= fl(z + r); j++) S.add(i + ',' + j); }; let m = /^[vd]:(-?\d+),(-?\d+),(-?\d+)$/.exec(id); if (m) return S.add(Math.floor(+m[1] / 8) + ',' + Math.floor(+m[3] / 8)); m = /^c:(-?\d+),(-?\d+)$/.exec(id); if (m) return S.add(+m[1] + ',' + +m[2]); if (!o) return S;
+  if (Array.isArray(o.pts)) for (const q of o.pts.slice(0, 400)) { if (Array.isArray(q) && fin(q[0]) && fin(q[1])) ring(q[0], q[1], (fin(o.w) ? o.w : 0) / 2); } else if (Array.isArray(o.p) && fin(o.p[0]) && fin(o.p[2])) ring(o.p[0], o.p[2], fin(o.R) ? o.R : fin(o.w) && fin(o.l) ? Math.max(o.w, o.l) / 2 : Array.isArray(o.size) && fin(o.size[0]) && fin(o.size[2]) ? Math.max(o.size[0], o.size[2]) / 2 * (fin(o.s) ? o.s : 1) : 0); return S;
+}
+/* -1 задевает чужой район, 1 целиком в своём, 0 ничья земля */
+const landOf = (R, p, S) => { let all = S.size > 0; for (const c of S) { const q = R.objs.get('c:' + c); if (q?.own && q.own !== p.uid && !q.with?.includes(p.uid)) return -1; if (q?.own !== p.uid) all = false; } return all ? 1 : 0; };
+const canEdit = (R, p, o) => { if (rank(p) !== 2) return rank(p) > 2; const z = landOf(R, p, cellsOf(o.id, o)); return z >= 0 && (z > 0 || o.by === p.uid || (R.w.edit === 'all' && !o.lock)); };
+const whose = (R, p, id, o) => { for (const c of cellsOf(id, o)) { const q = R.objs.get('c:' + c); if (q?.own && q.own !== p.uid && !q.with?.includes(p.uid)) return q.ownName || 'другого игрока'; } return ''; };
 
 /* ---------- комнаты ---------- */
 const ROOMS = new Map(), SID = new Map(); let lastUse = Date.now(), closing = false, resting = false;
@@ -74,8 +83,8 @@ function roomOf(w) {
 const pub = p => ({ id: p.id, uid: p.uid, name: p.name, login: p.login, color: p.color, role: p.role, guest: !!p.guest, away: !!p.away, s: p.s, doing: p.doing });
 const wpub = (w, p) => ({ id: w.id, name: w.name, owner: { uid: w.uid, login: w.login, name: w.uname }, access: w.access, join: w.jn, edit: w.edit, at: w.at, upd: w.upd, cover: w.cv ? `/api/dom/net/cover/${w.id}?v=${w.cv}` : '', ...(p && rank(p) >= 3 ? { key: w.key } : {}) });
 const seatsOf = r => Object.fromEntries([...r.seats].map(([s, id]) => [s, id]));
-const snap = (R, p) => ({ n: R.n, world: wpub(R.w, p), meta: R.meta, objects: [...R.objs.values()], me: pub(p), players: [...R.P.values()].filter(x => x !== p && !x.gone).map(pub), rides: Object.fromEntries([...R.rides].map(([id, r]) => [id, { seats: seatsOf(r), s: r.s }])), holds: Object.fromEntries([...R.holds].map(([id, h]) => [id, h.p])), chat: R.chat, hz: hz() });
-const hz = () => { const n = SID.size; return n > 50 ? 3 : n > 30 ? 4 : n > 15 ? 6 : 8; };
+const snap = (R, p) => ({ n: R.n, world: wpub(R.w, p), meta: R.meta, objects: [...R.objs.values()], me: pub(p), players: [...R.P.values()].filter(x => x !== p && !x.gone).map(pub), rides: Object.fromEntries([...R.rides].map(([id, r]) => [id, { seats: seatsOf(r), s: r.s }])), holds: Object.fromEntries([...R.holds].map(([id, h]) => [id, h.p])), chat: R.chat, hz: hz(), p2p: R.w.access !== 'open' });
+const hz = () => { const n = SID.size; return n > 50 ? 3 : n > 30 ? 4 : n > 15 ? 6 : n > 8 ? 10 : 15; };
 const op = (R, ...a) => { const x = [++R.n, ...a]; R.ops.push(x); if (R.ops.length > 600) R.ops.splice(0, 200); R.opq.push(x); R.chg++; R.w.upd = Date.now(); };
 const store = (R, o) => { const t = JSON.stringify(o), old = R.objs.get(o.id); R.size += t.length - (old ? JSON.stringify(old).length : 0); R.objs.set(o.id, o); R.dirty.add(o.id); };
 const erase = (R, id) => { const o = R.objs.get(id); if (!o) return; R.size -= JSON.stringify(o).length; R.objs.delete(id); R.dirty.add(id); R.holds.delete(id); if (R.rides.delete(id)) { for (const p of R.P.values()) if (p.ride === id) p.ride = null; R.ev.push(['seats', id, {}]); } };
@@ -106,15 +115,15 @@ function drop(p, why) {
 
 /* запасной путь: если сеть человека копит поток, ответ закрывается после каждой порции и клиент сразу спрашивает снова */
 const cut = p => { const o = p.out; p.out = null; p.seen = Date.now(); o.end(); };
-/* один общий такт: всё накопленное уходит одной строкой */
-setInterval(() => {
-  const now = Date.now();
-  for (const R of ROOMS.values()) {
-    const has = R.opq.length || R.ev.length || Object.keys(R.mv).length || Object.keys(R.rv).length;
-    if (has) { const m = { n: R.n }; if (Object.keys(R.mv).length) m.m = R.mv; if (Object.keys(R.rv).length) m.v = R.rv; if (R.opq.length) m.o = R.opq; if (R.ev.length) m.e = R.ev; const s = JSON.stringify(m) + '\n'; R.mv = {}; R.rv = {}; R.opq = []; R.ev = [];
-      for (const p of R.P.values()) if (p.out) { if (p.out.writableLength > 2e6) { p.out.destroy(); continue; } p.out.write(s); if (p.once) cut(p); } }
-  }
-}, 100);
+/* накопленное уходит одной строкой сразу после правки или шага, но не чаще, чем раз в 33 мс (при многолюдье раз в 100) */
+function flush(R) {
+  clearTimeout(R.ft); R.ft = 0; R.fl = Date.now(); if (!(R.opq.length || R.ev.length || Object.keys(R.mv).length || Object.keys(R.rv).length)) return; const m = { n: R.n }; if (Object.keys(R.mv).length) m.m = R.mv; if (Object.keys(R.rv).length) m.v = R.rv; if (R.opq.length) m.o = R.opq; if (R.ev.length) m.e = R.ev; const s = JSON.stringify(m) + '\n'; R.mv = {}; R.rv = {}; R.opq = []; R.ev = [];
+  for (const p of R.P.values()) if (p.out) { if (p.out.writableLength > 2e6) { p.out.destroy(); continue; } p.out.write(s); if (p.once) cut(p); }
+}
+const soon = R => { const n = SID.size; R.ft ||= setTimeout(() => flush(R), Math.max(6, (R.fl || 0) + (n > 15 ? 100 : n > 8 ? 50 : 33) - Date.now())); };
+setInterval(() => { for (const R of ROOMS.values()) if (!R.ft) flush(R); }, 100);
+/* знакомство для прямой связи: предложение и адреса одному игроку, сервер их не хранит */
+const signal = p => { if (!p.out || !p.gq?.length) return; for (const g of p.gq) p.out.write(JSON.stringify({ g }) + '\n'); p.gq = []; if (p.once) cut(p); };
 setInterval(() => {
   const now = Date.now();
   for (const R of ROOMS.values()) {
@@ -170,9 +179,9 @@ const H = {
     s.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store, no-transform', 'X-Accel-Buffering': 'no' }); s.socket?.setNoDelay(true); const n = +b.n || 0;
     /* ещё не разосланное дойдёт общим тактом, здесь только пропущенное раньше; повтор одного номера клиент отбрасывает */
     const miss = R.ops.filter(x => x[0] > n); s.write(JSON.stringify(n < R.n && (!R.ops.length || R.ops[0][0] > n + 1) ? { reset: 1 } : { n: R.n, o: miss, pl: [...R.P.values()].map(pub), rides: snapRides(R), holds: Object.fromEntries([...R.holds].map(([id, h]) => [id, h.p])) }) + '\n');
-    p.out = s; p.once = !!b.once; p.ka = Date.now(); s.on('error', () => {}); s.on('close', () => { if (p.out === s) { p.out = null; p.seen = Date.now(); } }); },
+    p.out = s; p.once = !!b.once; p.ka = Date.now(); signal(p); s.on('error', () => {}); s.on('close', () => { if (p.out === s) { p.out = null; p.seen = Date.now(); } }); },
   'POST leave': async (q, s) => { const b = await body(q), p = SID.get(b.sid); if (p) { input(p, b); drop(p); } json(q, s, { ok: true }); },
-  'POST in': async (q, s) => { const b = await body(q, 1.9e6); json(q, s, input(need(b), b)); },
+  'POST in': async (q, s) => { const b = await body(q, 1.9e6); const p = need(b), r = input(p, b); soon(p.R); json(q, s, r); },
   'POST asset': async (q, s) => {
     const p = SID.get(tokOf(q)); if (!p) throw bad(410, 'Вы вышли из мира'); p.seen = Date.now(); if (rank(p) < 2) throw bad(403, 'В этом мире вы гость: строить может только приглашённый строитель'); guard('as' + p.uid, 400); const R = p.R, j = JSON.stringify(clean(await body(q, 1.9e6))); if (Buffer.byteLength(j) > LIM.asset) throw bad(413, 'Слишком большая модель для общего мира');
     const h = 'h' + sha(j).slice(0, 24); if (!one('SELECT 1 FROM assets WHERE w=? AND h=?', R.id, h)) { const z = await gzip(j); if (R.as + z.length > LIM.assets) { sweep(R); if (R.as + z.length > LIM.assets) throw bad(413, 'В мире закончилось место для моделей'); } R.as += Number(run('INSERT OR IGNORE INTO assets VALUES(?,?,?,?,?)', R.id, h, z, z.length, Date.now()).changes) * z.length; } json(q, s, { h }); },
@@ -184,7 +193,7 @@ const H = {
       if (b.act === 'copy') { src = worldOf(b.id); if (!src || RANK[roleIn(src, u)] < 3 || !roleIn(src, u)) throw bad(403, 'Копировать мир может хозяин или помощник'); const R = ROOMS.get(src.id); if (R) save(R); src = worldOf(b.id); meta = JSON.parse(src.meta); objs = all('SELECT data FROM objs WHERE w=?', src.id).map(r => JSON.parse(r.data)); }
       if (len(meta) > LIM.meta || objs.length > LIM.objs) throw bad(413, 'Слишком большой мир'); const id = rnd(9), now = Date.now(), seen = new Set(); let sum = 0;
       tx(() => { run('INSERT INTO worlds(id,uid,login,uname,name,meta,access,jn,edit,key,at,upd) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)', id, u.uid, u.login, u.name, line(b.name, 60) || 'Мой мир', JSON.stringify(meta), src?.access || (ACC.includes(b.access) ? b.access : 'link'), src?.jn || (JN.includes(b.join) ? b.join : 'builder'), src?.edit || (ED.includes(b.edit) ? b.edit : 'all'), rnd(9), now, now);
-        for (const x of objs) { if (!isO(x)) continue; const o = { ...clean(x), id: okId(x.id) && !seen.has(x.id) ? x.id : rnd(6), by: u.uid, byName: u.name, at: now }, t = JSON.stringify(o); sum += t.length; if (Buffer.byteLength(t) > LIM.obj || sum > LIM.world) throw bad(413, 'Слишком большой мир'); seen.add(o.id); run('INSERT INTO objs VALUES(?,?,?)', id, o.id, t); }
+        for (const x of objs) { if (!isO(x)) continue; const o = { ...clean(x), id: okId(x.id) && !seen.has(x.id) ? x.id : rnd(6), by: u.uid, byName: u.name, at: now }, t = JSON.stringify(o); sum += t.length; if (Buffer.byteLength(t) > (o.id.startsWith('v:') ? LIM.vox : LIM.obj) || sum > LIM.world) throw bad(413, 'Слишком большой мир'); seen.add(o.id); run('INSERT INTO objs VALUES(?,?,?)', id, o.id, t); }
         if (src) run('INSERT INTO assets SELECT ?,h,data,size,at FROM assets WHERE w=?', id, src.id); }); return json(q, s, { ...listed(worldOf(id), u) });
     }
     const w = worldOf(b.id); if (!w) throw bad(404, 'Такого мира нет'); const role = roleIn(w, u), R = ROOMS.get(w.id); const boss = n => { if ((RANK[role] || 0) < n) throw bad(403, n > 3 ? 'Это может только хозяин мира' : 'Это могут хозяин и помощник'); };
@@ -205,11 +214,12 @@ const snapRides = R => Object.fromEntries([...R.rides].map(([id, r]) => [id, { s
 function sweep(R) { const live = JSON.stringify([...R.objs.values(), R.meta]); for (const a of all('SELECT h,size FROM assets WHERE w=? AND at<?', R.id, Date.now() - 864e5)) if (!live.includes(a.h)) { run('DELETE FROM assets WHERE w=? AND h=?', R.id, a.h); R.as -= a.size; } }
 
 function input(p, b) {
-    const R = p.R, now = Date.now(); p.tb = Math.min(60, p.tb + (now - p.tt) / 1000 * 22); p.ob = Math.min(1500, p.ob + (now - p.tt) / 1000 * 100); p.tt = now; if (p.tb < 1) throw bad(429, 'Слишком часто'); p.tb--; const rej = [], res = {};
+    const R = p.R, now = Date.now(); p.tb = Math.min(80, p.tb + (now - p.tt) / 1000 * 45); p.ob = Math.min(1500, p.ob + (now - p.tt) / 1000 * 100); p.tt = now; if (p.tb < 1) throw bad(429, 'Слишком часто'); p.tb--; const rej = [], res = {};
     const late = (x, o) => o && x.t0 < o.t0 && o.t0 - x.t0 < 3000; if (b.s && poseOk(b.s) && !late(b.s, p.s)) R.mv[p.id] = p.s = clean(b.s);
     if (b.v && p.ride && poseOk(b.v)) { const r = R.rides.get(p.ride); if (r && r.seats.get(0) === p.id && !late(b.v, r.s)) R.rv[p.ride] = r.s = clean(b.v); }
     if (b.d !== undefined) { p.doing = isO(b.d) && len(b.d) < 400 ? clean(b.d) : null; R.ev.push(['doing', p.id, p.doing]); }
-    for (const a of Array.isArray(b.a) ? b.a.slice(0, 10) : []) if (Array.isArray(a) && typeof a[0] === 'string' && !limited('act' + p.id, 40, 4000)) { const d = a[1] === undefined ? null : a[1]; if (len(d) <= 1024) R.ev.push(['act', p.id, line(a[0], 30), clean(d)]); }
+    for (const a of Array.isArray(b.a) ? b.a.slice(0, 10) : []) if (Array.isArray(a) && typeof a[0] === 'string' && !limited('act' + p.id, 40, 4000)) { const d = a[1] === undefined ? null : a[1]; if (len(d) <= 1024) R.ev.push(['act', p.id, line(a[0], 30), clean(d), +a[2] || 0]); }
+    if (R.w.access !== 'open') for (const g of Array.isArray(b.g) ? b.g.slice(0, 20) : []) { const t = Array.isArray(g) && R.P.get(g[0]); if (!t || t === p || !isO(g[1]) || len(g[1]) > 8000 || limited('sig' + p.id, 600, 60000)) continue; (t.gq ||= []).push([p.id, g[1]]); if (t.gq.length > 120) t.gq.shift(); signal(t); }
     for (const t of Array.isArray(b.c) ? b.c.slice(0, 3) : []) { const x = line(t, 300); if (x && !limited('chat' + p.uid, 12, 20000)) { const m = { id: p.id, name: p.name, color: p.color, t: x, at: now }; R.chat.push(m); if (R.chat.length > 40) R.chat.shift(); R.ev.push(['chat', m]); } }
     for (const o of Array.isArray(b.o) ? b.o.slice(0, 1500) : []) { if (!Array.isArray(o)) continue; const why = p.ob-- < 1 ? 'Слишком много изменений сразу' : change(R, p, o); if (why) { const id = typeof o[1] === 'string' ? o[1] : ''; rej.push({ q: +o[3] || 0, id, why, ...(o[0] === 'meta' ? { meta: R.meta } : { obj: R.objs.get(id) || null }) }); } }
     for (const x of Array.isArray(b.x) ? b.x.slice(0, 20) : []) if (Array.isArray(x)) res[String(x[0]).slice(0, 12)] = ask(R, p, x[1], x[2], x[3], now);
@@ -221,22 +231,34 @@ function change(R, p, [k, id, d, q]) {
     q = +q || 0; const now = Date.now();
     if (k === 'meta') { if (rank(p) < 3) return 'Настройки мира меняют хозяин и помощник'; if (!isO(d)) return 'Не подошло'; const f = clean(d), m = { ...R.meta, ...f }; for (const x in m) if (m[x] === null) delete m[x]; if (len(m) > LIM.meta) return 'Слишком много настроек'; R.meta = m; R.dmeta = true; op(R, 'meta', f, p.id, q); return ''; }
     if (!okId(id)) return 'Не подошло'; const o = R.objs.get(id);
-    if (k === 'use') { if (!o) return 'Этого предмета уже нет'; if (!isO(d)) return 'Не подошло'; const ok = new Set(Array.isArray(o.use) ? o.use : []), f = {}; for (const x of Object.keys(d)) { if (!ok.has(x) || SYS.has(x) || ['lock', 'use', 'a', 'seats'].includes(x)) return 'Этим пользоваться нельзя'; f[x] = clean(d[x]); } const n = { ...o, ...f }; if (len(n) > LIM.obj) return 'Слишком большой предмет'; store(R, n); op(R, 'patch', id, f, p.id, q); return ''; }
-    if (rank(p) < 2) return 'В этом мире вы гость: строить может только приглашённый строитель'; if (o && !canEdit(R, p, o)) return 'Это построил другой человек и закрыл от изменений'; const h = R.holds.get(id); if (h && h.p !== p.id && now < h.t) return 'Сейчас это двигает другой игрок';
+    if (k === 'use') { if (!o) return 'Этого предмета уже нет'; if (!isO(d)) return 'Не подошло'; const ok = new Set(Array.isArray(o.use) ? o.use : []), f = {}; for (const x of Object.keys(d)) { if (/^u_[\w-]{1,24}$/.test(x)) { const v = d[x]; if (!(v === null || typeof v === 'boolean' || num(v) || (typeof v === 'string' && v.length <= 60))) return 'Не подошло'; f[x] = clean(v); continue; } if (!ok.has(x) || SYS.has(x) || ['lock', 'use', 'a', 'seats'].includes(x)) return 'Этим пользоваться нельзя'; f[x] = clean(d[x]); } const n = { ...o, ...f }; for (const x in n) if (n[x] === null) delete n[x]; if (len(n) > LIM.obj + 2000) return 'Слишком большой предмет'; store(R, n); op(R, 'patch', id, f, p.id, q); return ''; }
+    if (rank(p) < 2) return 'В этом мире вы гость: строить может только приглашённый строитель'; const far = (x, w) => rank(p) < 3 && (w = whose(R, p, id, x)) ? `Здесь район: ${w}. Строить может только хозяин района` : ''; if (o && !canEdit(R, p, o)) return far(o) || 'Это построил другой человек и закрыл от изменений'; const h = R.holds.get(id); if (h && h.p !== p.id && now < h.t) return 'Сейчас это двигает другой игрок';
     if (k === 'del') { if (!o) return ''; erase(R, id); op(R, 'del', id, p.id, q); return ''; }
-    if (!isO(d)) return 'Не подошло'; const f = clean(d); for (const x of SYS) delete f[x]; if ('lock' in f && o && o.by !== p.uid && rank(p) < 3) return 'Закрыть от изменений может тот, кто построил';
-    if (k === 'put') { const n = { ...f, id, by: o ? o.by : p.uid, byName: o ? o.byName : p.name, at: now }; if (len(n) > LIM.obj) return 'Слишком большой предмет'; if (!o && R.objs.size >= LIM.objs) return 'В мире уже слишком много предметов'; if (R.size > LIM.world) return 'В мире закончилось место'; store(R, n); op(R, 'put', n, p.id, q); return ''; }
-    if (k === 'patch') { if (!o) return 'Этого предмета уже нет'; const n = { ...o, ...f }; for (const x in n) if (n[x] === null) delete n[x]; if (len(n) > LIM.obj) return 'Слишком большой предмет'; store(R, n); op(R, 'patch', id, f, p.id, q); return ''; }
+    if (!isO(d)) return 'Не подошло'; const f = clean(d); for (const x of SYS) delete f[x]; const cell = id.startsWith('c:'), max = id.startsWith('v:') ? LIM.vox : LIM.obj; if (cell) for (const x of OWN) delete f[x]; if ('lock' in f && o && o.by !== p.uid && rank(p) < 3) return 'Закрыть от изменений может тот, кто построил';
+    if (k === 'put') { const n = { ...f, id, by: o ? o.by : p.uid, byName: o ? o.byName : p.name, at: now }; if (cell && o?.own) for (const x of OWN) if (o[x] != null) n[x] = o[x]; const w = far(n); if (w) return w; if (len(n) > max) return 'Слишком большой предмет'; if (!o && R.objs.size >= LIM.objs) return 'В мире уже слишком много предметов'; if (R.size > LIM.world) return 'В мире закончилось место'; store(R, n); op(R, 'put', n, p.id, q); return ''; }
+    if (k === 'patch') { if (!o) return 'Этого предмета уже нет'; const n = { ...o, ...f }; for (const x in n) if (n[x] === null) delete n[x]; const w = far(n); if (w) return w; if (len(n) > max) return 'Слишком большой предмет'; if (R.size > LIM.world && len(f) > 200) return 'В мире закончилось место'; store(R, n); op(R, 'patch', id, f, p.id, q); return ''; }
     return 'Не подошло';
   } catch (e) { if (!e.http) console.error('dom-net: правка', e); return e.http ? e.message : 'Не получилось'; }
 }
 /* просьбы с ответом: место в машине, занять объект */
 function ask(R, p, k, id, a, now) {
   if (k === 'stand') { unseat(R, p); return true; } if (!okId(id)) return false; const o = R.objs.get(id);
-  if (k === 'free') { if (R.holds.get(id)?.p === p.id) { R.holds.delete(id); R.ev.push(['hold', id, null]); } return true; } if (!o) return false;
+  if (k === 'free') { if (R.holds.get(id)?.p === p.id) { R.holds.delete(id); R.ev.push(['hold', id, null]); } return true; } if (k === 'claim' || k === 'unclaim' || k === 'share') return land(R, p, k, id, a, o); if (!o) return false;
   if (k === 'hold') { const h = R.holds.get(id); if (rank(p) < 2 || !canEdit(R, p, o) || (h && h.p !== p.id && now < h.t)) return false; if (!h || h.p !== p.id) R.ev.push(['hold', id, p.id]); R.holds.set(id, { p: p.id, t: now + 20000 }); return true; }
   if (k === 'sit') { const n = Math.trunc(+a) || 0, max = Math.min(12, Number(o.seats) || 0); if (n < 0 || n >= max) return false; let r = R.rides.get(id); if (r && r.seats.has(n) && r.seats.get(n) !== p.id) return false; if (r && r.seats.get(n) === p.id) return true; unseat(R, p); r = R.rides.get(id); if (!r) R.rides.set(id, r = { seats: new Map(), s: null }); r.seats.set(n, p.id); p.ride = id; R.ev.push(['seats', id, seatsOf(r)]); return true; }
   return false;
+}
+
+/* занять участок, освободить, пустить друга; ответ true или причина словами */
+function land(R, p, k, id, a, o) {
+  const m = /^c:(-?\d{1,4}),(-?\d{1,4})$/.exec(id); if (!m) return 'Такого участка нет'; if (rank(p) < 2) return 'В этом мире вы гость: строить может только приглашённый строитель'; const boss = rank(p) >= 3; if (limited('land' + p.id, 60, 60000)) return 'Слишком часто'; const set = (n, f) => { store(R, n); if (o) op(R, 'patch', id, f, p.id, 0); else op(R, 'put', n, p.id, 0); return true; };
+  if (k === 'claim') {
+    if (o?.own === p.uid) return true; if (o?.own) return `Этот участок уже занят: ${o.ownName || 'другой игрок'}`; let n = 0; if (!boss) { const c = `${+m[1]},${+m[2]}`; for (const x of R.objs.values()) { if (x.own === p.uid && ++n >= LIM.cells) return `Можно занять до ${LIM.cells} участков`; if (x.by !== p.uid && !x.id.startsWith('c:') && (x.lock || R.w.edit === 'own') && cellsOf(x.id, x).has(c)) return `Здесь уже построил ${x.byName || 'другой игрок'}`; } }
+    if (!o && R.objs.size >= LIM.objs) return 'В мире уже слишком много предметов'; const f = { own: p.uid, ownName: p.name }; return set(o ? { ...o, ...f } : { id, k: 'cell', ...f, by: p.uid, byName: p.name, at: Date.now() }, f);
+  }
+  if (!o?.own) return 'Участок свободен'; if (o.own !== p.uid && !boss) return 'Это может только хозяин района'; const c = { ...o };
+  if (k === 'unclaim') { for (const x of OWN) delete c[x]; return set(c, { own: null, ownName: null, with: null }); }
+  const u = Array.isArray(a) ? a[0] : '', L = (o.with || []).filter(x => x !== u); if (typeof u !== 'string' || !/^[ug]\w{1,20}$/.test(u)) return 'Такого человека нет'; if (a[1]) L.push(u); if (L.length > 20) return 'Слишком много людей'; c.with = L; return set(c, { with: L });
 }
 
 const srv = http.createServer(async (q, s) => {

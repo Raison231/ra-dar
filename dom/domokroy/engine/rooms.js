@@ -5,7 +5,7 @@ import { makeWall, buildWall, T } from './walls.js';
 import { ROOFS, CLADS, isSlab } from './catalog.js';
 import { lineLoad, baseSys } from './loads.js';
 import { pileAt, railing, porch } from './foundation.js';
-import { skinOf } from './portico.js';
+import { skinOf, porchOf } from './portico.js';
 
 const UP = [0, 1, 0], X = [1, 0, 0], Z = [0, 0, 1], FX = [1, 0, 0], FY = [0, 0, -1], E = 1.5;
 const flat = (poly, y, t) => plate([0, y, 0], FX, FY, poly.map(([x, z]) => [x, -z]), t);
@@ -60,15 +60,18 @@ export function partitions(ctx, m, f, y, last) {
   }
 }
 
-export function flatRoof(ctx, p, yR, skin) {
+export function flatRoof(ctx, p, yR, skin, hut, flue) {
   const { W, L, D } = p, up = flatUp(p), lines = bearLines(p, (p.floors || 1) - 1), rh = p.rh, of = Math.max(200, p.over), ob = Math.min(of, 600), H0 = p.H, H1 = up(L), base = { stage: 6, layer: 'rafter', kind: 'bar' };
   const n = Math.ceil((W - T) / p.step), P = (z, v) => [z, v], nodes = [-ob, ...lines, L + of], sp = Math.max(...spansOf(p, lines));
-  for (let i = 0; i <= n; i++) { const x = T / 2 + (W - T) * i / n; for (let k = 0; k + 1 < nodes.length; k++) {
-    const a = nodes[k], b = nodes[k + 1], lo = k ? [P(a, up(a))] : [P(a, up(a)), P(0, up(0)), P(0, H0), P(D, H0)], hi = k + 2 < nodes.length ? [P(b, up(b))] : [P(L - D, up(L - D)), P(L - D, H1), P(L, H1), P(b, up(b))], len = b - a, pts = [...lo, ...hi, P(b, up(b) + rh), P(a, up(a) + rh)];
+  const hq = hut?.hole, tr = [...(hq ? [hq[0] - 1.5 * T - 14, hq[2] + 1.5 * T + 14] : []), ...(flue ? [flue.x - 215 - 1.5 * T, flue.x + 215 + 1.5 * T] : [])], XS = Array.from({ length: n + 1 }, (_, i) => T / 2 + (W - T) * i / n).filter(x => !tr.some(t => Math.abs(t - x) < T + 1) && !(flue && Math.abs(x - flue.x) < 240)).concat(tr.flatMap((t, i) => t > T && t < W - T ? [t, t + (i % 2 ? T : -T)].filter(v => v > T / 2 && v < W - T / 2) : [])).filter((x, i, l) => !l.some((v, k) => k < i && Math.abs(v - x) < T - 1));
+  if (hq) { const c0 = Math.max(hq[0] - 14, D), c1 = Math.min(hq[2] + 14, W - D); for (const z of [hq[1] - 14 - T / 2, hq[3] + 14 + T / 2]) if (z > D && z < L - D && !lines.some(c => Math.abs(c - z) < T)) ctx.add({ ...base, code: 'РМ', name: 'Ригель проёма лестницы в крыше', mat: 'lvl', sec: [T, rh], g: beam([c0, yR + up(z) + rh / 2, z], [c1, yR + up(z) + rh / 2, z], UP, T, rh) }); ctx.ops.joist.push({ span: Math.max(...spansOf(p, lines)), h: rh, b: 2 * T, step: Math.round((c1 - c0) / 2 / 2 + p.step / 2), live: 3, mat: rh > 245 || sp > 6000 ? 'lvl' : 'board', tag: 'roofh' }); }
+  for (const x of XS) { for (let k = 0; k + 1 < nodes.length; k++) {
+    let a = nodes[k], b = nodes[k + 1]; if (hq && x > hq[0] - 14 && x < hq[2] + 14 && hq[1] < b && hq[3] > a) { const z0 = hq[1] - 14 - T, z1 = hq[3] + 14 + T; for (const [s, e] of [[a, Math.min(b, z0)], [Math.max(a, z1), b]]) if (e - s > 150) { const lo = k || s > a ? [P(s, up(s))] : [P(s, up(s)), P(0, up(0)), P(0, H0), P(D, H0)], hi = k + 2 < nodes.length || e < b ? [P(e, up(e))] : [P(L - D, up(L - D)), P(L - D, H1), P(L, H1), P(e, up(e))]; ctx.add({ ...base, code: 'СРК', name: 'Стропило плоской крыши, короткое', mat: rh > 245 ? 'lvl' : 'board', sec: [T, rh], L: e - s, g: plate([x + T / 2, yR, 0], Z, UP, [...lo, ...hi, P(e, up(e) + rh), P(s, up(s) + rh)], T) }); } continue; }
+    const lo = k ? [P(a, up(a))] : [P(a, up(a)), P(0, up(0)), P(0, H0), P(D, H0)], hi = k + 2 < nodes.length ? [P(b, up(b))] : [P(L - D, up(L - D)), P(L - D, H1), P(L, H1), P(b, up(b))], len = b - a, pts = [...lo, ...hi, P(b, up(b) + rh), P(a, up(a) + rh)];
     ctx.add({ ...base, code: 'СР', name: 'Стропило плоской крыши', mat: len > 5980 || rh > 245 ? 'lvl' : 'board', sec: [T, rh], L: len, g: plate([x + T / 2, yR, 0], Z, UP, pts, T) }); } }
   for (const c of lines) ctx.item({ name: 'Накладки на стык стропил над опорой', mat: 'steel', qty: n + 1, unit: 'шт', price: 180, stage: 6 });
   const e = 120, P3 = [[-e, yR + up(L + of), L + of], [W + e, yR + up(L + of), L + of], [W + e, yR + up(-ob), -ob], [-e, yR + up(-ob), -ob]], I3 = [[0, yR + up(L), L], [W, yR + up(L), L], [W, yR + up(0), 0], [0, yR + up(0), 0]];
-  skin(ctx, P3, rh, p, { insulPoly: I3 }); ctx.roofs.push({ poly: P3, side: 'left', h: rh });
+  skin(ctx, P3, rh, p, { insulPoly: I3, ...(hq ? { cut: [[[hq[0] - 14, hq[1] - 14], [hq[2] + 14, hq[1] - 14], [hq[2] + 14, hq[3] + 14], [hq[0] - 14, hq[3] + 14]].map(([x, z]) => [x, yR + up(z), z])] } : {}) }); ctx.roofs.push({ poly: P3, side: 'left', h: rh });
   // лобовая доска и подшивка свесов
   const fb = (a, b, N) => { const l = dist(a, b), k = Math.ceil(l / 5900), d = norm(sub(b, a)); for (let j = 0; j < k; j++) ctx.add({ stage: 7, layer: 'cover', kind: 'bar', trim: 1, code: 'ЛБ', name: 'Лобовая доска', mat: 'larch', sec: [27, rh + 50], g: beam(add(a, mul(d, l * j / k)), add(a, mul(d, l * (j + 1) / k)), N, rh + 50, 27) }); };
   const m0 = rh / 2 + 15; fb([-e, yR + up(L + of) + m0, L + of + 14], [W + e, yR + up(L + of) + m0, L + of + 14], Z); fb([-e, yR + up(-ob) + m0, -ob - 14], [W + e, yR + up(-ob) + m0, -ob - 14], Z);
@@ -81,7 +84,7 @@ export function flatRoof(ctx, p, yR, skin) {
 // Лестница в два марша с площадкой. Возвращает проём в перекрытии и функцию сборки
 export function uStair(p, f, H) {
   const r = roomsOf(p).find(q => q.f === f && q.u === 'stair'); if (!r) return null; const D = hasBase(p) ? Math.max(p.D, BW) : p.D, xa = r.x < E ? D + 20 : r.x + 65, xb = r.x + r.w > p.W - E ? p.W - D - 20 : r.x + r.w - 65, za = r.z < E ? D + 20 : r.z + 90, zb = r.z + r.d > p.L - E ? p.L - D - 20 : r.z + r.d - 90, rot = r.d > r.w, [x0, x1, z0, z1] = rot ? [za, zb, xa, xb] : [xa, xb, za, zb]; // rot: марши вдоль дома, вход спереди
-  const n = 2 * Math.ceil(H / 2 / 178), rs = H / n, w = Math.min(1150, (z1 - z0 - 90) / 2), ld = Math.max(950, w), k = n / 2 - 1, g = Math.min(290, Math.max(240, (x1 - x0 - ld - 750) / k)), xe = x0 + ld + g * k, h = [x0 - 20, z0 - 20, xe + 30, z0 + 2 * w + 90]; // площадка в начале, вход в конце
+  const n = 2 * Math.ceil(H / 2 / 178), rs = H / n, w1 = Math.min(1150, (z1 - z0 - 90) / 2), w = x0 + Math.max(950, w1) + 240 * (n / 2 - 1) >= x1 - 550 ? Math.min(w1, 950) : w1, ld = Math.max(950, w), k = n / 2 - 1, g = Math.min(290, Math.max(240, (x1 - x0 - ld - 750) / k)), xe = x0 + ld + g * k, h = [x0 - 20, z0 - 20, xe + 30, z0 + 2 * w + 90]; // площадка в начале, вход в конце
   return { hole: rot ? [h[1], h[0], h[3], h[2]] : h, h, rot, ok: xe < x1 - 550 && w > 850, r, n, rs, w, g, k, x0, z0, ld, xe };
 }
 export function buildStair(ctx, s, y, H, next, yFoot = y) { // next: выше начинается следующий марш, проход к нему не закрываем
@@ -182,11 +185,11 @@ function bayDeck(ctx, p, b, yt) {
   ctx.item({ name: 'Регулируемые опоры настила на кровле', mat: 'screw', qty: Math.ceil(Math.PI * b.r * b.r / 2e6 * 3.2), unit: 'шт', price: 390, stage: 11 });
 }
 // Эксплуатируемая крыша: настил на опорах, ограждение и мостик к соседнему объёму. rd: { bs: 'left'|'right', bz, bw, bl }
-export function roofDeck(ctx, p, yR) {
+export function roofDeck(ctx, p, yR, hut) {
   const rd = p.roofdeck, { W, L } = p, yt = yR + flatUp(p)(L) + p.rh + 150, x0 = 60, x1 = W - 60, z0 = 60, z1 = L - 60, o = { stage: 11, layer: 'deck', kind: 'bar', mat: 'larch' }, R = (a, b) => railing(ctx, [a[0], yt, a[1]], [b[0], yt, b[1]], 1100, p.grail);
   const run = (a, b, z) => { const k = Math.ceil((b - a) / 5950); for (let j = 0; j < k; j++) ctx.add({ ...o, code: 'ДТ', name: 'Террасная доска', sec: [27, 140], g: beam([a + (b - a) * j / k, yt - 13.5, z + 70], [a + (b - a) * (j + 1) / k, yt - 13.5, z + 70], Z, 27, 140) }); };
-  const bz0 = rd.bl ? rd.bz - rd.bw / 2 : 0, bz1 = rd.bl ? rd.bz + rd.bw / 2 : 0, lf = rd.bs !== 'right'; for (let z = z0; z + 140 <= z1; z += 145) { const br = rd.bl && z >= bz0 && z + 140 <= bz1; run(br && lf ? -rd.bl : x0, br && !lf ? W + rd.bl : x1, z); }
-  for (let i = 0, n = Math.ceil((W - 165) / 450); i <= n; i++) { const x = x0 + 25 + (x1 - x0 - 50) * i / n; ctx.add({ ...o, code: 'ЛТ', name: 'Лага настила на крыше', sec: [45, 70], g: beam([x, yt - 27 - 35, z0], [x, yt - 27 - 35, z1], UP, 45, 70) }); }
+  const bz0 = rd.bl ? rd.bz - rd.bw / 2 : 0, bz1 = rd.bl ? rd.bz + rd.bw / 2 : 0, lf = rd.bs !== 'right'; for (let z = z0; z + 140 <= z1; z += 145) { const br = rd.bl && z >= bz0 && z + 140 <= bz1, A = br && lf ? -rd.bl : x0, B = br && !lf ? W + rd.bl : x1, h = hut?.out; if (h && z + 140 > h[1] - 70 && z < h[3] + 70) { if (h[0] - 70 - A > 150) run(A, h[0] - 70, z); if (B - h[2] - 70 > 150) run(h[2] + 70, B, z); } else run(A, B, z); }
+  for (let i = 0, n = Math.ceil((W - 165) / 450); i <= n; i++) { const x = x0 + 25 + (x1 - x0 - 50) * i / n; const h = hut?.out; for (const [s, e] of h && x > h[0] - 95 && x < h[2] + 95 ? [[z0, h[1] - 70], [h[3] + 70, z1]] : [[z0, z1]]) if (e - s > 120) ctx.add({ ...o, code: 'ЛТ', name: 'Лага настила на крыше', sec: [45, 70], g: beam([x, yt - 27 - 35, s], [x, yt - 27 - 35, e], UP, 45, 70) }); }
   ctx.item({ name: 'Регулируемые опоры настила на кровле', mat: 'screw', qty: Math.ceil(W * L / 1e6 * 3.2), unit: 'шт', price: 390, stage: 11 }); ctx.ops.joist.push({ span: Math.max(...spansOf(p, bearLines(p, (p.floors || 1) - 1))), h: p.rh, step: p.step, live: 3, tag: 'roofd' });
   const a = x0 + 40, b = x1 - 40, c = z0 + 40, d = z1 - 40; R([a, d], [b, d]); R([b, c], [a, c]); for (const [x, on] of [[a, lf], [b, !lf]]) if (rd.bl && on) { R([x, c], [x, bz0 - 20]); R([x, bz1 + 20], [x, d]); } else R([x, c], [x, d]);
   if (rd.bl) { const e = lf ? [-rd.bl, -30] : [W + 30, W + rd.bl]; for (const z of [bz0 + 45, (bz0 + bz1) / 2, bz1 - 45]) ctx.add({ ...o, mat: 'glulam', code: 'БМ', name: 'Балка мостика', sec: [95, 195], g: beam([e[0], yt - 27 - 97.5, z], [e[1], yt - 27 - 97.5, z], UP, 95, 195) }); for (const z of [bz0 + 40, bz1 - 40]) R([e[0] + 30, z], [e[1] - 30, z]); ctx.item({ name: 'Опорные столики мостика на стенах двух корпусов', mat: 'steel', qty: 6, unit: 'шт', price: 2900, stage: 11 }); ctx.ops.joist.push({ span: rd.bl, h: 195, b: 95, step: rd.bw / 2, live: 3, tag: 'balcb' }); }
@@ -213,8 +216,9 @@ export function edging(ctx, p, y0, fh) {
   const k0 = p.clads && skinOf(p) === 205 ? 205 : 0, ps = k0 || 80, po = k0 ? 102 : 41, br = k0 ? k0 + 2 : 66; // толстое наружное утепление: угол закрывает сплошной элемент
   for (const [x, z, sx, sz] of [[0, 0, -1, -1], [W, 0, 1, -1], [W, L, 1, 1], [0, L, -1, 1]]) for (let f = 0; f < n; f++) { const a = y0 + f * (H + fh) + (f ? 0 : 10), b = f < n - 1 ? y0 + (f + 1) * (H + fh) : y0 + f * (H + fh) + (z ? up(L) : up(0)) - 25; ctx.add({ ...o, ...em(f), code: 'УГС', name: 'Угловой столбик фасада', sec: [ps, ps], g: beam([x + sx * po, a, z + sz * po], [x + sx * po, b, z + sz * po], X, ps, ps) }); }
   if (!k0 && baseSys(p.wall) !== 'log') for (const z of [0, L]) for (const x of [0, W - p.D]) for (let f = 0; f < n; f++) { const a = y0 + f * (H + fh) + (f ? 0 : 10), b = f < n - 1 ? y0 + (f + 1) * (H + fh) : y0 + f * (H + fh) + (z ? up(L) : up(0)) - 25, w = p.D / 2, bl = z && f < n - 1 && (p.balcony > 0 || B.length || p.bays?.length) ? 260 : 0; for (const k of [0, 1]) ctx.add({ ...o, ...em(f, z ? 'front' : 'back'), code: 'НЩУ', name: 'Нащельник угла фасада', sec: [20, Math.round(w - 3)], g: beam([x + w * (k + .5), a, z + (z ? 1 : -1) * 68], [x + w * (k + .5), b - bl, z + (z ? 1 : -1) * 68], X, 20, w - 3) }); }
+  if (k0) for (const z of [0, L]) for (const x of [-4, W - p.D - 62]) for (let f = 0; f < n; f++) { const w = p.D + 66, a = y0 + f * (H + fh) + (f ? 0 : 10), b = f < n - 1 ? y0 + (f + 1) * (H + fh) - fh : y0 + f * (H + fh) + (z ? up(L) : up(0)) - 25; ctx.add({ ...o, ...em(f, z ? 'front' : 'back'), code: 'НЩУ', name: 'Нащельник угла фасада', sec: [20, w], g: beam([x + w / 2, a, z + (z ? 1 : -1) * (k0 + 5)], [x + w / 2, b, z + (z ? 1 : -1) * (k0 + 5)], X, 20, w) }); }
   for (let f = 0; f + 1 < n; f++) { const y = y0 + (f + 1) * H + f * fh + fh / 2, run = (a, b, N) => { const l = dist(a, b), k = Math.ceil(l / 5900), d = norm(sub(b, a)); for (let j = 0; j < k; j++) for (const s of [-1, 1]) ctx.add({ ...o, ...em(f), code: 'ПЯС', name: 'Пояс между этажами', sec: [27, Math.round(fh / 2)], g: beam(add(add(a, [0, s * fh / 4, 0]), mul(d, l * j / k)), add(add(a, [0, s * fh / 4, 0]), mul(d, l * (j + 1) / k)), N, fh / 2, 27) }); };
-    run([-br, y, 0], [-br, y, L], X); run([W + br, y, 0], [W + br, y, L], X); let S = [[p.D + 2, W - p.D - 2]]; for (const b of B) if (b.side === 'back') S = S.flatMap(([q, r]) => [[q, Math.min(r, W - (W - b.at) - b.r - 10)], [Math.max(q, b.at + b.r + 10), r]].filter(k => k[1] - k[0] > 100)); for (const [a, b] of S) run([a, y, -br], [b, y, -br], Z); }
+    if (!p.bays?.length && (f > 0 || k0)) { const Q = f ? null : porchOf(p), e = k0 ? 0 : p.D + 2; for (const [a, b] of f || !(p.balcony > 0) && !Q ? [[e, W - e]] : Q ? [[e, Q.x0 - 155], [Q.x1 + 155, W - e]] : []) if (b - a > 100) run([a, y, L + br], [b, y, L + br], Z); } run([-br, y, 0], [-br, y, L], X); run([W + br, y, 0], [W + br, y, L], X); let S = [[p.D + 2, W - p.D - 2]]; for (const b of B) if (b.side === 'back') S = S.flatMap(([q, r]) => [[q, Math.min(r, W - (W - b.at) - b.r - 10)], [Math.max(q, b.at + b.r + 10), r]].filter(k => k[1] - k[0] > 100)); if (k0 && S.length) { S[0][0] = Math.min(S[0][0], 0) || 0; S.at(-1)[1] = W; } for (const [a, b] of S) run([a, y, -br], [b, y, -br], Z); }
 }
 
 // Обшивка фасада не заходит под стены эркера

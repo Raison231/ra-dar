@@ -2,20 +2,21 @@
 import { add, mul, cross } from './geom.js';
 import { OPENINGS } from './catalog.js';
 import { roomsOf, lay, baysOf, uStair } from './rooms.js';
+import { standsAt } from './tall.js';
 import { kit } from './inside.js';
 import { FURN } from './outbuild/furnish.js';
 import { USE } from './outbuild/uses.js';
 
 export const ROOM_USES = { sleep: 'Спальня', live: 'Гостиная', kitchen: 'Кухня', dine: 'Столовая', sauna: 'Сауна', hamam: 'Хаммам', shower: 'Душевая', bathroom: 'Ванная', wc: 'Санузел', ward: 'Гардероб', laundry: 'Прачечная', gym: 'Спортзал', cinema: 'Кинозал', work: 'Кабинет', library: 'Библиотека', wine: 'Винная', tech: 'Техническая', stair: 'Лестница', hall: 'Коридор' };
-for (const [k, v] of Object.entries(USE)) ROOM_USES[k] = v.n; // назначения из каталога построек
+for (const [k, v] of Object.entries(USE)) ROOM_USES[k] = v.n; ROOM_USES.void = 'Второй свет, без пола'; // назначения из каталога построек
 const UP = [0, 1, 0];
 export function furnish(ctx, m) {
   const p = m.p, from = ctx.parts.length, K = kit(ctx), W = lay(p), D = p.D, B = baysOf(p), us = (p.floors || 1) > 1 ? uStair(p, 0, 3500) : null, ez = f => (ctx.flo || [0, 0])[f] ?? 0;
-  for (const r of roomsOf(p)) { if (['hall', 'stair'].includes(r.u) || !r.u) continue; const f = r.f, wa = (ax, c) => W.find(w => w.f === f && w.ax === ax && Math.abs(w.c - c) < 2), hf = (ax, c, end) => c < 2 || c > end - 2 ? D + 30 : (wa(ax, c)?.D || 0) / 2 + 42, x0 = r.x + hf('z', r.x, p.W), x1 = r.x + r.w - hf('z', r.x + r.w, p.W), z0 = r.z + hf('x', r.z, p.L), z1 = r.z + r.d - hf('x', r.z + r.d, p.L), busy = [];
+  for (const r of roomsOf(p)) { if (['hall', 'stair', 'void'].includes(r.u) || !r.u) continue; const f = r.f, wa = (ax, c) => W.find(w => w.f === f && w.ax === ax && Math.abs(w.c - c) < 2), hf = (ax, c, end) => c < 2 || c > end - 2 ? D + 30 : (wa(ax, c)?.D || 0) / 2 + 42, x0 = r.x + hf('z', r.x, p.W), x1 = r.x + r.w - hf('z', r.x + r.w, p.W), z0 = r.z + hf('x', r.z, p.L), z1 = r.z + r.d - hf('x', r.z + r.d, p.L), busy = [];
     // двери и открытые проёмы: перед ними 0,9 м свободно
     for (const o of m.openings) { if ((o.floor || 0) !== f) continue; const O = OPENINGS[o.type], pass = O.k !== 'win' || O.door, w = (o.w || O.w) / 2 + 60, dp = pass ? 850 : O.sill < 300 ? 250 : 0; if (!dp) continue; const q = W.find(w => w.f === f && w.side === o.wall); const c = q ? q.ax === 'x' ? [o.u, q.c, 0] : [q.c, o.u, 1] : o.wall === 'front' ? [o.u, p.L, 0] : o.wall === 'back' ? [p.W - o.u, 0, 0] : o.wall === 'left' ? [0, o.u, 1] : o.wall === 'right' ? [p.W, p.L - o.u, 1] : null; if (c) busy.push(c[2] ? [c[0] - dp - 100, c[1] - w, c[0] + dp + 100, c[1] + w] : [c[0] - w, c[1] - dp - 100, c[0] + w, c[1] + dp + 100]); }
     for (const b of B) if (b.side === 'front' && f < b.floors) busy.push([b.at - b.w / 2, p.L - 900, b.at + b.w / 2, p.L]); else if (b.side === 'back' && f < b.floors) busy.push([b.at - b.w / 2, 0, b.at + b.w / 2, 900]);
-    if (us) busy.push(us.hole); const arcs = (p.arcs || []).filter(a => (a.f || 0) === f), inArc = (x, z, a) => Math.hypot(x - a.cx, z - a.cz) - a.r, side0 = arcs.map(a => inArc(r.cx ?? r.x + r.w / 2, r.cz ?? r.z + r.d / 2, a) < 0);
+    if (us) busy.push(us.hole); busy.push(...standsAt(m, f)); const arcs = (p.arcs || []).filter(a => (a.f || 0) === f), inArc = (x, z, a) => Math.hypot(x - a.cx, z - a.cz) - a.r, side0 = arcs.map(a => inArc(r.cx ?? r.x + r.w / 2, r.cz ?? r.z + r.d / 2, a) < 0);
     const ok = (a, b, c, d) => { if (a < x0 - 1 || c > x1 + 1 || b < z0 - 1 || d > z1 + 1) return false; if (busy.some(q => a < q[2] && c > q[0] && b < q[3] && d > q[1])) return false; for (const [i, A] of arcs.entries()) for (let s = 0; s <= 8; s++) for (let t = 0; t <= 8; t++) { const x = a + (c - a) * s / 8, z = b + (d - b) * t / 8, k = inArc(x, z, A), an = Math.atan2(A.cz - z, x - A.cx) * 180 / Math.PI, g = ((an - A.a0) % 360 + 360) % 360; if (g <= A.a1 - A.a0 && (Math.abs(k) < 110 || k < 0 !== side0[i])) return false; } return true; };
     // место w×d у стены; dirs: 0 спинка назад (от моря), 1 влево, 2 вправо, 3 вперёд
     const spot = (w, d, dirs = [0, 1, 2, 3], gap = 40, pad = 0) => { for (const k of dirs) { const N = [[0, 1], [1, 0], [-1, 0], [0, -1]][k], along = k === 0 || k === 3, lo = along ? x0 : z0, hi = along ? x1 : z1, wall = k === 0 ? z0 : k === 3 ? z1 : k === 1 ? x0 : x1; if (hi - lo < w) continue; const mid = (lo + hi) / 2, n = Math.floor((hi - lo - w) / 2 / 50); for (let i = 0; i <= n * 2; i++) { const c = mid + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 50, e = wall + (along ? N[1] : N[0]) * (d + pad), box = along ? [c - w / 2, Math.min(wall, e), c + w / 2, Math.max(wall, e)] : [Math.min(wall, e), c - w / 2, Math.max(wall, e), c + w / 2]; if (!ok(...box)) continue; busy.push(box); const Z = [N[0], 0, N[1]], X = cross(UP, Z), C = along ? [c, 0, wall] : [wall, 0, c]; return { X, Z, w, at: (a, b, q) => add([C[0], ez(f) + b, C[2]], add(mul(X, a), mul(Z, q + gap - 40))) }; } } return null; };

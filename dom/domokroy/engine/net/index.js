@@ -1,6 +1,8 @@
 // Онлайн-мир: вход, общие объекты, игроки, машины. Один и тот же объект net работает с сервером и без него (join('local')).
 // Договор для соседей: update-2027/online.md. Здесь нет ни three.js, ни страницы.
 import { clean, hashOf, rid, merge, tidy, Track, box } from './util.js';
+import { Peers } from './peer.js';
+import { cellsOf, cellsAt } from './zones.js';
 
 const P = () => globalThis.DOMP, on = () => !!P()?.on, ls = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* приватное окно */ } } };
 const guest = () => { let g = ls.get('dom.net.g'); if (!g) ls.set('dom.net.g', g = rid(28)); return g; };
@@ -34,16 +36,25 @@ export const linkOf = w => `${location.href.split('#')[0]}#mir-${w.id}${w.access
 
 /* ---------- общее для обоих видов ---------- */
 const RANK = { guest: 1, builder: 2, helper: 3, owner: 4 }, SYS = ['id', 'by', 'byName', 'at'];
+const num = x => typeof x === 'number' && Number.isFinite(x), pose = s => s && typeof s === 'object' && Array.isArray(s.p) && s.p.length === 3 && s.p.every(num) && (s.r == null || num(s.r)) && (s.q == null || (Array.isArray(s.q) && s.q.length === 4 && s.q.every(num))) && num(s.t0);
+const fold = (o, [k, , d]) => k === 'put' ? d : k === 'del' ? null : o && merge(o, d), same = (a, b) => { if (!a || !b) return a === b; const A = Object.keys(a).filter(k => a[k] !== undefined && !SYS.includes(k)), B = Object.keys(b).filter(k => b[k] !== undefined && !SYS.includes(k)); return A.length === B.length && A.every(k => a[k] === b[k] || JSON.stringify(a[k]) === JSON.stringify(b[k])); };
 class Net {
   constructor() { Object.assign(this, { objects: new Map(), players: new Map(), meta: {}, world: {}, me: {}, chat: [], status: 'on', hz: 8, _h: new Map(), _u: [], _seats: new Map(), _rv: new Map(), _hold: new Map(), _ac: new Map(), _g: null, _ride: null }); }
   on(n, f) { let s = this._h.get(n); if (!s) this._h.set(n, s = new Set()); s.add(f); return () => s.delete(f); }
   emit(n, d, x) { for (const f of [...this._h.get(n) || []]) try { f(d, x); } catch (e) { console.error(e); } }
   _status(s, t = '') { if (this.status === s && !t) return; this.status = s; this.emit('status', s, t); }
-  can(k, id) { const r = RANK[this.me.role] || 0; if (k === 'build') return r >= 2; if (k === 'meta') return r >= 3; if (k === 'manage') return r >= 4; if (k === 'edit') { const o = this.objects.get(id); return !!o && (r >= 3 || (r === 2 && (o.by === this.me.uid || (this.world.edit === 'all' && !o.lock)))); } return false; }
+  can(k, id) { const r = RANK[this.me.role] || 0; if (k === 'build') return r >= 2; if (k === 'meta') return r >= 3; if (k === 'manage') return r >= 4; if (k === 'edit') return this._may(this.me, this.objects.get(id)); return false; }
+  _own(u, S) { let all = S.size > 0; for (const c of S) { const q = this.objects.get('c:' + c); if (q?.own && q.own !== u.uid && !q.with?.includes(u.uid)) return -1; if (q?.own !== u.uid) all = false; } return all ? 1 : 0; }
+  _may(u, o) { const r = RANK[u.role] || 0; if (!o || r < 2) return false; if (r >= 3) return true; const z = this._own(u, cellsOf(o.id, o)); return z >= 0 && (z > 0 || o.by === u.uid || (this.world.edit === 'all' && !o.lock)); }
+  /* районы */
+  canAt(x, z, r = 0) { const k = RANK[this.me.role] || 0; return k >= 3 || (k === 2 && this._own(this.me, cellsAt(x, z, r)) >= 0); }
+  _zn(o) { const mine = o.own === this.me.uid; return { id: o.id, own: o.own, ownName: o.ownName || '', with: o.with || [], mine, can: mine || (o.with || []).includes(this.me.uid) || this.can('meta') }; }
+  zone(x, z) { const o = this.objects.get(`c:${Math.floor(x / 64)},${Math.floor(z / 64)}`); return o?.own ? this._zn(o) : null; }
+  zones() { return [...this.objects.values()].filter(o => o.own && o.id.startsWith('c:')).map(o => this._zn(o)); }
 
   /* изменения */
-  put(o) { const id = o.id || rid(7), old = this.objects.get(id), n = { ...o, id, by: old?.by || this.me.uid, byName: old?.byName || this.me.name, at: Date.now() }; for (const k in n) if (n[k] === undefined) delete n[k]; this._mark(old ? ['put', old] : ['del', id]); this._set(id, n, old, this.me.id); this._op('put', id, n); return id; }
-  patch(id, f) { const old = this.objects.get(id); if (!old) return false; f = { ...f }; for (const k of SYS) delete f[k]; const back = {}; for (const k in f) { if (f[k] === undefined) f[k] = null; back[k] = old[k] ?? null; } this._mark(['patch', id, back]); this._set(id, merge(old, f), old, this.me.id); this._op('patch', id, f); return true; }
+  put(o) { const id = o.id || rid(7), old = this.objects.get(id); if (id.startsWith('c:')) o = { ...o, own: old?.own, ownName: old?.ownName, with: old?.with }; const n = { ...o, id, by: old?.by || this.me.uid, byName: old?.byName || this.me.name, at: Date.now() }; for (const k in n) if (n[k] === undefined) delete n[k]; this._mark(old ? ['put', old] : ['del', id]); this._set(id, n, old, this.me.id); this._op('put', id, n); return id; }
+  patch(id, f) { const old = this.objects.get(id); if (!old) return false; f = { ...f }; for (const k of SYS) delete f[k]; if (id.startsWith('c:')) for (const k of ['own', 'ownName', 'with']) delete f[k]; const back = {}; for (const k in f) { if (f[k] === undefined) f[k] = null; back[k] = old[k] ?? null; } this._mark(['patch', id, back]); this._set(id, merge(old, f), old, this.me.id); this._op('patch', id, f); return true; }
   use(id, f) { const old = this.objects.get(id); if (!old) return false; this._set(id, merge(old, f), old, this.me.id); this._op('use', id, f); return true; }
   del(id) { const old = this.objects.get(id); if (!old) return false; this._mark(['put', old]); this._rm(id, this.me.id); this._op('del', id); return true; }
   setMeta(f) { this.meta = merge(this.meta, f); this.emit('meta', this.meta, f); this._op('meta', '', f); }
@@ -76,7 +87,9 @@ class Local extends Net {
   move(s) { this.me.s = merge(this.me.s || {}, s); } at() { return null; } doing(d) { this.me.doing = d; }
   say(t) { const m = { id: 'me', name: this.me.name, color: this.me.color, t, at: Date.now() }; this.chat.push(m); this.emit('chat', m); }
   async sit(id, seat = 0) { const o = this.objects.get(id); if (!o || !(seat < (o.seats || 0))) return false; this._stop(); this._seat(id, { [seat]: 'me' }); return true; }
-  leave() { if (this._stop()) this._op(); } async hold(id) { return this.objects.has(id); } free() {}
+  leave() { if (this._stop()) this._op(); } async hold(id) { return this.objects.has(id); } free() {} link() { return null; }
+  async claim(i, j) { const id = `c:${i},${j}`, o = this.objects.get(id) || { id, k: 'cell', p: [i * 64, 0, j * 64], by: 'me' }; this._set(id, { ...o, own: 'me', ownName: this.me.name }, this.objects.get(id), 'me'); this._op(); return true; }
+  async unclaim(i, j) { const id = `c:${i},${j}`, o = this.objects.get(id); if (!o) return false; const { own, ownName, with: w, ...n } = o; void [own, ownName, w]; this._set(id, n, o, 'me'); this._op(); return true; } async share() { return true; }
   async asset(r) { const c = clean(r), h = await hashOf(JSON.stringify(c)); if (!await box.get('assets', h)) await box.set('assets', h, c); return h; }
   async _get(h) { const a = await box.get('assets', h); if (!a) throw fail('Модели нет'); return a; }
   close() { if (this.t) this._save(); removeEventListener('pagehide', this._bye); }
@@ -84,13 +97,13 @@ class Local extends Net {
 
 /* ---------- с сервером ---------- */
 class Remote extends Net {
-  constructor(id, o) { super(); this.id = id; this.o = o; this.q = 0; this.pend = new Map(); this.out = []; this.x = []; this.wait = new Map(); this.A = []; this.C = []; this.T = new Map(); this.last = 0; this.dead = false; this.hc = new Map(); this._bye = e => { if (e.persisted) return; this.close(); }; addEventListener('pagehide', this._bye); }
+  constructor(id, o) { super(); this.id = id; this.o = o; this.q = 0; this.pend = new Map(); this.out = []; this.x = []; this.wait = new Map(); this.A = []; this.C = []; this.T = new Map(); this.last = 0; this.dead = false; this.hc = new Map(); this.sh = new Map(); this.pq = new Map(); this.seen = new Set(); this.G = []; this.fo = []; this.p2p = false; this.ms = 0; this.net2 = new Peers(this, (to, d) => { this.G.push([to, d]); this.pump(); }, (id, m) => this._near(id, m)); this.st2 = setInterval(() => this._stale(), 1000); this._bye = e => { if (e.persisted) return; this.close(); }; addEventListener('pagehide', this._bye); }
   async enter(again) {
     const r = await api('POST', 'join', { id: this.id, key: this.o.key, name: this.o.name || guestName(), gt: guest(), old: this.sid, pid: this.me.id });
     this.sid = r.sid; this.me = { ...this.me, ...r.me }; this._load(r); this.chat = r.chat; if (again) { this.x = []; for (const [k, f] of this.wait) f(false); this.wait.clear(); this._resend(); if (this.ld) this.D = this.ld; this.S = this.ls; this.emit('reset'); this.emit('role', this.me); } this.live(); return this;
   }
   _load(r) {
-    this.n = r.n; this.world = { ...r.world, local: false }; this.meta = r.meta; this._all(r.objects); this.hz = r.hz; this._people(r.players); this._rides(r.rides); this._hold = new Map(Object.entries(r.holds || {}));
+    this.sh.clear(); this.p2p = !!r.p2p; this.n = r.n; this.world = { ...r.world, local: false }; this.meta = r.meta; this._all(r.objects); this.hz = r.hz; this._people(r.players); this._rides(r.rides); this._hold = new Map(Object.entries(r.holds || {}));
   }
   _resend() { /* своё неотправленное кладём поверх свежего мира */ for (const [k, id, d] of this.out) { const o = this.objects.get(id); if (k === 'put') this.objects.set(id, d); else if (k === 'del') this.objects.delete(id); else if (k === 'meta') this.meta = merge(this.meta, d); else if (o) this.objects.set(id, merge(o, d)); } }
   _people(l) { const ids = new Set(l.map(p => p.id)); for (const id of [...this.players.keys()]) if (!ids.has(id)) this._left(id); for (const p of l) if (p.id !== this.me.id) { const o = this.players.get(p.id); if (o) Object.assign(o, p); else { this.players.set(p.id, p); if (this.up) this.emit('join', p); } if (p.s) this._trk(p.id).push(p.s, now(), 1000 / this.hz); } }
@@ -113,7 +126,7 @@ class Remote extends Net {
   async _again() { if (this.dead || this.ing) return; this.ing = true; this.run = null; this.up = false; this._status('lost', 'Связь пропала, возвращаю'); try { await this.enter(true); this.ing = false; this.pump(); } catch (e) { this.ing = false; if ([401, 403, 404].includes(e.status || e.code)) return this._end(e.message); this._retry(() => this._again()); } }
   _end(why) { if (this.dead) return; this.dead = true; this._clear(); this._status('off', why); }
   _in(m) {
-    if (m.bye) return this._end(m.bye); if (m.reset) return this._fresh(); if (m.pl) { this._people(m.pl); this.up = true; this._status('on'); this.pump(); }
+    if (m.bye) return this._end(m.bye); if (m.reset) return this._fresh(); if (m.g) return void this.net2.signalIn(m.g[0], m.g[1]); if (m.pl) { this._people(m.pl); this.up = true; this._status('on'); this.pump(); }
     for (const x of m.o || []) { if (x[0] <= this.n) continue; this.n = x[0]; this._apply(x); } if (m.pl) { this._rides(m.rides); this._hold = new Map(Object.entries(m.holds || {})); }
     const t = now(), g = 1000 / this.hz; for (const id in m.m || {}) { const p = this.players.get(id); if (p) { p.s = m.m[id]; this._trk(id).push(p.s, t, g); } } for (const id in m.v || {}) if (this.seats(id)[0] !== this.me.id) this._pose(id, m.v[id]); for (const e of m.e || []) this._ev(e); if (m.n > this.n) this.n = m.n;
   }
@@ -121,51 +134,72 @@ class Remote extends Net {
   _apply([, k, a, b, c, d]) {
     if (k === 'meta') { const q = c; if (b === this.me.id && q) return; this.meta = merge(this.meta, a); return this.emit('meta', this.meta, a); }
     const id = k === 'put' ? a.id : a, by = k === 'patch' ? c : b, q = k === 'patch' ? d : c, pe = this.pend.get(id), mine = by === this.me.id && q > 0;
-    if (mine) { if (pe && pe.q <= q) this.pend.delete(id); if (k === 'put' && !(pe && pe.q > q)) { const o = this.objects.get(id); if (o) Object.assign(o, { by: a.by, byName: a.byName, at: a.at }); } return; }
-    if (k === 'del') { this.pend.delete(id); return this._rm(id, by); } if (pe && !pe.f) return; const old = this.objects.get(id);
-    if (k === 'put') { const n = pe && old ? { ...a, ...Object.fromEntries([...pe.f].map(x => [x, old[x]])) } : a; for (const x in n) if (n[x] === undefined) delete n[x]; return this._set(id, n, old, by); } if (!old) return; const f = { ...b }; if (pe) for (const x of pe.f) delete f[x]; if (Object.keys(f).length) this._set(id, merge(old, f), old, by);
+    if (mine) { if (pe && pe.q <= q) this.pend.delete(id); if (k === 'put' && !(pe && pe.q > q)) { const o = this.objects.get(id); if (o) Object.assign(o, { by: a.by, byName: a.byName, at: a.at }); } const sh = this.sh.get(id); if (sh) sh.base = fold(sh.base, [k, id, k === 'put' ? a : k === 'patch' ? b : null]) || null; return; }
+    if (q > 0) this.pq.set(by, Math.max(q, this.pq.get(by) || 0)); const sh = this.sh.get(id), f = k === 'put' ? a : k === 'patch' ? b : null;
+    if (sh) { sh.base = fold(sh.base, [k, id, f]) || null; sh.ops = sh.ops.filter(o => !(o[4] === by && q > 0 && o[3] <= q)); if (!sh.ops.length) this.sh.delete(id); return this._show(id, sh.ops.reduce(fold, sh.base), by); }
+    if (k === 'del') { this.pend.delete(id); return this._rm(id, by); } const old = this.objects.get(id); if (k === 'patch' && !old) return; this._show(id, fold(old, [k, id, f]), by, k === 'put');
   }
-  _ev([k, a, b, c]) {
+  /* показать новое состояние объекта, не трогая своё неподтверждённое */
+  _show(id, n, by, force) { const old = this.objects.get(id), pe = this.pend.get(id); if (!n) { if (pe) return; return this._rm(id, by); } if (pe && !pe.f) return; if (pe && old) { n = { ...n }; for (const x of pe.f) if (old[x] === undefined) delete n[x]; else n[x] = old[x]; } for (const x in n) if (n[x] === undefined) delete n[x]; if (!force && same(old, n)) { Object.assign(old, { by: n.by, byName: n.byName, at: n.at }); return; } this._set(id, n, old, by); }
+  /* пришло напрямую от игрока: сразу показываем, сервер подтвердит следом */
+  _near(pid, m) {
+    const P = this.players.get(pid); if (!P) return; const t = now(), g = 1000 / this.hz; if (pose(m.s) && JSON.stringify(m.s).length < 1500) { const s = clean(m.s); P.s = s; this._trk(pid).push(s, t, g); } if (Array.isArray(m.v) && pose(m.v[1]) && JSON.stringify(m.v[1]).length < 1500 && this.seats(m.v[0])[0] === pid) this._pose(m.v[0], clean(m.v[1]));
+    if (Array.isArray(m.a) && typeof m.a[0] === 'string' && num(m.a[2]) && JSON.stringify(m.a).length < 1200) this._seen(pid, m.a[2]) || this.emit('act', { id: pid, k: m.a[0].slice(0, 30), d: clean(m.a[1] ?? null), me: false });
+    for (const o of Array.isArray(m.o) ? m.o.slice(0, 200) : []) { if (!Array.isArray(o) || typeof o[1] !== 'string' || !num(o[3]) || o[3] <= (this.pq.get(pid) || 0)) continue; const [k, id] = o, cur = this.objects.get(id), d = k === 'del' ? null : o[2] && typeof o[2] === 'object' && !Array.isArray(o[2]) ? clean(o[2]) : 0; if (d === 0 || !this._trust(P, k, id, d, cur)) continue; if (k === 'put') Object.assign(d, { id, by: cur?.by || P.uid, byName: cur?.byName || P.name, at: Date.now() }); else if (d) for (const x of SYS) delete d[x]; let sh = this.sh.get(id); if (!sh) this.sh.set(id, sh = { base: cur || null, ops: [] }); const last = sh.ops.at(-1); if (last && last[4] === pid && last[0] === 'patch' && k !== 'put' && k !== 'del') { last[2] = { ...last[2], ...d }; last[3] = o[3]; } else sh.ops.push([k === 'use' ? 'patch' : k, id, d, o[3], pid]); sh.t = t; this._show(id, fold(cur, [k === 'use' ? 'patch' : k, id, d]), pid); }
+  }
+  _trust(P, k, id, d, cur) { if (k === 'use') return !!cur && Object.keys(d).every(x => /^u_[\w-]{1,24}$/.test(x) || cur.use?.includes(x)); if ((RANK[P.role] || 0) < 2 || id.startsWith('c:') && ('own' in (d || {}))) return false; if (k === 'put') return (!cur || this._may(P, cur)) && this._may(P, { ...d, id, by: P.uid }); if (!cur || !this._may(P, cur)) return false; return k === 'del' || (k === 'patch' && this._may(P, { ...merge(cur, d), id, by: P.uid })); }
+  _seen(pid, n) { const k = pid + ':' + n; if (this.seen.has(k)) return true; this.seen.add(k); if (this.seen.size > 500) this.seen.delete(this.seen.values().next().value); return false; }
+  /* сервер так и не подтвердил: возвращаем, как у него */
+  _stale() { const t = now(); for (const [id, sh] of this.sh) if (t - sh.t > 6000) { this.sh.delete(id); this._show(id, sh.base, ''); } }
+  /* напрямую: правки до 30 раз в секунду, повторные по одному объекту склеены */
+  _fastOp(k, id, d, q) { if (!this.net2.n) return; const L = this.fo.findLast(o => o[1] === id); if (L && k === L[0] && (k === 'patch' || k === 'use')) { L[2] = { ...L[2], ...d }; L[3] = q; } else this.fo.push([k, id, d, q]); this.ft ||= setTimeout(() => { this.ft = 0; const A = this.fo; this.fo = []; let b = [], n = 0; for (const o of A) { const l = JSON.stringify(o).length; if (l > 20000) continue; if (n + l > 40000 || b.length > 150) { this.net2.send({ o: b }); b = []; n = 0; } b.push(o); n += l; } if (b.length) this.net2.send({ o: b }); }, 30); }
+  _fast() { const N = this.net2, k = N.n; if (!k || !(this.F || this.FV)) { this.F = this.FV = null; return; } const w = (this.fl || 0) + 1000 / (k < 5 ? 30 : k < 8 ? 20 : 14) - now(); if (w > 1) { this.fgt ||= setTimeout(() => { this.fgt = 0; this._fast(); }, w); return; } this.fl = now(); const t0 = Math.round(this.fl), m = {}; if (this.F) m.s = { ...this.F, t0 }; const id = this.FV && this.seatOf()?.id; if (id) m.v = [id, { ...this.FV, t0 }]; this.F = this.FV = null; N.send(m, 1); }
+  link(id) { const ms = this.net2.ms(id); return ms !== null ? { via: 'p2p', ms } : { via: 'server', ms: Math.round(this.ms) }; }
+  async _cell(k, i, j, a) { const r = await this._ask(k, `c:${i},${j}`, a); return r === false ? 'Нет связи с сервером' : r; }
+  claim(i, j) { return this._cell('claim', i, j); } unclaim(i, j) { return this._cell('unclaim', i, j); } share(i, j, uid, on = true) { return this._cell('share', i, j, [uid, on ? 1 : 0]); }
+  _ev([k, a, b, c, n]) {
     if (k === 'join') { if (a.id !== this.me.id && !this.players.has(a.id)) { this.players.set(a.id, a); this.emit('join', a); } } else if (k === 'leave') this._left(a, b); else if (k === 'away') { const p = this.players.get(a); if (p) { p.away = b; this.emit('away', p); } }
-    else if (k === 'doing') { const p = this.players.get(a); if (p) { p.doing = b; this.emit('doing', p); } } else if (k === 'act') { if (a !== this.me.id) this.emit('act', { id: a, k: b, d: c, me: false }); } else if (k === 'chat') { this.chat.push(a); if (this.chat.length > 60) this.chat.shift(); this.emit('chat', a); }
+    else if (k === 'doing') { const p = this.players.get(a); if (p) { p.doing = b; this.emit('doing', p); } } else if (k === 'act') { if (a !== this.me.id && !(n && this._seen(a, n))) this.emit('act', { id: a, k: b, d: c, me: false }); } else if (k === 'chat') { this.chat.push(a); if (this.chat.length > 60) this.chat.shift(); this.emit('chat', a); }
     else if (k === 'seats') { const me = this.seatOf(); this._seat(a, b); if (me?.id === a && !Object.values(b).includes(this.me.id)) this._ride = null; } else if (k === 'hold') { b == null ? this._hold.delete(a) : this._hold.set(a, b); this.emit('hold', { id: a, by: b }); }
-    else if (k === 'role') { const p = a === this.me.id ? this.me : this.players.get(a); if (p) { p.role = b; this.emit('role', p); } } else if (k === 'world') { Object.assign(this.world, a); this.emit('world', this.world); } else if (k === 'reset') this._fresh();
+    else if (k === 'role') { const p = a === this.me.id ? this.me : this.players.get(a); if (p) { p.role = b; this.emit('role', p); } } else if (k === 'world') { Object.assign(this.world, a); this.p2p = a.access !== 'open'; this.emit('world', this.world); } else if (k === 'reset') this._fresh();
   }
 
   /* вверх: короткие посылки, одна за другой */
   async _post(p, b) { let r; try { r = await fetch(P().api + '/api/dom/net/' + p, { method: 'POST', body: JSON.stringify({ sid: this.sid, ...b }), signal: AbortSignal.timeout(15000) }); } catch { throw fail('Нет связи с сервером', 0); } const j = await r.json().catch(() => ({})); if (!r.ok) throw fail(j.error || 'Сервер не ответил', r.status); return j; }
   _op(k, id, d) { const q = ++this.q, L = this.out.findLast(o => o[1] === id && k !== 'meta' && o[0] !== 'meta'); const pe = this.pend.get(id);
     if (k === 'patch' && L && (L[0] === 'patch' || L[0] === 'put')) { L[2] = L[0] === 'put' ? merge(L[2], d) : { ...L[2], ...d }; L[3] = q; } else if (k === 'use' && L?.[0] === 'use') { L[2] = { ...L[2], ...d }; L[3] = q; } else { if (L && (k === 'put' || k === 'del') && L[0] !== 'use') this.out.splice(this.out.indexOf(L), 1); this.out.push([k, id, d, q]); }
-    if (k !== 'meta') this.pend.set(id, { q, f: k === 'put' || k === 'del' || (pe && !pe.f) ? null : new Set([...pe?.f || [], ...Object.keys(d)]) }); this.pump(); }
-  move(s) { s = this.cur = merge(this.cur || {}, s); if (!s.p) return; const t = tidy(s), j = JSON.stringify(t); if (j === this.sj) return; this.sj = j; this.me.s = s; if (now() - (this.mt || 0) > 400) t.z = 1; this.mt = now(); if (this.S?.z) t.z = 1; this.S = this.ls = t; this.pump(); }
+    if (k !== 'meta') this.pend.set(id, { q, f: k === 'put' || k === 'del' || (pe && !pe.f) ? null : new Set([...pe?.f || [], ...Object.keys(d)]) }); if (k !== 'meta') this._fastOp(k, id, d, q); this.pump(); }
+  /* движение: z тронулся, e остановился; одна и та же посылка уходит напрямую часто и на сервер реже */
+  _flow(c, t, S, F) { const j = JSON.stringify(t), w = this[c] ||= {}, T = now(); if (j === w.j) { if (w.on && T - w.t > 45) { w.on = false; this[S] = { ...t, e: 1, ...(this[S]?.z ? { z: 1 } : {}) }; this[F] = { ...t, e: 1, ...(this[F]?.z ? { z: 1 } : {}) }; } else return; } else { const z = !w.on || T - w.t > 400; w.on = true; w.j = j; w.t = T; this[S] = z || this[S]?.z ? { ...t, z: 1 } : { ...t }; this[F] = z || this[F]?.z ? { ...t, z: 1 } : { ...t }; } this._fast(); this.pump(); }
+  move(s) { s = this.cur = merge(this.cur || {}, s); if (!s.p) return; this.me.s = s; this.ls = tidy(s); this._flow('wm', this.ls, 'S', 'F'); }
   at(id) { const t = this.T.get(id); return t ? t.at(now(), 1000 / this.hz) : this.players.get(id)?.s || null; }
   doing(d) { const j = JSON.stringify(d); if (j === this.dj) return; this.dj = j; this.me.doing = d; this.D = this.ld = d; this.emit('doing', this.me); this.pump(); }
-  _act(k, d) { if (this.A.length < 10) this.A.push([k, d]); this.pump(); } say(t) { t = String(t).trim().slice(0, 300); if (t) { this.C.push(t); this.pump(); } } _sendV() { const z = now() - (this.vt || 0) > 400 || this.V?.z; this.vt = now(); this.V = z ? { ...this._ride, z: 1 } : this._ride; this.pump(); }
+  _act(k, d) { const n = ++this.q; this.net2.send({ a: [k, d, n] }); if (this.A.length < 10) this.A.push([k, d, n]); this.pump(); } say(t) { t = String(t).trim().slice(0, 300); if (t) { this.C.push(t); this.pump(); } } _sendV() { this._flow('wv', this._ride, 'V', 'FV'); }
   _ask(k, id, a) { return new Promise(ok => { const r = String(++this.q); this.wait.set(r, ok); this.x.push([r, k, id, a]); this.pump(); }); }
   async sit(id, seat = 0) { if (!this.objects.has(id)) return false; const ok = await this._ask('sit', id, seat); if (ok) { const was = this.seatOf(); if (was && was.id !== id) this._stop(); const s = { ...this.seats(id) }; for (const k in s) if (s[k] === this.me.id) delete s[k]; s[seat] = this.me.id; if (seat !== 0) this._ride = null; this._seat(id, s); } return ok; }
   leave() { const v = this._ride; if (!this._stop()) return; this.V = null; if (v) this.LV = v; this._ask('stand'); }
   hold(id) { this._hold.set(id, this.me.id); return this._ask('hold', id).then(ok => { if (!ok && this._hold.get(id) === this.me.id) this._hold.delete(id); return ok; }); } free(id) { if (this._hold.get(id) === this.me.id) this._hold.delete(id); this._ask('free', id); }
   /* движение идёт отдельно от правок и не ждёт прошлого ответа: иначе при долгой дороге до сервера шаги становятся редкими */
   _go() {
-    if (this.dead || this.ing || this.gt || !(this.S || this.V)) return; const w = (this.gl || 0) + 1000 / this.hz - now(); if (w > 0 || this.fly > 3) { this.gt = setTimeout(() => { this.gt = 0; this._go(); }, Math.max(w, 30)); return; }
-    this.gl = now(); this.fly = (this.fly || 0) + 1; this._post('in', this._pose1({})).then(r => { this.hz = r.hz || this.hz; }, e => { if (e.code === 410) this._again(); }).finally(() => { this.fly--; this._go(); });
+    if (this.dead || this.ing || this.gt || !(this.S || this.V)) return; const w = (this.gl || 0) + 1000 / (this.net2.full ? 2 : this.hz) - now(); if (w > 0 || this.fly > 3) { this.gt = setTimeout(() => { this.gt = 0; this._go(); }, Math.max(w, 10)); return; }
+    const T = this.gl = now(); this.fly = (this.fly || 0) + 1; this._post('in', this._pose1({})).then(r => { const d = now() - T; this.ms = this.ms ? this.ms * .8 + d * .2 : d; this.hz = r.hz || this.hz; }, e => { if (e.code === 410) this._again(); }).finally(() => { this.fly--; this._go(); });
   }
   _pose1(b) { const t0 = Math.round(now()); if (this.S) b.s = { ...this.S, t0 }; if (this.V) b.v = { ...this.V, t0 }; this.S = this.V = null; return b; }
   pump() {
-    this._go(); if (this.busy || this.dead || this.ing || this.pt) return; if (!(this.D !== undefined || this.out.length || this.x.length || this.A.length || this.C.length)) return;
-    const w = this.last + 1000 / this.hz - now(); if (w > 0) { this.pt = setTimeout(() => { this.pt = 0; this.pump(); }, w); return; } this._send();
+    this._go(); if (this.busy || this.dead || this.ing || this.pt) return; if (!(this.D !== undefined || this.out.length || this.x.length || this.A.length || this.C.length || this.G.length)) return;
+    const w = this.last + (this.G.length ? 20 : 1000 / this.hz) - now(); if (w > 0) { this.pt = setTimeout(() => { this.pt = 0; this.pump(); }, w); return; } this._send();
   }
   async _send() {
-    this.busy = true; this.last = now(); const out = this.out, x = this.x, D = this.D, A = this.A, C = this.C, b = {}; this.out = []; this.x = []; this.A = []; this.C = []; this.D = undefined;
+    this.busy = true; this.last = now(); const out = this.out, x = this.x, D = this.D, A = this.A, C = this.C, G = this.G.splice(0, 20), b = {}; if (G.length) b.g = G; this.out = []; this.x = []; this.A = []; this.C = []; this.D = undefined;
     const LV = this.LV; if (x.length && LV) b.v = { ...LV, t0: Math.round(now()) }; if (out.length) b.o = out.map(o => o[0] === 'put' ? [o[0], o[1], { ...o[2], by: undefined, byName: undefined, at: undefined }, o[3]] : o); if (x.length) b.x = x; if (D !== undefined) b.d = D; if (A.length) b.a = A; if (C.length) b.c = C;
     /* большую правку делим: сервер и nginx берут не больше 2 МБ за раз */
     if (b.o && b.o.length > 300) { this.out = out.slice(300); b.o = b.o.slice(0, 300); }
     try { const r = await this._post('in', b); this.hz = r.hz || this.hz; if (b.v && this.LV === LV) this.LV = null; for (const e of r.rej || []) this._rej(e); for (const k in r.res || {}) { this.wait.get(k)?.(r.res[k]); this.wait.delete(k); } }
     catch (e) { const keep = out.length > 300 && this.out.length ? out.slice(0, 300) : out; if (e.code === 400 || e.code === 413) { this.emit('deny', { id: '', why: e.message }); for (const [r] of x) { this.wait.get(r)?.(false); this.wait.delete(r); } this._fresh(); }
-      else { const newer = new Set(this.out.filter(o => o[0] === 'put' || o[0] === 'del').map(o => o[1])); this.out = [...keep.filter(o => !newer.has(o[1])), ...this.out]; this.x = [...x, ...this.x]; this.C = [...C, ...this.C]; if (this.D === undefined) this.D = D; this.busy = false; if (e.code === 410) return this._again(); this.pt = setTimeout(() => { this.pt = 0; this.pump(); }, e.code === 429 ? 1000 : 1500); return; } }
+      else { const newer = new Set(this.out.filter(o => o[0] === 'put' || o[0] === 'del').map(o => o[1])); this.out = [...keep.filter(o => !newer.has(o[1])), ...this.out]; this.x = [...x, ...this.x]; this.C = [...C, ...this.C]; this.G = [...G, ...this.G].slice(-60); if (this.D === undefined) this.D = D; this.busy = false; if (e.code === 410) return this._again(); this.pt = setTimeout(() => { this.pt = 0; this.pump(); }, e.code === 429 ? 1000 : 1500); return; } }
     this.busy = false; this.pump();
   }
-  _rej(e) { if (e.meta) { this.meta = e.meta; this.emit('meta', this.meta, {}); return this.emit('deny', { id: '', why: e.why }); } const pe = this.pend.get(e.id); if (pe && pe.q > e.q) return this.emit('deny', e); this.pend.delete(e.id); const old = this.objects.get(e.id); if (e.obj) this._set(e.id, e.obj, old, e.obj.by); else this._rm(e.id, ''); this.emit('deny', { id: e.id, why: e.why }); }
+  _rej(e) { if (e.meta) { this.meta = e.meta; this.emit('meta', this.meta, {}); return this.emit('deny', { id: '', why: e.why }); } const pe = this.pend.get(e.id); if (pe && pe.q > e.q) return this.emit('deny', e); this.pend.delete(e.id); this.sh.delete(e.id); const old = this.objects.get(e.id); if (e.obj) this._set(e.id, e.obj, old, e.obj.by); else this._rm(e.id, ''); this.emit('deny', { id: e.id, why: e.why }); }
 
   async asset(r) {
     const s = JSON.stringify(clean(r)), h = await hashOf(s); if (this.hc.has(h)) return this.hc.get(h);
@@ -173,7 +207,7 @@ class Remote extends Net {
     this.hc.set(h, p); p.catch(() => this.hc.delete(h)); return p;
   }
   async _get(h) { let r; try { r = await fetch(`${P().api}/api/dom/net/asset/${this.id}/${h}`); } catch { throw fail('Нет связи с сервером'); } if (!r.ok) throw fail('Модели нет', r.status); return r.json(); }
-  _clear() { clearTimeout(this.rt); clearTimeout(this.pt); clearTimeout(this.gt); this.run = null; this.ctl?.abort(); removeEventListener('pagehide', this._bye); for (const f of this.wait.values()) f(false); this.wait.clear(); }
+  _clear() { clearTimeout(this.rt); clearTimeout(this.pt); clearTimeout(this.gt); clearTimeout(this.ft); clearTimeout(this.fgt); clearInterval(this.st2); this.net2.close(); this.run = null; this.ctl?.abort(); removeEventListener('pagehide', this._bye); for (const f of this.wait.values()) f(false); this.wait.clear(); }
   close() { if (this.dead) return; this.dead = true; try { navigator.sendBeacon(P().api + '/api/dom/net/leave', JSON.stringify({ sid: this.sid, ...(this.out.length ? { o: this.out } : {}), ...(this._ride ? { v: this._ride } : {}) })); } catch { /* сервер сам заметит уход */ } this._clear(); this.status = 'off'; }
 }
 

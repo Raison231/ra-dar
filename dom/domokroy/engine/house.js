@@ -6,6 +6,7 @@ import { makeWall, buildWall, T, insetLoop, resolveOpenings } from './walls.js';
 import { foundation, pileAt, railing, porch } from './foundation.js';
 import { baseSys, isLog, lineLoad } from './loads.js';
 import { hasRooms, partitions, flatRoof, flatUp, bearLines, uStair, buildStair, balcony, bay, baysOf, bayHole, bayPoly, arcWall, deckAround, roofDeck, spiral, edging, trimClad, hasBase, baseH, BW, cladAt } from './rooms.js';
+import { holesAt, buildLift, buildVoids, buildFire, fireOf, hatchOf, buildHatch, deckTop } from './tall.js';
 import { porchOf, portico, balconies, skinOf } from './portico.js';
 
 const UP = [0, 1, 0], X = [1, 0, 0], Z = [0, 0, 1];
@@ -16,35 +17,39 @@ export const flat = (poly, y, t, holes) => plate([0, y, 0], FX, FY, poly.map(([x
 export const JOIST = 195, PLYW = 22;
 export { foundation } from './foundation.js';
 // Лаги/балки поверх y; возвращает верх чистового основания. dir 'z' — вдоль Z
-export function floorDeck(ctx, poly, y, { stage = 2, h = JOIST, step = 400, dir = 'z', hole, insul = true, sheet = 'osb22', name = 'Лага пола', mid = [], tag = 'floor', cuts = [] } = {}) {
+export function floorDeck(ctx, poly, y, { stage = 2, h = JOIST, step = 400, dir = 'z', hole, insul = true, sheet = 'osb22', name = 'Лага пола', mid = [], tag = 'floor', cuts = [], holes = [] } = {}) {
   if (tag === 'mid' || tag === 'floor') { h = ctx.jh || h; step = Math.min(step, ctx.jst || step); }
   const b = bbox2(poly), lo = dir === 'z' ? b.x0 : b.y0, hi = dir === 'z' ? b.x1 : b.y1, at = [];
   for (let u = lo + T / 2; u < hi - T; u += step) at.push(u); at.push(hi - T / 2);
-  let max = 0;
+  let max = 0; if (holes.length && hole) holes = [hole, ...holes]; const HL = holes.map(q => dir === 'z' ? q : [q[1], q[0], q[3], q[2]]); // отверстия в осях балок
   const P3 = (u, v) => dir === 'z' ? [u, y + h / 2, v] : [v, y + h / 2, u];
   const jo = (u, a, c, nm = name) => { if (c - a < 120) return; const X = [a, ...cuts.filter(q => q > a + 400 && q < c - 400), c]; if (X.length > 2) { for (let i = 0; i + 1 < X.length; i++) { max = Math.max(max, X[i + 1] - X[i]); ctx.add({ stage, layer: 'floor', kind: 'bar', code: 'ЛГ', name: nm, mat: X[i + 1] - X[i] > 6000 || h > 245 ? 'lvl' : 'board', sec: [T, h], tag, g: beam(P3(u, X[i]), P3(u, X[i + 1]), UP, T, h) }); } return; } const n = Math.ceil((c - a) / 6000 - 1e-6); max = Math.max(max, c - a);
     for (let k = 0; k < n; k++) ctx.add({ stage, layer: 'floor', kind: 'bar', code: 'ЛГ', name: nm, mat: h > 245 ? 'lvl' : 'board', sec: [T, h], tag, g: beam(P3(u, a + (c - a) * k / n), P3(u, a + (c - a) * (k + 1) / n), UP, T, h) }); };
   for (const u of at) {
     const sp = [u - T / 2 + 1, u + T / 2 - 1].map(q => dir === 'z' ? spanAtX(poly, q) : spanAtY(poly, q)); if (sp.some(s => !s)) continue;
     const sl = k => T * Math.min(4, Math.hypot(1, (sp[1][k] - sp[0][k]) / (T - 2))), a = Math.max(sp[0][0], sp[1][0]) + sl(0), c = Math.min(sp[0][1], sp[1][1]) - sl(1), H = hole && (dir === 'z' ? [hole[0], hole[1], hole[2], hole[3]] : [hole[1], hole[0], hole[3], hole[2]]);
+    if (HL.length) { if (HL.some(q => [q[0] - T / 2, q[2] + T / 2].some(e => Math.abs(u - e) < T + 2 && e > lo + T && e < hi - T))) continue; let S = [[a, c]]; for (const q of HL) if (u > q[0] - T / 2 && u < q[2] + T / 2) S = S.flatMap(([s, e]) => q[3] + T <= s || q[1] - T >= e ? [[s, e]] : [[s, q[1] - T], [q[3] + T, e]]); for (const [s, e] of S) jo(u, s, e); continue; }
     if (H && u > H[0] - T / 2 && u < H[2] + T / 2) { jo(u, a, H[1] - T); jo(u, H[3] + T, c); } else jo(u, a, c);
   }
+  const us0 = []; for (const [hi0, q] of HL.entries()) { // усиленные балки по бокам отверстия и обвязка его концов
+    for (const e of [q[0] - T / 2, q[2] + T / 2]) { if (e < lo + T || e > hi - T || us0.some(v => Math.abs(v - e) < T)) continue; us0.push(e); const sp = dir === 'z' ? spanAtX(poly, e) : spanAtY(poly, e); if (!sp) continue; let S = [[sp[0] + T, sp[1] - T]]; HL.forEach((w, k) => { if (k !== hi0 && e > w[0] - T && e < w[2] + T) S = S.flatMap(([s, d]) => w[3] + T <= s || w[1] - T >= d ? [[s, d]] : [[s, w[1] - T], [w[3] + T, d]]); }); for (const [s, d] of S) jo(e, s, d, 'Балка у отверстия, усиленная'); }
+    for (const e of [q[1] - T / 2, q[3] + T / 2]) { const sp = dir === 'z' ? [b.y0, b.y1] : [b.x0, b.x1]; if (e < sp[0] + 100 || e > sp[1] - 100) continue; const a = Math.max(lo + T, q[0]), c = Math.min(hi - T, q[2]); ctx.add({ stage, layer: 'floor', kind: 'bar', code: 'ОП', name: 'Обвязка отверстия в перекрытии', mat: 'lvl', sec: [T, h], g: beam(P3(a, e), P3(c, e), UP, T, h) }); } }
   const P = ccw(poly), n = P.length; // торцевая обвязка
   P.forEach((a, i) => { const c = P[(i + 1) % n], U = norm([c[0] - a[0], 0, c[1] - a[1]]); if (Math.abs(dir === 'z' ? U[0] : U[2]) < .2) return;
     const N = cross(U, UP), A = add([a[0], y + h / 2, a[1]], mul(N, T / 2)), C = add([c[0], y + h / 2, c[1]], mul(N, T / 2)), L = dist(A, C), k = Math.ceil(L / 6000 - 1e-6), pr = P[(i + n - 1) % n], nx = P[(i + 2) % n];
     const V = (q, r) => norm([r[0] - q[0], 0, r[1] - q[1]]), rect = Math.abs(dot(V(pr, a), U)) < .02;
     for (let j = 0; j < k; j++) ctx.add({ stage, layer: 'floor', kind: 'bar', code: 'ОП', name: 'Обвязка перекрытия', mat: h > 245 ? 'lvl' : 'board', sec: [T, h], g: beam(lerp(A, C, j / k), lerp(A, C, (j + 1) / k), UP, T, h, j || rect ? null : { p: [a[0], 0, a[1]], n: norm(add(V(pr, a), U)) }, j < k - 1 || rect ? null : { p: [c[0], 0, c[1]], n: norm(add(U, V(c, nx))) }) }); });
-  if (hole) for (const e of [hole[1] - T / 2, hole[3] + T / 2]) if (dir === 'z' && e > b.y0 + 100 && e < b.y1 - 100) ctx.add({ stage, layer: 'floor', kind: 'bar', code: 'ОП', name: 'Обвязка проёма лестницы', mat: 'lvl', sec: [T, h], g: beam([hole[0] - T, y + h / 2, e], [hole[2] + T, y + h / 2, e], UP, T, h) });
-  const hs = hole ? [[hole[0], -hole[3], hole[2], -hole[1]]] : [], t = sheet ? MATS[sheet].t : 0;
+  if (hole && !HL.length) for (const e of [hole[1] - T / 2, hole[3] + T / 2]) if (dir === 'z' && e > b.y0 + 100 && e < b.y1 - 100) ctx.add({ stage, layer: 'floor', kind: 'bar', code: 'ОП', name: 'Обвязка проёма лестницы', mat: 'lvl', sec: [T, h], g: beam([hole[0] - T, y + h / 2, e], [hole[2] + T, y + h / 2, e], UP, T, h) });
+  const hs = HL.length ? holes.map(q => [q[0], -q[3], q[2], -q[1]]) : hole ? [[hole[0], -hole[3], hole[2], -hole[1]]] : [], t = sheet ? MATS[sheet].t : 0;
   if (sheet) for (const p of tiles(poly.map(([x, z]) => [x, -z]), hs, 2500, 1250, { stagger: 1250 })) ctx.add({ stage, layer: 'floor', kind: 'sheet', code: 'НП', name: 'Настил пола', mat: sheet, g: plate([0, y + h, 0], FX, FY, p, t) });
   if (insul) { ctx.add({ stage, layer: 'insul', kind: 'fill', code: 'УТ', name: 'Утеплитель перекрытия', mat: 'wool', g: flat(insetLoop(poly, 60), y + 5, h - 10) }); }
   ctx.ops.joist.push({ span: Math.min(max, mid.length ? Math.max(...mid) : max), h, step, tag, mat: h > 245 || max > 6000 ? 'lvl' : 'board' });
   return y + h + t;
 }
 // Кровельный пирог на плоскости: poly — 3D-контур низа стропил, h — высота стропил
-export function roofSkin(ctx, poly, h, p, { skylights = [], insulPoly, deep } = {}) {
+export function roofSkin(ctx, poly, h, p, { skylights = [], insulPoly, deep, cut = [] } = {}) {
   const f = planeFrame(poly), P2 = poly.map(f.to), A = Math.abs(area2(P2)) / 1e6, R = ROOFS[p.roof], L = 'roof';
-  const holes = skylights.map(s => { const b = bbox2(P2), cx = (b.x0 + b.x1) / 2 + (s.u || 0), cy = b.y0 + b.h * (s.v ?? .55); return [cx - s.w / 2, cy - s.h / 2, cx + s.w / 2, cy + s.h / 2]; });
+  const holes = skylights.map(s => { const b = bbox2(P2), cx = (b.x0 + b.x1) / 2 + (s.u || 0), cy = b.y0 + b.h * (s.v ?? .55); return [cx - s.w / 2, cy - s.h / 2, cx + s.w / 2, cy + s.h / 2]; }); for (const c of cut) { const b = bbox2(c.map(f.to)); holes.push([b.x0, b.y0, b.x1, b.y1]); }
   ctx.env.push({ kind: 'roof', area: (insulPoly ? Math.abs(area2(insulPoly.map(f.to))) / 1e6 : A), D: h, insul: p.insul });
   if (p.insul) { const ip = (insulPoly || poly).map(f.to); if (Math.abs(area2(ip)) > 1e5) for (const iq of holes.length ? tiles(ip, holes.map(q => [q[0] - 30, q[1] - 30, q[2] + 30, q[3] + 30]), 1200, 1e5) : [ip]) ctx.add({ stage: 8, layer: 'insul', kind: 'fill', code: 'УТ', name: 'Утеплитель кровли', mat: 'wool', g: plate(f.from(0, 0, 8), f.X, f.Y, iq, h - 16) }); ctx.item({ name: 'Подкровельная мембрана и пароизоляция', mat: 'memb', qty: A * 2.2, unit: 'м²', stage: 7 }); }
   const rx = p.rx?.t && EXT[p.rx.m] && p.roof !== 'fabric' ? p.rx : null; if (!R.mat) return A;
@@ -114,10 +119,11 @@ export function house(ctx, m) {
   const thin = Math.min(W, 4300);
   if (isSlab(p.found)) { ctx.item({ name: 'Затирка и гидроизоляция плиты под чистовой пол', mat: 'memb', qty: W * L / 1e6, unit: 'м²', price: 620, stage: 2 }); }
   const usB = BS ? uStair(p, -1, -yB + (ctx.jh || JOIST) + PLYW) : null; if (BS && !usB) ctx.warn('В подвале нет комнаты «Лестница»: спуска из дома нет, добавьте её над или под лестницей первого этажа');
-  if (!isSlab(p.found)) y = floorDeck(ctx, fpoly, 0, { insul: p.insul, ...(BS ? { cuts: ctx.mids, hole: usB?.hole } : {}), mid: ctx.mids ? [Math.max(...[...ctx.mids, L].map((v, i) => v - (i ? ctx.mids[i - 1] : 0)))] : [L / Math.ceil(L / 4300)] });
+  if (!isSlab(p.found)) y = floorDeck(ctx, fpoly, 0, { insul: p.insul, ...(BS ? { cuts: ctx.mids, hole: usB?.hole } : {}), holes: holesAt(m, 0), mid: ctx.mids ? [Math.max(...[...ctx.mids, L].map((v, i) => v - (i ? ctx.mids[i - 1] : 0)))] : [L / Math.ceil(L / 4300)] });
   ctx.env.push({ kind: 'floor', area: W * L / 1e6, insul: p.insul, D: isSlab(p.found) ? 100 : 195 });
-  ctx.lv = [{ f: 0, y, poly: fpoly, ...(usB ? { hole: usB.hole } : {}) }]; const y0 = y, FH = JOIST + PLYW, prof = roofProfile(p, p.H, D), upZ = flatUp(p);
+  ctx.lv = [{ f: 0, y, poly: fpoly, ...(usB ? { hole: usB.hole } : {}), holes: holesAt(m, 0) }]; const y0 = y, FH = JOIST + PLYW, prof = roofProfile(p, p.H, D), upZ = flatUp(p);
   const floors = ground ? 1 : p.floors, us = RM && floors > 1 ? uStair(p, 0, p.H + (ctx.jh || JOIST) + PLYW) : null, stairs = p.stair && floors > 1 && !RM, warn = s => ctx.warn(s);
+  const US = [us]; if (RM) for (let f = 1; f < floors - 1; f++) US.push(uStair(p, f, p.H + (ctx.jh || JOIST) + PLYW)); let yPrev = 0; if (RM) for (let f = 0; f < floors - 1; f++) if (!US[f] && !p.bays?.some(b => b.stair && !f)) ctx.warn(`С ${f + 1} этажа нет лестницы наверх: назначьте одну из комнат этажа лестницей`);
   const hole = us ? us.hole : stairs ? [W - D - 1050, L - D - 4100, W - D - 50, L - D - 300] : null;
   const ext = baseSys(p.wall) === 'log' ? 250 : baseSys(p.wall) === 'plank' ? 120 : 0, crs = isLog(p.wall);
   const gsys = id => { const s = sysOf(id); return s; };
@@ -154,8 +160,8 @@ export function house(ctx, m) {
       const outl = ccw([...o]);
       mk('front', [0, y, L], X, outl, W); mk('back', [W, y, 0], [-1, 0, 0], outl.map(([x, h]) => [W - x, h]).reverse(), W);
     }
-    if (RM) { if (p.bays?.length) trimClad(ctx, m, f, 0); partitions(ctx, m, f, y, top); (p.arcs || []).forEach((a, i) => (a.f || 0) === f && arcWall(ctx, m, a, i, y, top && flatZ ? upZ(Math.max(0, a.cz - a.r - 50)) - 15 : H - 5)); for (const b of baysOf(p)) if (f < b.floors) { bay(ctx, m, b, f, y, H, { floorDeck, fh: (ctx.jh || JOIST) + PLYW }); if (b.stair && !f && b.floors > 1) spiral(ctx, p, b, y, H + (ctx.jh || JOIST) + PLYW); } } if (us && !f) buildStair(ctx, us, y, H + (ctx.jh || JOIST) + PLYW, 0, usB ? yB : y);
-    if (f < floors - 1) { y += H; y = floorDeck(ctx, poly, y, { stage: 4, dir: RM ? 'z' : W < L ? 'x' : 'z', hole: f && us ? null : hole, insul: false, name: 'Балка перекрытия', tag: 'mid', cuts: RM ? bearLines(p, f) : gl }); ctx.lv.push({ f: f + 1, y, poly, hole: f && us ? null : hole }); if (RM) for (const b of baysOf(p)) if (f + 1 < b.floors && !b.void) { const n0 = ctx.ops.joist.length; floorDeck(ctx, bayPoly(p, b), y - (ctx.jh || JOIST) - PLYW, { stage: 4, dir: ['front', 'back'].includes(b.side) ? 'z' : 'x', insul: false, name: 'Балка эркера', tag: 'mid' }); ctx.ops.joist.length = n0; }
+    if (RM) { if (p.bays?.length) trimClad(ctx, m, f, 0); partitions(ctx, m, f, y, top); (p.arcs || []).forEach((a, i) => (a.f || 0) === f && arcWall(ctx, m, a, i, y, top && flatZ ? upZ(Math.max(0, a.cz - a.r - 50)) - 15 : H - 5)); for (const b of baysOf(p)) if (f < b.floors) { bay(ctx, m, b, f, y, H, { floorDeck, fh: (ctx.jh || JOIST) + PLYW }); if (b.stair && !f && b.floors > 1) spiral(ctx, p, b, y, H + (ctx.jh || JOIST) + PLYW); } } if (RM && US[f] && f < floors - 1) buildStair(ctx, US[f], y, H + (ctx.jh || JOIST) + PLYW, +(!!US[f + 1] || f === floors - 2 && !!(p.roofdeck?.up && hatchOf(m, 0))), f ? yPrev + (y - yPrev) / 2 : usB ? yB : y);
+    if (f < floors - 1) { yPrev = y; y += H; const hf = RM ? US[f]?.hole : hole, HF = holesAt(m, f + 1); y = floorDeck(ctx, poly, y, { stage: 4, dir: RM ? 'z' : W < L ? 'x' : 'z', hole: hf, holes: HF, insul: false, name: 'Балка перекрытия', tag: 'mid', cuts: RM ? bearLines(p, f) : gl }); ctx.lv.push({ f: f + 1, y, poly, hole: hf, holes: HF }); if (RM) for (const b of baysOf(p)) if (f + 1 < b.floors && !b.void) { const n0 = ctx.ops.joist.length; floorDeck(ctx, bayPoly(p, b), y - (ctx.jh || JOIST) - PLYW, { stage: 4, dir: ['front', 'back'].includes(b.side) ? 'z' : 'x', insul: false, name: 'Балка эркера', tag: 'mid' }); ctx.ops.joist.length = n0; }
       if (!f && p.balcony > 0 && !p.nobal && !PO) balcony(ctx, p, y, p.balcony); if (ng) girders(y - (ctx.jh || JOIST) - PLYW, f); }
   }
   if (!RM && floors > 1 && Math.min(W, L) > 5200) { // средняя опора перекрытия
@@ -170,7 +176,7 @@ export function house(ctx, m) {
   if (p.steel) for (let i = 0; i < p.steel; i++) { // стальные рамы на горизонтальную нагрузку: торцы, потом середина
     const z = i === 0 ? L - D - 110 : i === 1 ? D + 110 : D + (L - 2 * D) * (i - 1) / (p.steel - 1), x0 = D + 110, x1 = W - D - 110, yt = y0 + p.H - 260; if (ground) break; const o = { stage: 3, layer: 'frame', kind: 'item', qty: 1, unit: 'шт', mat: 'steel' }, B = (nm, a, b, k) => ctx.add({ ...o, code: 'СРМ', name: `${nm} стальной рамы, двутавр 140×140, ${Math.round(dist(a, b))} мм`, price1: Math.round(dist(a, b) / 1000 * 25 * 135), g: beam(a, b, k ? UP : Z, 140, 140) }); B('Стойка', [x0, y0, z], [x0, yt, z]); B('Стойка', [x1, y0, z], [x1, yt, z]); B('Ригель', [x0 - 70, yt + 70, z], [x1 + 70, yt + 70, z], 1); ctx.item({ name: 'Монтаж стальной рамы: анкеры, болты М20, сварка узлов', mat: 'steel', qty: 1, unit: 'компл.', price: 14500, stage: 3 }); }
   const yR = y, sky = side => m.openings.filter(o => o.wall === side && o.sky);
-  if (PO) portico(ctx, m); if (p.balc?.length) balconies(ctx, m); if (RM) { ctx.flo = [y0, y]; if (BS) ctx.flo[-1] = yB; edging(ctx, p, y0, (ctx.jh || JOIST) + PLYW); } if (flatZ) { flatRoof(ctx, p, yR, roofSkin); if (p.roofdeck) roofDeck(ctx, p, yR); } else if (prof.hip) hipRoof(ctx, [[0, 0], [W, 0], [W, L], [0, L]], yR + p.H, p, D, prof.half);
+  if (PO) portico(ctx, m); if (p.balc?.length) balconies(ctx, m); if (RM) { ctx.flo = floors > 2 ? ctx.lv.filter(l => l.f >= 0).map(l => l.y) : [y0, y]; if (BS) ctx.flo[-1] = yB; edging(ctx, p, y0, (ctx.jh || JOIST) + PLYW); } if (RM) { buildVoids(ctx, m); buildLift(ctx, m); } if (flatZ) { const Q = p.roofdeck?.up ? hatchOf(m, yR) : null; flatRoof(ctx, p, yR, roofSkin, Q, fireOf(m)); if (p.roofdeck) roofDeck(ctx, p, yR, Q); if (p.roofdeck?.up) buildHatch(ctx, m, Q, yR, floors > 1 ? yPrev + (yR - yPrev) / 2 : usB ? yB : yR); } else if (prof.hip) hipRoof(ctx, [[0, 0], [W, 0], [W, L], [0, L]], yR + p.H, p, D, prof.half);
   else {
     const U = prof.pts, Q = offsetUp(U, rh), n = U.length, base = { stage: ground ? 3 : 6, layer: 'rafter', kind: 'bar', mat: 'board', sec: [T, rh] };
     const zs = []; const cnt = Math.ceil((L - T) / p.step); for (let i = 0; i <= cnt; i++) zs.push(T / 2 + (L - T) * i / cnt);
@@ -248,6 +254,7 @@ export function house(ctx, m) {
       for (let j = 1; j < np; j++) { const z = D + (L - 2 * D) * j / np; ctx.add({ stage: 6, layer: 'rafter', kind: 'bar', code: 'КЛ', name: 'Колонна', mat: 'beamT', sec: [145, 145], g: beam([W / 2, yR, z], [W / 2, yb - 122, z], X, 145, 145) }); }
     }
   }
+  buildFire(ctx, m, flatZ && p.roofdeck ? deckTop(p, yR) : 0);
   if (p.terrace > 0) RM ? deckAround(ctx, p, y0) : terrace(ctx, fpoly, W, L, p, y0);
 }
 const insetProfile = (pts, d) => pts;

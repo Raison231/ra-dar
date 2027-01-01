@@ -10,18 +10,26 @@ export const tidy = s => { const o = {}; for (const k in s) { const v = s[k]; if
 const TAU = Math.PI * 2, ang = (a, b, k) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return a + d * k; }, mix = (a, b, k) => a + (b - a) * k;
 const quat = (a, b, k) => { const d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3], s = d < 0 ? -1 : 1, q = a.map((x, i) => mix(x, b[i] * s, k)), l = Math.hypot(...q) || 1; return q.map(x => x / l); };
 
-/* Плавное движение чужого игрока или машины: показываем чуть в прошлом, между двумя пакетами */
+/* Плавное движение чужого игрока или машины. Показываем почти сейчас: чуть в прошлом между двумя пакетами, а если следующий ещё в пути,
+   продолжаем движение по скорости. Поправка после нового пакета растворяется за доли секунды, без рывка.
+   В пакете: t0 часы отправителя, z тронулся после остановки, e остановился */
 export class Track {
-  constructor() { this.b = []; this.off = null; this.iv = 0; this.jit = 0; this.d = 0; this.last = 0; }
-  /* z: отправитель только что тронулся с места, до этого стоял. Задержка подстраивается под настоящую частоту и дрожание связи */
+  constructor() { this.b = []; this.off = null; this.iv = 0; this.jit = 0; this.d = 0; this.last = 0; this.er = null; }
   push(s, now, gap) {
-    const t = typeof s.t0 === 'number' ? s.t0 : now, raw = now - t; if (this.off === null || Math.abs(raw - this.off) > 5000) { this.off = raw; this.b = []; } this.off = Math.min(this.off + .5, raw); this.jit = Math.max(this.jit * .97, raw - this.off);
-    const L = this.b.at(-1); if (L && t <= L.t) return; if (L) { const dt = t - L.t; if (s.z || dt > 1200) this.b.push({ t: t - Math.min(dt * .9, gap), s: L.s }); else this.iv = this.iv ? this.iv + (dt - this.iv) * .15 : dt; } this.b.push({ t, s }); if (this.b.length > 16) this.b.splice(0, this.b.length - 16);
+    if (!Array.isArray(s?.p)) return; const t = typeof s.t0 === 'number' ? s.t0 : now, raw = now - t, L = this.b.at(-1); if (this.off === null || raw - this.off < -5000 || raw - this.off > 8000) { this.off = raw; this.b = []; this.d = 0; } else if (L && t <= L.t) { this.off = Math.min(this.off, raw); return; }
+    const was = this.b.length ? this.at(now, gap) : null; this.off = Math.min(this.off + .15, raw); this.jit = Math.max(this.jit * .95, Math.min(400, raw - this.off));
+    if (L && this.b.length) { const dt = t - L.t; if (s.z || L.s.e || dt > 1200) this.b.push({ t: t - Math.min(dt * .9, Math.max(25, Math.min(gap, this.iv || gap))), s: { ...L.s, z: 0, e: 0 } }); else this.iv = this.iv ? this.iv + (dt - this.iv) * .15 : dt; } this.b.push({ t, s }); if (this.b.length > 24) this.b.splice(0, this.b.length - 24);
+    if (was) { this.er = null; const is = this.raw(now); if (is) { const e = was.p.map((x, i) => x - is.p[i]), r = typeof was.r === 'number' && typeof is.r === 'number' ? ang(0, was.r - is.r, 1) : 0; if (Math.hypot(...e) < 4) this.er = { p: e, r, t: now }; } }
+  }
+  raw(now) {
+    const b = this.b; if (!b.length) return null; const t = now - this.off - this.d; let i = b.length - 1; while (i > 0 && b[i].t > t) i--; const A = b[i], C = b[i + 1]; if (t <= A.t) return A.s;
+    if (!C) { const Z = b[i - 1], k = t - A.t, dt = Z && A.t - Z.t; if (!Z || A.s.e || dt > 400 || dt < 5 || k > 400) return A.s; const m = (k < 160 ? k : Math.max(0, 160 - (k - 160) * .66)) / dt, j = Math.hypot(A.s.p[0] - Z.s.p[0], A.s.p[1] - Z.s.p[1], A.s.p[2] - Z.s.p[2]); if (j / dt > .09) return A.s; const o = { ...A.s, p: A.s.p.map((x, n) => x + (x - Z.s.p[n]) * m) }; if (typeof A.s.r === 'number' && typeof Z.s.r === 'number') o.r = ang(Z.s.r, A.s.r, 1 + Math.min(m, 1.2)); return o; }
+    const k = Math.min(1, (t - A.t) / (C.t - A.t)), a = A.s, c = C.s; if (Math.hypot(a.p[0] - c.p[0], a.p[1] - c.p[1], a.p[2] - c.p[2]) > 25) return k < .5 ? a : c; // перенёсся
+    const o = { ...c, p: a.p.map((x, j) => mix(x, c.p[j], k)) }; if (typeof a.r === 'number' && typeof c.r === 'number') o.r = ang(a.r, c.r, k); if (typeof a.h === 'number' && typeof c.h === 'number') o.h = mix(a.h, c.h, k); if (a.q && c.q) o.q = quat(a.q, c.q, k); if (a.c && c.c && a.c.length === c.c.length) o.c = a.c.map((x, j) => mix(x, c.c[j], k)); for (const f of ['v', 'st']) if (typeof a[f] === 'number' && typeof c[f] === 'number') o[f] = mix(a[f], c[f], k); return o;
   }
   at(now, gap) {
-    const b = this.b; if (!b.length) return null; const want = Math.min(900, Math.max(gap, this.iv) * 1.2 + this.jit + 20), el = Math.min(200, now - this.last); this.last = now; this.d = this.d ? this.d + Math.max(-el * .1, Math.min(el * .1, want - this.d)) : want; const t = now - this.off - this.d; let i = b.length - 1; while (i > 0 && b[i].t > t) i--; const A = b[i], C = b[i + 1]; if (!C || t <= A.t) return A.s; const k = Math.min(1, (t - A.t) / (C.t - A.t)), a = A.s, c = C.s;
-    if (Math.hypot(a.p[0] - c.p[0], a.p[1] - c.p[1], a.p[2] - c.p[2]) > 25) return k < .5 ? a : c; // перенёсся
-    const o = { ...c, p: a.p.map((x, j) => mix(x, c.p[j], k)) }; if (typeof a.r === 'number' && typeof c.r === 'number') o.r = ang(a.r, c.r, k); if (typeof a.h === 'number' && typeof c.h === 'number') o.h = mix(a.h, c.h, k); if (a.q && c.q) o.q = quat(a.q, c.q, k); if (a.c && c.c && a.c.length === c.c.length) o.c = a.c.map((x, j) => mix(x, c.c[j], k)); for (const f of ['v', 'st']) if (typeof a[f] === 'number' && typeof c[f] === 'number') o[f] = mix(a[f], c[f], k); return o;
+    if (!this.b.length) return null; const want = Math.min(700, Math.max(25, (this.iv || gap) * .95 + this.jit * .8 + 8)), el = Math.min(200, now - this.last); this.last = now; this.d = this.d ? this.d + Math.max(-el * .12, Math.min(el * .12, want - this.d)) : want; const o = this.raw(now), e = this.er; if (!e) return o; const k = Math.exp(-(now - e.t) / 90); if (k < .02) { this.er = null; return o; }
+    const n = { ...o, p: o.p.map((x, i) => x + e.p[i] * k) }; if (typeof o.r === 'number') n.r = o.r + e.r * k; return n;
   }
 }
 
