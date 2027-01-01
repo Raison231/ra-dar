@@ -43,6 +43,8 @@
     get: id => call('GET', '/projects/' + encodeURIComponent(id)), remove: async id => { await call('DELETE', '/projects/' + encodeURIComponent(id)); put(mine().filter(p => p.id !== id)); },
     save: (id, p) => call('PUT', '/projects/' + encodeURIComponent(id), { name: p.name, kind: p.kind || kindOf(p.data), at: p.at || Date.now(), data: p.data, cover: p.cover }, { timeout: 40000 }),
     cover: id => call('GET', '/projects/' + encodeURIComponent(id) + '/cover', null, { blob: true }),
+    versions: async id => (await call('GET', '/projects/' + encodeURIComponent(id) + '/versions')).list, trash: async () => (await call('GET', '/trash')).list,
+    async restore(id, v) { await call('POST', '/projects/' + encodeURIComponent(id) + '/restore', { v }); const p = await projects.get(id); L.set('dom.gone', JSON.stringify(J('dom.gone', []).filter(x => x.id !== id))); put([...mine().filter(x => x.id !== id), { id, name: p.name, at: p.at, data: p.data }]); return p; },
     /* отправить в аккаунт всё, что новее в этом браузере */
     async sync() { const r = await projects.list(), at = new Map(r.list.map(p => [p.id, p.at])); let sent = 0, left = 0; for (const p of mine()) if (!(at.get(p.id) >= (p.at || 0))) try { await projects.save(p.id, { name: p.name, at: p.at, data: p.data }); sent++; } catch (e) { left++; if (e.status === 0) throw e; } return { sent, left }; }
   };
@@ -55,14 +57,32 @@
       let u = o.toDataURL('image/webp', .82); if (!u.startsWith('data:image/webp')) u = o.toDataURL('image/jpeg', .84); return u.length < 540000 ? u : o.toDataURL('image/jpeg', .6); } catch { return null; }
   }
   /* ---------- приложение хранит проекты через window.claude.use('db'): подставляем аккаунт ---------- */
-  const SHOT = new Map(); let warned = false;
+  const SHOT = new Map(), LAST = new Map(); let warned = false;
+  /* сначала уходит сам проект, снимок досылается следом: пока модель собирается по деталям (data-assembling), снимать рано */
+  async function cover(id, v) { const t = Date.now(); while (document.documentElement.dataset.assembling && Date.now() - t < 20000) await new Promise(r => setTimeout(r, 300)); if (!ses || LAST.get(id) !== v.at) return SHOT.delete(id); const c = shot(); if (!c) return SHOT.delete(id); await projects.save(id, { name: v.name, at: v.at, data: JSON.parse(v.json), cover: c }).catch(() => SHOT.delete(id)); }
   const db = { collection: () => ({
     async get() { const r = await projects.list(), m = new Map(mine().map(p => [p.id, p])), docs = []; for (const p of r.list) { const l = m.get(p.id); try { const d = l && (l.at || 0) >= p.at ? l.data : (await projects.get(p.id)).data; docs.push({ id: p.id, data: () => ({ name: p.name, at: p.at, json: JSON.stringify(d) }) }); } catch { /* этот проект откроется в следующий раз */ } } return { docs }; },
     doc: id => ({
-      async set(v) { let cover; if (Date.now() - v.at < 6000 && Date.now() - (SHOT.get(id) || 0) > 20000) { await new Promise(r => setTimeout(r, 1200)); cover = shot() || undefined; if (cover) SHOT.set(id, Date.now()); }
-        try { return await projects.save(id, { name: v.name, at: v.at, data: JSON.parse(v.json), cover }); } catch (e) { if (e.status === 402 && !warned) { warned = true; note(`${e.message}. Проект сохранён только в этом браузере, место добавляется в кабинете.`); } throw e; } },
+      async set(v) { LAST.set(id, v.at); const fresh = Date.now() - v.at < 6000 && Date.now() - (SHOT.get(id) || 0) > 20000; if (fresh) SHOT.set(id, Date.now());
+        try { const r = await projects.save(id, { name: v.name, at: v.at, data: JSON.parse(v.json) }); if (fresh) setTimeout(cover, 1200, id, v); return r; } catch (e) { if (e.status === 402 && !warned) { warned = true; note(`${e.message}. Проект сохранён только в этом браузере, место добавляется в кабинете.`); } throw e; } },
       delete: () => projects.remove(id) }) }) };
   if (on) { const c = window.claude || (window.claude = { use: async () => null }), u = c.use.bind(c); c.use = async n => ses && n === 'db' ? db : ses && n === 'user' ? { id: async () => String(ses.user.id) } : u(n); }
+
+  /* что не ушло в аккаунт (не было связи, закрыли вкладку), уходит само при следующем открытии и когда связь вернулась */
+  const resend = () => { if (ses && mine().length) projects.sync().catch(() => {}); };
+  if (on) { addEventListener('load', () => setTimeout(resend, 4000)); addEventListener('online', resend); }
+
+  /* ---------- документы режимов, файлы, заявки ---------- */
+  const abs = x => x && x.cover ? { ...x, cover: API + x.cover } : x, E = encodeURIComponent;
+  const docs = kind => { const P = '/docs/' + E(kind); return { list: async () => (await call('GET', P)).list.map(abs), get: id => call('GET', P + '/' + E(id)), save: (id, d) => call('PUT', P + '/' + E(id), d, { timeout: 40000 }), remove: id => call('DELETE', P + '/' + E(id)) }; };
+  const media = {
+    async upload(blob, { name = blob.name || '', onProgress } = {}) {
+      const { id, chunk } = await call('POST', '/media', { name, type: blob.type, size: blob.size }); let got = 0, bad = 0;
+      for (;;) { let r; try { const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 120000); try { r = await fetch(`${API}/api/dom/media/${id}?off=${got}`, { method: 'PUT', headers: { Authorization: 'Bearer ' + (ses ? ses.token : ''), 'Content-Type': 'application/octet-stream' }, body: blob.slice(got, got + chunk), signal: ctl.signal }); } finally { clearTimeout(t); } } catch { r = null; }
+        const j = r && await r.json().catch(() => ({})); if (!r || r.status >= 500 || r.status === 409) { if (++bad > 5) throw new Error('Файл не загрузился: нет связи с сервером'); await new Promise(k => setTimeout(k, 800 * bad)); continue; }
+        if (!r.ok) throw new Error(j.error || 'Файл не загрузился'); bad = 0; got = j.got; onProgress?.(got / blob.size); if (j.done) return { id: j.id, url: API + j.url, type: j.type, size: j.size }; } },
+    list: async () => (await call('GET', '/media')).list.map(x => ({ ...x, url: API + x.url })), remove: id => call('DELETE', '/media/' + E(id))
+  };
 
   /* ---------- маркетплейс ---------- */
   const fix = w => ({ ...w, cover: API + w.cover, url: ROOT + 'market/#w' + w.id });
@@ -77,6 +97,8 @@
     take: id => call('POST', '/works/' + +id + '/take', null, { timeout: 40000 }),
     /* взять работу и открыть её в конструкторе своим новым проектом */
     async open(id) { const w = await DOMP.take(id), p = { id: 'w' + w.id + Date.now().toString(36), name: w.title, at: Date.now(), data: { ...w.data, name: w.title } }; if (w.kind === 'items' || w.kind === 'cars') p.data.kind = w.kind; if (!put([...mine(), p])) throw new Error('В браузере закончилось место для проектов. Удалите старые.'); location.href = ROOT + 'domokroy/#' + (PAGE[w.kind] || 'dom'); },
+    docs, media, openDoc: async (kind, login, id) => abs(await call('GET', `/open/${E(kind)}/${E(login)}/${E(id)}`)),
+    lead: d => call('POST', '/leads', { page: location.pathname, ...d }), workData: async id => fix(await call('GET', '/works/' + +id + '/data', null, { timeout: 40000 })),
     async auth(kind, d) { const r = await call('POST', '/auth/' + kind, d); if (r.token) setSes({ token: r.token, user: r.user }); return r.user || r; },
     async me() { if (!ses) return null; const m = await call('GET', '/me'), { log, ...u } = m; ses.user = u; L.set('dom.s', JSON.stringify(ses)); tell(); return m; },
     async logout() { let left = 0; try { left = (await projects.sync()).left; } catch { left = -1; } await call('POST', '/auth/logout').catch(() => {}); setSes(null); return left; },

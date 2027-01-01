@@ -1,0 +1,7 @@
+export const CSS = `
+.as-p{display:grid;gap:12px}.as-p h2{font-size:22px}.as-p input[type=search]{min-height:44px;width:100%}.as-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}.as-g .tile{width:auto}.as-no{width:34px;height:34px;border:2px solid var(--mut);border-radius:10px;opacity:.5}
+.as-v #view{position:absolute;inset:0}.as-h{position:absolute;left:12px;top:12px;display:flex;gap:6px;flex-wrap:wrap;z-index:2;max-width:calc(100% - 24px)}.as-h button{min-height:40px;padding:6px 14px;border-radius:13px;background:var(--bg);font-weight:600;font-size:14px;box-shadow:0 1px 8px #0002}.as-h button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.as-l{display:grid;gap:4px}.as-l button{display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;min-height:46px;padding:8px 12px;border-radius:12px;background:var(--soft)}.as-l button[aria-pressed=true]{outline:2px solid var(--red)}.as-l b{font-weight:600}.as-l small{color:var(--mut);white-space:nowrap}
+.as-s .btns .btn{flex:1 1 auto}.as-s input[type=range]{width:100%}.as-r{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}.as-r .btn{padding:8px 4px}
+.as-t{display:grid;gap:8px}.as-t button{text-align:left;min-height:56px;padding:10px 14px;border-radius:14px;background:var(--soft);display:grid}.as-t button small{color:var(--mut)}.as-t button.go{background:var(--redbg);color:#fff}.as-t button.go small{color:#fffc}
+`;

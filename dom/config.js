@@ -1,7 +1,7 @@
 // Настройки лендинга. Меняются здесь, страницу править не нужно.
 window.LAND = {
   // true: блок виден на странице. Включать, когда режим выложен и проверен.
-  ready: { drive: true, interior: false, sales: false },
+  ready: { drive: true, interior: true, sales: false },
   // Ссылки: ключ = data-to в index.html
   links: {
     app: 'domokroy/', house: 'domokroy/', cars: 'domokroy/#cars', items: 'domokroy/#predmet', plan: 'domokroy/#konstruktor', interior: 'domokroy/#obust', drive: 'domokroy/#cars-drive',

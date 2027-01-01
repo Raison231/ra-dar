@@ -108,12 +108,18 @@ function swipeTab(d) {
   n.click(); requestAnimationFrame(() => { if (!cur) return; $('.tabs [aria-pressed=true]', cur.dock)?.scrollIntoView({ inline: 'center', block: 'nearest' }); if (!calm.matches) for (const b of [cur.side, $('.tiles', cur.dock)]) b?.animate([{ transform: `translateX(${d * 36}px)`, opacity: .2 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' }); });
 }
 
+// ---------- подключения других модулей ----------
+// Общее поле просьбы (ui/say.js): { on(), open({ keys, title, listen }), keysOf(группа) }
+let mic = null; export function registerMic(m) { mic = m; barKey = ''; sync(); }
+// Место в меню «Ещё»: { id, n, group: 'Показать'|'Моё', icon, run()|href, modes? }
+const extra = new Map(); export function registerMenu(q) { if (q?.id && q.n) extra.set(q.id, { group: 'Показать', icon: 'more', ...q }); }
+
 // ---------- сворачиваемые настройки ----------
 const shut = new Map(), more = new Map();
 function tidy(side) {
-  const groups = [...side.children].filter(g => g.firstElementChild?.tagName === 'H2' && g.children.length > 1); let n = 0;
+  const groups = [...side.children].filter(g => g.firstElementChild?.tagName === 'H2' && [...g.children].filter(c => !c.matches('.fh-mic')).length > 1); let n = 0;
   for (const g of groups) {
-    const h = g.firstElementChild, fixed = g.matches('.mc-p,.pf-p,.warn,[data-open]') || g.children.length === 2 && g.children[1].matches('.note,.btn');
+    const h = g.firstElementChild; micOf(g, h); const fixed = g.matches('.mc-p,.pf-p,.warn,[data-open]') || [...g.children].filter(c => !c.matches('.fh-mic')).length === 2 && g.children[1].matches('.note,.btn');
     if (!fixed) {
       const key = modeNow() + h.textContent, no = n++; g.dataset.fold = key;
       if (!h.hasAttribute('role')) { h.setAttribute('role', 'button'); h.tabIndex = 0; }
@@ -125,6 +131,11 @@ function tidy(side) {
     const key = modeNow() + h.textContent, d = document.createElement('details'); d.className = 'more'; d.dataset.key = key; d.open = !!more.get(key); d.innerHTML = `<summary>Ещё настройки<small>${hide.length}</small></summary>`;
     hide[0].before(d); d.append(...hide);
   }
+}
+// Микрофон у заголовка: просьба отсюда меняет только эту группу
+function micOf(g, h) {
+  const has = $(':scope>.fh-mic', g), keys = mic?.on() && !g.matches('.mc-p,.pf-p,.warn') ? mic.keysOf(g) : []; if (!keys.length) return has?.remove(); if (has) { has._k = keys; return; }
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'fh-mic'; b._k = keys; b.setAttribute('aria-label', 'Сказать, что поменять: ' + h.textContent); b.innerHTML = icon('mic'); b.onclick = e => { e.stopPropagation(); mic.open({ keys: b._k, title: h.textContent.trim(), listen: shell.phone }); }; g.append(b); g.classList.add('fh');
 }
 document.addEventListener('toggle', e => { const k = e.target.dataset?.key; if (k && e.target.matches('.more')) more.set(k, e.target.open); }, true);
 const fold = h => { const g = h.parentElement, s = !g.classList.contains('shut'); shut.set(g.dataset.fold, s); g.classList.toggle('shut', s); h.setAttribute('aria-expanded', !s); };
@@ -147,26 +158,28 @@ export function openSheet(html, { cls = '', label: name = '', onClose } = {}) {
 }
 
 // ---------- нижнее меню ----------
+const SHOW = new Set(['uchastok', 'syomka', 'proekt']); // показ проекта: отдельная группа в меню
 const BAR = { dom: ['dom', 'konstruktor', 'sborka', 'smeta'], predmet: ['predmet', 'predmet-konstruktor', 'predmet-sborka', 'predmet-scena'], cars: ['cars', 'cars-konstruktor', 'cars-sborka', 'cars-drive'], obust: ['obust', 'obust-stili', 'obust-spisok', 'obust-fajly'] };
 const SHORT = { referens: 'По картинке', paket: 'Пакет', 'cars-smeta': 'Закупка', 'cars-drive': 'Тест-драйв' };
 const IC = {
   dom: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', konstruktor: 'M4 20l4-1L19 8l-3-3L5 16zM13.500 7.500l3 3', sborka: 'M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9', smeta: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
   predmet: 'M12 5v14M5 12h14', scena: 'M4 18V9M20 18V9M4 14h16M7 14V6h10v8', cars: 'M4 16v-3l2-5h12l2 5v3zM6.500 19v-3M17.500 19v-3M4 13h16', drive: 'M12 13l4-4M4 17a8 8 0 1 1 16 0', rayon: 'M4 20v-8l4-3 4 3v8M12 20V8l4-4 4 4v12z', referens: 'M4 6h16v13H4zM4 16l5-5 4 4 2-2 5 4M15.500 10h.01', chertezhi: 'M5 3h10l4 4v14H5zM15 3v4h4M8 12h8M8 16h5', raskroy: 'M4 5h16v14H4zM4 11h10M14 5v14M14 14h6', raschety: 'M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6',
-  paket: 'M4 8l8-4 8 4v9l-8 4-8-4zM12 12v9M4 8l8 4 8-4', fajly: 'M4 6h6l2 2h8v11H4z', detali: 'M12 8.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100', elektrika: 'M13 3L6 13h5l-1 8 8-11h-6z', obust: 'M5 11V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v4M3 11h3v4h12v-4h3v7H3zM6 18v2M18 18v2', stili: 'M12 4a8 8 0 1 0 0 16c2 0 1-2 2-3s6 0 6-5-4-8-8-8zM8 11h.01M12 8h.01M16 11h.01', spisok: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', more: 'M5 12h.01M12 12h.01M19 12h.01'
+  paket: 'M4 8l8-4 8 4v9l-8 4-8-4zM12 12v9M4 8l8 4 8-4', fajly: 'M4 6h6l2 2h8v11H4z', detali: 'M12 8.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100', elektrika: 'M13 3L6 13h5l-1 8 8-11h-6z', obust: 'M5 11V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v4M3 11h3v4h12v-4h3v7H3zM6 18v2M18 18v2', stili: 'M12 4a8 8 0 1 0 0 16c2 0 1-2 2-3s6 0 6-5-4-8-8-8zM8 11h.01M12 8h.01M16 11h.01', spisok: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', more: 'M5 12h.01M12 12h.01M19 12h.01',
+  mic: 'M12 3.500a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3zM5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3', film: 'M4 6h16v12H4zM8 6v12M16 6v12M4 10h4M4 14h4M16 10h4M16 14h4', page: 'M5 4h14v16H5zM5 9h14M8 13h5M8 16h8', award: 'M12 3a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM8.500 14L7 21l5-2.500L17 21l-1.500-7', box: 'M4 8l8-4 8 4v9l-8 4-8-4zM12 12v9M4 8l8 4 8-4', tree: 'M12 21v-6M12 3l5 7h-3l4 5H6l4-5H7z', sloi: 'M12 4l9 4.500-9 4.500-9-4.500zM3 12.500l9 4.500 9-4.500M3 16.500l9 4.500 9-4.500', seti: 'M12 3s6 6.500 6 11a6 6 0 0 1-12 0c0-4.500 6-11 6-11zM9.500 14.500a2.500 2.500 0 0 0 2.500 2.500', test: 'M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.500 15h9', uchastok: 'M12 21v-6M12 3l5 7h-3l4 5H6l4-5H7z', syomka: 'M4 6h16v12H4zM8 6v12M16 6v12M4 10h4M4 14h4M16 10h4M16 14h4', proekt: 'M5 4h14v16H5zM5 9h14M8 13h5M8 16h8'
 };
-const icon = t => { const k = IC[t] ? t : t.split('-').pop(); return `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${t === 'more' ? 3 : 1.7}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IC[k] || IC.sborka}"/></svg>`; };
+const icon = t => { if (/^M/.test(t)) IC[t] ||= t; const k = IC[t] ? t : t.split('-').pop(); return `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${t === 'more' ? 3 : 1.7}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IC[k] || IC.sborka}"/></svg>`; };
 const links = () => $$('#nav a').map(a => ({ id: a.hash.slice(1), n: a.textContent.trim(), on: a.getAttribute('aria-current') === 'page' }));
 let barKey = '';
 function bar() {
-  let b = $('#bar'); if (!b) { b = document.createElement('nav'); b.id = 'bar'; b.setAttribute('aria-label', 'Главные разделы'); document.body.append(b); b.onclick = e => { if (e.target.closest('button')) menu(); }; }
-  const L = links(); if (!L.length) return; const want = BAR[modeNow(L[0].id)], four = [...want.map(k => L.find(q => q.id === k)).filter(Boolean)]; for (const q of L) if (four.length < 4 && !four.includes(q)) four.push(q);
-  const on = L.find(q => q.on), out = on && !four.includes(on), key = L.map(q => q.id + q.on).join(); if (key === barKey) return; barKey = key; const md = $('#mode'), mo = $('#mode [aria-pressed=true]'); if (md && mo) md.scrollLeft = mo.offsetLeft - md.offsetLeft - (md.clientWidth - mo.offsetWidth) / 2; const nm = q => esc(SHORT[q.id] || q.n);
-  b.innerHTML = four.map(q => `<a href="#${esc(q.id)}"${q.on ? ' aria-current="page"' : ''}><span>${icon(q.id)}</span><b>${nm(q)}</b></a>`).join('') + `<button type="button" aria-haspopup="dialog"${out ? ' class="on"' : ''}><span>${icon(out ? on.id : 'more')}</span><b>${out ? nm(on) : 'Ещё'}</b></button>`;
+  let b = $('#bar'); if (!b) { b = document.createElement('nav'); b.id = 'bar'; b.setAttribute('aria-label', 'Главные разделы'); document.body.append(b); b.onclick = e => { const q = e.target.closest('button'); if (q) q.matches('.bm') ? mic?.open({ listen: true }) : menu(); }; }
+  const L = links(); if (!L.length) return; const say = !!mic?.on(), lim = say ? 3 : 4, want = BAR[modeNow(L[0].id)].slice(0, lim), four = [...want.map(k => L.find(q => q.id === k)).filter(Boolean)]; for (const q of L) if (four.length < lim && !four.includes(q)) four.push(q);
+  const on = L.find(q => q.on), out = on && !four.includes(on), key = L.map(q => q.id + q.on).join() + say; if (key === barKey) return; barKey = key; const md = $('#mode'), mo = $('#mode [aria-pressed=true]'); if (md && mo) md.scrollLeft = mo.offsetLeft - md.offsetLeft - (md.clientWidth - mo.offsetWidth) / 2; const nm = q => esc(SHORT[q.id] || q.n);
+  b.innerHTML = four.map((q, i) => `${say && i === 2 ? `<button type="button" class="bm" aria-label="Сказать, что изменить"><span>${icon('mic')}</span></button>` : ''}<a href="#${esc(q.id)}"${q.on ? ' aria-current="page"' : ''}><span>${icon(q.id)}</span><b>${nm(q)}</b></a>`).join('') + `<button type="button" aria-haspopup="dialog"${out ? ' class="on"' : ''}><span>${icon(out ? on.id : 'more')}</span><b>${out ? nm(on) : 'Ещё'}</b></button>`;
 }
 function menu() {
-  const m = $$('#mode button').map(b => `<button data-go="${esc(b.dataset.mode)}" aria-pressed="${b.getAttribute('aria-pressed')}">${esc(b.textContent)}</button>`).join(''), ap = $$('.apps a').map(a => `<a href="${esc(a.getAttribute('href'))}"${a.getAttribute('aria-current') ? ' aria-current="page"' : ''}>${a.innerHTML}</a>`).join(''), D = window.DOMP;
-  const s = openSheet(`<div class="mn"><div class="mn-m">${m}</div><div class="mn-g">${links().map(q => `<a href="#${esc(q.id)}"${q.on ? ' aria-current="page"' : ''}>${icon(q.id)}<b>${esc(q.n)}</b></a>`).join('')}</div>${D?.on ? `<div class="mn-a"><a href="../cabinet/${D.user ? '' : '#login'}">${D.user ? 'Личный кабинет' : 'Войти или создать аккаунт'}</a><a href="../market/">Маркетплейс</a></div>` : ''}<div class="mn-a">${ap}</div>${install ? '<button class="btn go" data-inst>Установить на телефон</button>' : ''}</div>`, { label: 'Все разделы', cls: 'lay-m' });
-  s.el.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) $$('#mode button').find(b => b.dataset.mode === g.dataset.go)?.click(); if (e.target.closest('[data-inst]')) { install.prompt(); install = null; } if (g || e.target.closest('a[href^="#"],[data-inst]')) s.close(); });
+  const m = $$('#mode button').map(b => `<button data-go="${esc(b.dataset.mode)}" aria-pressed="${b.getAttribute('aria-pressed')}">${esc(b.textContent)}</button>`).join(''), ap = $$('.apps a').map(a => `<a href="${esc(a.getAttribute('href'))}"${a.getAttribute('aria-current') ? ' aria-current="page"' : ''}>${a.innerHTML}</a>`).join(''), D = window.DOMP, L = links(), md = modeNow(), lk = q => `<a href="#${esc(q.id)}"${q.on ? ' aria-current="page"' : ''}>${icon(q.id)}<b>${esc(q.n)}</b></a>`, ex = g => [...extra.values()].filter(q => q.group === g && (!q.modes || q.modes.includes(md))).map(q => q.href ? `<a href="${esc(q.href)}">${icon(q.icon)}<b>${esc(q.n)}</b></a>` : `<button type="button" data-x="${esc(q.id)}">${icon(q.icon)}<b>${esc(q.n)}</b></button>`), part = (n, l) => l.length ? `<div>${n ? `<h3>${n}</h3>` : ''}<div class="mn-g">${l.join('')}</div></div>` : '';
+  const s = openSheet(`<div class="mn"><div class="mn-m">${m}</div>${part('', L.filter(q => !SHOW.has(q.id)).map(lk))}${part('Показать', [...L.filter(q => SHOW.has(q.id)).map(lk), ...ex('Показать')])}${part('Моё', ex('Моё'))}${D?.on && !$('.apps a[href*="cabinet"]') ? `<div class="mn-a"><a href="../cabinet/${D.user ? '' : '#login'}">${D.user ? 'Личный кабинет' : 'Войти или создать аккаунт'}</a><a href="../market/">Маркетплейс</a></div>` : ''}<div class="mn-a">${ap}</div>${install ? '<button class="btn go" data-inst>Установить на телефон</button>' : ''}</div>`, { label: 'Все разделы', cls: 'lay-m' });
+  s.el.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) $$('#mode button').find(b => b.dataset.mode === g.dataset.go)?.click(); if (e.target.closest('[data-inst]')) { install.prompt(); install = null; } const x = e.target.closest('[data-x]'); if (g || x || e.target.closest('a[href^="#"],[data-inst]')) s.close(); if (x) extra.get(x.dataset.x)?.run?.(); });
 }
 
 // ---------- клавиатура телефона ----------

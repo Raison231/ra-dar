@@ -1,0 +1,28 @@
+// План этажа: настоящий разрез модели на высоте 1,2 м от пола. Работает для любой формы, от барна до купола.
+import { solid } from '../engine/geom.js';
+const K = { glass: 'g', win: 'g', glassr: 'g' }, SKIP = new Set(['clad', 'deck', 'found', 'finish', 'trim', 'floor', 'site', 'ground']);
+function cut(p, y) { // контуры сечения детали плоскостью
+  const { verts: V, faces: F } = solid(p.g), E = []; let lo = 1e9, hi = -1e9; for (const v of V) { if (v[1] < lo) lo = v[1]; if (v[1] > hi) hi = v[1]; } if (lo > y || hi < y || hi - lo < 1) return null;
+  for (const f of F) { const P = []; for (const l of f) for (let i = 0; i < l.length; i++) { const a = V[l[i]], b = V[l[(i + 1) % l.length]]; if ((a[1] > y) === (b[1] > y)) continue; const t = (y - a[1]) / (b[1] - a[1]); P.push([a[0] + (b[0] - a[0]) * t, a[2] + (b[2] - a[2]) * t]); } if (P.length < 2) continue; if (P.length > 2) { const d = Math.abs(P[0][0] - P[1][0]) + Math.abs(P[0][0] - P.at(-1)[0]) > 1 ? 0 : 1; P.sort((a, b) => a[d] - b[d] || a[1 - d] - b[1 - d]); } for (let i = 0; i + 1 < P.length; i += 2) E.push([P[i], P[i + 1]]); }
+  const key = q => Math.round(q[0]) + ',' + Math.round(q[1]), M = new Map(); for (const e of E) for (const s of [0, 1]) { const k = key(e[s]); (M.get(k) || M.set(k, []).get(k)).push(e); } const used = new Set(), out = [];
+  for (const e0 of E) { if (used.has(e0)) continue; const l = [e0[0]]; let e = e0, q = e0[1]; for (let n = 0; n < 400; n++) { used.add(e); l.push(q); const nx = M.get(key(q))?.find(a => !used.has(a)); if (!nx) break; q = key(nx[0]) === key(q) ? nx[1] : nx[0]; e = nx; } if (l.length > 2) out.push(l); } return out;
+}
+const hull = P => { const a = P.sort((p, q) => p[0] - q[0] || p[1] - q[1]), h = l => { const o = []; for (const p of l) { while (o.length > 1 && (o.at(-1)[0] - o.at(-2)[0]) * (p[1] - o.at(-2)[1]) - (o.at(-1)[1] - o.at(-2)[1]) * (p[0] - o.at(-2)[0]) <= 0) o.pop(); o.push(p); } o.pop(); return o; }; return [...h(a), ...h([...a].reverse())]; };
+export function planSvg(B, own, f, rooms) {
+  const lev = new Map(), W = { w: '', g: '' }, box = [1e9, 1e9, -1e9, -1e9]; let fl = '', furn = '', A = 0;
+  const pt = (x, z) => { box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], z); box[2] = Math.max(box[2], x); box[3] = Math.max(box[3], z); return Math.round(x / 10) + ' ' + Math.round(z / 10); };
+  for (const { m, i } of own) { const L = [...(m.cells || []), ...(m.fin || [])].filter(c => (c.f || 0) === f && c.y != null), y = L.length ? L[0].y : f === 0 ? null : f * (m.p.H || 2800) + (f ? 220 : 0); if (!(f < (m.p.floors || 1))) continue; lev.set(i, { m, y: y ?? 0, known: y != null }); }
+  if (!lev.size) return null;
+  // уровень пола: низ стен, для верхних этажей верх настила рядом с ожидаемой высотой
+  for (const [i, l] of lev) { let y0 = 1e9; const S = []; for (const p of B.parts) { if (p.mod !== i) continue; if (p.wall || p.face != null || p.layer === 'frame') { for (const v of solid(p.g).verts) if (v[1] < y0) y0 = v[1]; } if (p.layer === 'floor' && p.kind === 'sheet') S.push(Math.max(...solid(p.g).verts.map(v => v[1]))); } if (y0 > 1e8) y0 = S.length ? Math.min(...S) : l.m.at.y || 0; const want = y0 + f * ((l.m.p.H || 2800) + 220); l.y = S.filter(y => Math.abs(y - want) < 800).sort((a, b) => Math.abs(a - want) - Math.abs(b - want))[0] ?? want; }
+  for (const { m } of own) for (const c of [...(m.fin || []), ...(m.cells || [])]) if ((c.f || 0) === f && lev.size && c.poly) { const r = (m.at.rot || 0) * Math.PI / 180, C = Math.cos(r), N = Math.sin(r); fl += 'M' + c.poly.map(([x, z]) => { const X = x + m.cx[0], Z = z + m.cx[1]; return pt(X * C + Z * N + m.at.x, -X * N + Z * C + m.at.z); }).join('L') + 'Z'; }
+  for (const p of B.parts) {
+    const l = lev.get(p.mod); if (!l) continue;
+    if (p.layer === 'floor' && p.kind === 'sheet' || p.layer === 'deck') { const V = solid(p.g).verts, y = Math.max(...V.map(v => v[1])); if (Math.abs(y - l.y) < (p.layer === 'deck' ? 260 : 60) && p.kind !== 'vis') { const s = 'M' + hull(V.map(v => [v[0], v[2]])).map(q => pt(...q)).join('L') + 'Z'; if (p.layer === 'deck') furn += `<path class="d" d="${s}"/>`; else fl += s; } continue; }
+    if (p.inside) { if (p.sh) continue; const V = solid(p.g).verts, a = Math.min(...V.map(v => v[1])), h = Math.max(...V.map(v => v[1])); if (a > l.y - 50 && a < l.y + 1100 && h < l.y + 2500) { const H = hull(V.map(v => [v[0], v[2]])); if (H.length > 2) furn += `<path d="M${H.map(q => pt(...q)).join('L')}Z"/>`; } continue; }
+    if (SKIP.has(p.layer) || p.kind === 'fill' && false || p.sh) continue; const c = cut(p, l.y + 1200); if (!c) continue; for (const q of c) { W[K[p.mat] || 'w'] += 'M' + q.map(a => pt(...a)).join('L') + 'Z'; A++; }
+  }
+  if (!A) return null; const x0 = box[0] / 10, y0 = box[1] / 10, w = (box[2] - box[0]) / 10, h = (box[3] - box[1]) / 10, pad = Math.max(w, h) * .03 + 20, t = Math.max(26, Math.min(60, Math.max(w, h) / 26)); let n = 0;
+  const lab = rooms.filter(r => r.f === f).map(r => { r.no = ++n; return `<g><circle cx="${Math.round(r.c[0] / 10)}" cy="${Math.round(r.c[1] / 10)}" r="${Math.round(t * .78)}"/><text x="${Math.round(r.c[0] / 10)}" y="${Math.round(r.c[1] / 10 + t * .34)}" font-size="${Math.round(t)}" text-anchor="middle">${n}</text></g>`; }).join('');
+  return { f, w: box[2] - box[0], l: box[3] - box[1], svg: `<svg viewBox="${Math.round(x0 - pad)} ${Math.round(y0 - pad)} ${Math.round(w + 2 * pad)} ${Math.round(h + 2 * pad)}" role="img" aria-label="План ${f + 1} этажа"><path class="fl" fill-rule="nonzero" d="${fl}"/><g class="fu">${furn}</g><path class="wl" fill-rule="evenodd" d="${W.w}"/><path class="gl" d="${W.g}"/><g class="nm">${lab}</g></svg>` };
+}

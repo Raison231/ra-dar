@@ -26,6 +26,9 @@ export class View {
   size() { const w = this.el.clientWidth, h = this.el.clientHeight; if (!w || !h) return; this.r.setSize(w, h); const a = this.cam.aspect = w / h, f0 = this.fov0 ||= this.cam.fov; this.cam.fov = a < 1.05 ? 2 * Math.atan(Math.tan(f0 * Math.PI / 360) * 1.05 / a) * 180 / Math.PI : f0; this.cam.updateProjectionMatrix(); this.dirty = 1; if (this.b) this.r.render(this.s, this.cam); }
   // Место и свет: site из проекта; небо, землю и солнце ведёт ui/env3d.js. Тема страницы на сцену больше не влияет
   theme() {}
+  // Объекты других режимов в сцене дома: участок, техника, предметы. f({ T, P, B, view }) → Object3D в метрах или null
+  overlay(id, f) { (this.ovf ||= new Map()).set(id, f); if (this.ovP) this.overlays(this.ovP); }
+  overlays(P) { this.ovP = P; if (!this.ovf?.size) return; this.ov ||= new Map(); for (const [id, f] of this.ovf) { const n = (this.ovn ||= {})[id] = (this.ovn[id] || 0) + 1; Promise.resolve().then(() => f({ T, P, B: this.b, view: this })).catch(e => (console.error(e), null)).then(o => { if (this.ovn[id] !== n) return; const old = this.ov.get(id); if (old && old !== o) { this.s.remove(old); old.userData.free?.(); } if (o) { this.s.add(o); this.ov.set(id, o); } else this.ov.delete(id); this.dirty = 1; }); } }
   // Взгляд под землю: прозрачный грунт, камера может опуститься ниже
   xray(on) { if (on != null) { this.xr = on; this.c.maxPolarAngle = on ? 1.95 : 1.54; } const m = this.env.gm?.material; if (m && m.transparent !== !!this.xr) { m.transparent = !!this.xr; m.opacity = this.xr ? .22 : 1; m.depthWrite = !this.xr; m.needsUpdate = true; } this.grid.visible &&= !this.xr; this.dirty = 1; }
   site(site, pads) { this.st = site; if (pads) this.pads = pads; if (this.b) this.env.set(site, this.b.stats.box, this.pads); this.grid.visible = this.env.T?.flat && this.env.q.loc === 'flat' && !this.env.snowy && (this.env.night || 0) < .5; if (this.xr) this.xray(); this.dirty = 1; }
