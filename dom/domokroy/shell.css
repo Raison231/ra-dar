@@ -155,3 +155,7 @@ header{flex-wrap:nowrap;padding:6px 8px 6px 10px;gap:4px;border-bottom:0}#nav,.a
 header .proj{flex:0 1 auto;max-width:84px}#redo:disabled{display:none}
 }
 @media(max-width:820px) and (prefers-reduced-motion:reduce){#rib i{transition:none}}
+
+/* итог длинного запроса: пожелания */
+.sy-ws{display:grid;gap:8px}.sy-wt{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}.sy-wt span{color:var(--mut)}.sy-wt b{font-size:20px;letter-spacing:-.01em}.sy-wb{display:flex;gap:3px;height:8px}.sy-wb u{border-radius:4px;background:var(--ok)}.sy-wb .alt{background:#d9981a}.sy-wb .no{background:var(--mut)}.sy-ws h4{margin:8px 0 0;font-size:15px;font-weight:650}.sy-ws span{min-width:0;overflow-wrap:anywhere}
+.sy-pl :is(.alt,.no) i{border:0;display:grid;place-items:center;font:700 14px/1 system-ui,sans-serif;color:#fff}.sy-pl .alt i{background:#9a6a0c}.sy-pl .alt i::before{content:"≈"}.sy-pl .no i{background:#6b736f}.sy-pl .no i::before{content:"×"}

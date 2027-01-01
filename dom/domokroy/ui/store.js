@@ -1,7 +1,7 @@
 // Хранение: личная база артефакта, если она доступна, иначе память браузера. В одном списке дома (kind 'house') и предметы (kind 'items') и техника (kind 'cars').
 const KEY = 'domokroy.v1';
 export const store = { list: [], mode: 'local', db: null, uid: null, onChange: null, subs: new Set() };
-export const kindOf = d => ['items', 'cars'].includes(d?.kind) ? d.kind : 'house';
+export const kindOf = d => ['items', 'cars', 'device'].includes(d?.kind) ? d.kind : 'house';
 export const listOf = kind => store.list.filter(p => kindOf(p.data) === kind).sort((a, b) => (b.at || 0) - (a.at || 0));
 const tell = () => store.subs.forEach(f => { try { f(); } catch (e) { console.error(e); } });
 const local = { read() { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } }, write(l) { try { localStorage.setItem(KEY, JSON.stringify(l)); return true; } catch { return false; } } };

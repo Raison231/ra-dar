@@ -2,6 +2,8 @@
 import { add, sub, mul, norm, cross, dist, lerp, beam, plate, prism, ccw, circleLoop, planeFrame } from '../geom.js';
 import { flat } from '../house.js';
 import { park, parkSize } from './park.js';
+import { pipe, pipeSize } from './pipe.js';
+import { rest, restSize } from './rest.js';
 const UP = [0, 1, 0], X = [1, 0, 0], Z = [0, 0, 1];
 const box = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 // W, L поле с выбегами; w, l само поле; surf покрытие по умолчанию; fence высота сетки; lamps столбов света
@@ -22,13 +24,15 @@ export const COURTS = {
   ramp: { n: 'Скейт-рампа', W: 5000, L: 12000, w: 4880, l: 11000, surf: 'green', fence: 0, lamps: 2 },
   golf: { n: 'Поле для паттинга', W: 7000, L: 12000, w: 7000, l: 12000, surf: 'turf', fence: 0, lamps: 2 },
   park: { n: 'Парковка', W: 4100, L: 6400, w: 4100, l: 6400, surf: 'hard', fence: 0, lamps: 0 },
+  pipe: { n: 'Домик из бетонной трубы', W: 3000, L: 5000, w: 2000, l: 2400, surf: 'hard', fence: 0, lamps: 0 },
+  patio: { n: 'Мебель террасы', W: 5200, L: 3400, w: 4200, l: 3400, surf: 'hard', fence: 0, lamps: 0 }, grill: { n: 'Кухня под навесом', W: 4800, L: 3600, w: 4200, l: 3600, surf: 'hard', fence: 0, lamps: 0 },
   climb: { n: 'Скалодром', W: 7000, L: 6000, w: 6000, l: 3000, surf: 'rubber', fence: 0, lamps: 1 },
 };
 export const SURFS = { hard: { n: 'Акрил «хард»', m: 'courtb', o: 'courtn', h: 'asphalt' }, green: { n: 'Акрил зелёный', m: 'courtn', h: 'asphalt' }, clay: { n: 'Грунт, терракот', m: 'courtc', h: 'clay' }, turf: { n: 'Искусственная трава', m: 'courtg', h: 'asphalt' }, rubber: { n: 'Резиновая крошка', m: 'courtr', h: 'asphalt' }, sand: { n: 'Кварцевый песок', m: 'sand', h: 'sand' }, grass: { n: 'Газон', m: 'grass2', h: 'grass' }, ice: { n: 'Лёд', m: 'ice', h: 'ice' } };
-export const courtSize = p => { if (p.kind === 'park') return parkSize(p); const c = COURTS[p.kind] || COURTS.tennis; return [Math.max(c.w, p.W || c.W), Math.max(c.l, p.L || c.L)]; };
+export const courtSize = p => { if (p.kind === 'park') return parkSize(p); if (p.kind === 'pipe') return pipeSize(p); if (p.kind === 'patio' || p.kind === 'grill') return restSize(p); const c = COURTS[p.kind] || COURTS.tennis; return [Math.max(c.w, p.W || c.W), Math.max(c.l, p.L || c.L)]; };
 
 export function court(ctx, m) {
-  if (m.p.kind === 'park') return park(ctx, m);
+  if (m.p.kind === 'park') return park(ctx, m); if (m.p.kind === 'pipe') return pipe(ctx, m); if (m.p.kind === 'patio' || m.p.kind === 'grill') return rest(ctx, m);
   const p = m.p, C = COURTS[p.kind] || COURTS.tennis, [W, L] = courtSize(p), S = SURFS[p.surf] || SURFS[C.surf], A = W * L / 1e6, x = W / 2, z = L / 2, w = C.w / 2, l = C.l / 2, Y = 60, k = p.kind;
   const it = (name, qty, unit, price, stage = 1, mat = 'screw') => qty > 0 && ctx.item({ name, qty, unit, price, stage, mat }), vis = (mat, name, poly, y0, h, holes) => ctx.add({ stage: 11, layer: 'site', kind: 'vis', mat, name, g: flat(ccw(poly), y0, h, holes) });
   const bar = (code, name, mat, a, b, up, bw, bh, o = {}) => ctx.add({ stage: 3, layer: 'deck', kind: 'bar', code, name, mat, sec: [bw, bh], g: beam(a, b, up, bw, bh), ...o }), st = (code, name, a, b, up, bw, bh, price, o = {}) => ctx.add({ stage: 3, layer: 'frame', kind: 'item', qty: 1, unit: 'шт', code, name: `${name}, ${Math.round(dist(a, b))} мм`, mat: 'steel', price1: Math.round(price * dist(a, b) / 1000), g: beam(a, b, up, bw, bh), ...o }), pad = (px, pz, r = 200, h = 1000) => ctx.add({ stage: 1, layer: 'found', kind: 'pour', code: 'ФТ', name: 'Фундамент стойки', mat: 'conc', g: prism([px, -h, pz], Z, X, [circleLoop(r, 14)], 0, h + Y - 10) });
