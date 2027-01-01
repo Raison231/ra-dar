@@ -31,3 +31,5 @@ dom-server.js
 
 dom-db.js
 dom-net.js
+dom-ai.js
+dom-geo.js
