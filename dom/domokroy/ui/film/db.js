@@ -1,0 +1,6 @@
+// Память браузера для тяжёлого: свои видео, фото, голос, музыка и собранные ролики. Сами сценарии лежат в проекте.
+let D = null; const mem = { media: new Map(), video: new Map() };
+const open = () => D ||= new Promise((y, n) => { const r = indexedDB.open('domokroy-film', 1); r.onupgradeneeded = () => { for (const k of ['media', 'video']) if (!r.result.objectStoreNames.contains(k)) r.result.createObjectStore(k, { keyPath: 'id' }); }; r.onsuccess = () => y(r.result); r.onerror = () => n(r.error); r.onblocked = () => n(Error('занято')); });
+const run = async (s, m, f) => { const d = await open(); return new Promise((y, n) => { const t = d.transaction(s, m), q = f(t.objectStore(s)); t.oncomplete = () => y(q?.result); t.onerror = t.onabort = () => n(t.error); }); };
+const box = s => ({ async put(o) { mem[s].set(o.id, o); try { await run(s, 'readwrite', q => q.put(o)); return true; } catch { return false; } }, async get(id) { return mem[s].get(id) || await run(s, 'readonly', q => q.get(id)).catch(() => null) || null; }, async all() { const l = await run(s, 'readonly', q => q.getAll()).catch(() => []); return [...new Map([...(l || []), ...mem[s].values()].map(o => [o.id, o])).values()]; }, async del(id) { mem[s].delete(id); await run(s, 'readwrite', q => q.delete(id)).catch(() => {}); } });
+export const media = box('media'), video = box('video');

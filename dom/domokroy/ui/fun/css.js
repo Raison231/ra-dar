@@ -33,6 +33,7 @@ export const CSS = `
 .fun-l li{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;padding:12px;border-radius:18px;background:var(--card)}.fun-l b{display:block;line-height:1.2}.fun-l p{font-size:14px;line-height:1.35;margin-top:3px}.fun-l .lock p{color:var(--mut)}.fun-l small{display:block;font-size:13px;color:var(--mut);margin-top:5px}.fun-l .fun-bar{margin-top:8px}
 .fun-c .chk{display:flex;gap:10px;align-items:center;min-height:44px}
 .fun-hb{display:none}@media(min-width:821px){.fun-hb{display:grid}}
+@media(max-width:820px) and (min-height:481px){.fun-t.low{inset:auto 0 calc(86px + env(safe-area-inset-bottom))}.fun-t.low.fun-t.out{transform:translateY(160%)}}
 @media(prefers-reduced-motion:no-preference){.fun-t{animation:funIn .55s cubic-bezier(.2,1.3,.4,1)}.fun-t.out{transition:transform .3s,opacity .3s;transform:translateY(-130%);opacity:0}.fun-t .fun-m{animation:funPop .7s .12s cubic-bezier(.2,1.5,.4,1) backwards}.fun-b3 .pan.in{animation:funUp .4s cubic-bezier(.2,.8,.2,1)}@keyframes funIn{from{transform:translateY(-130%)}}@keyframes funPop{from{transform:rotate(-160deg) scale(.2)}}@keyframes funUp{from{opacity:0;translate:0 24px}}}
 `;
 // Значки 24×24, одна линия

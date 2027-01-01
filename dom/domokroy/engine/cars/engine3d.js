@@ -4,7 +4,7 @@ const turn = (m, ax, a, c = [0, 0, 0]) => map(m, p => rot(p, c, ax, a * D)), X =
 const fins = (c, w, l, h, n, k = 1) => merge(Array.from({ length: n }, (_, i) => brick([c[0], c[1] + h * (i + .5) / n, c[2]], [w * (i % 2 ? .97 : 1), h / n * .5, l], 12, 'y')), cyl([c[0], c[1], c[2]], [c[0], c[1] + h, c[2]], Math.min(w, l) * .36 * k, 20));
 const cover = (x0, x1, y, z, r, n = 28) => lathe([x0, y, z], [Math.sign(x1 - x0), 0, 0], [[0, 0], [r, 0], [r, Math.abs(x1 - x0) * .7], [r * .86, Math.abs(x1 - x0)], [0, Math.abs(x1 - x0)]], n);
 const bolts = (x, y, z, r, n = 8, s = 1) => merge(Array.from({ length: n }, (_, i) => { const a = 2 * Math.PI * i / n; return cyl([x, y + r * Math.cos(a), z + r * Math.sin(a)], [x + s * 7, y + r * Math.cos(a), z + r * Math.sin(a)], 5, 8); }));
-export function engine(E) {
+export function engine(E) { if (E.along) { const [w, h, l] = E.dim; return engine({ ...E, along: 0, dim: [l, h, w] }).map(q => ({ ...q, m: map(q.m, p => [-p[2], p[1], p[0]]) })); }
   const [w, h, l] = E.dim, o = [], A = (mat, ...m) => o.push({ mat, m: merge(m) });
   if (E.look === 'gx') { A('cast', brick([0, -h * .22, 0], [w * .5, h * .5, l * .62], 18, 'x'), turn(fins([0, 0, 0], w * .34, l * .4, h * .3, 7), X, 25, [0, 0, 0])); A('red', brick([w * .02, h * .36, -l * .08], [w * .7, h * .26, l * .52], 40, 'y')); A('dark', cover(w * .25, w * .46, -h * .15, 0, h * .3), brick([-w * .3, h * .1, l * .3], [w * .26, h * .3, l * .3], 14, 'y'), cyl([-w * .25, -h * .22, 0], [-w * .5, -h * .22, 0], 12.7)); A('steel', cyl([w * .02, h * .49, -l * .05], [w * .02, h * .53, -l * .05], 26)); }
   else if (E.look === 'single' || E.look === 'cvt') {

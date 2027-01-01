@@ -4,6 +4,7 @@ import { store } from '../store.js';
 import { openSheet } from '../shell.js';
 import * as modes from '../modes.js';
 import { norm } from '../../engine/terrain.js';
+import { newProject, PRESETS } from '../../engine/catalog.js';
 import { ACH, BY, GROUPS, TIERS, check, dayKey, empty, facts, level, merge, progress, unlock, xp } from '../../engine/fun/core.js';
 import { CSS, icon, medal } from './css.js';
 import { building, initBuild, opts } from './build.js';
@@ -11,7 +12,8 @@ import { building, initBuild, opts } from './build.js';
 const KEY = 'dom.fun', $ = (s, r = document) => r.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])), calm = matchMedia('(prefers-reduced-motion:reduce)');
 const css = document.createElement('style'); css.id = 'funCss'; css.textContent = CSS; document.head.append(css);
 const read = () => { try { return check(JSON.parse(localStorage.getItem(KEY))); } catch { return empty(); } };
-let S = read(), F = facts(store.list), me = null;
+const bases = new Map(), base = id => { if (!bases.has(id)) { let p = null; try { if (PRESETS.some(q => q.id === id)) p = newProject(id); } catch { /* шаблон убрали */ } bases.set(id, p); } return bases.get(id); }, scan = () => facts(store.list, base);
+let S = read(), F = scan(), me = null;
 const write = () => { S = merge(read(), S); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* память закрыта: живём до перезагрузки */ } push(); };
 
 // Ачивки разделов, которых ещё нет на сайте, не показываем и не считаем
@@ -29,7 +31,7 @@ export const state = () => S;
 // ---------- наблюдение ----------
 let lastAt = Math.max(0, ...store.list.map(p => p.at || 0)), lastN = store.list.length;
 store.subs.add(() => {
-  F = facts(store.list); const at = Math.max(0, ...store.list.map(p => p.at || 0)), saved = at > lastAt && Date.now() - at < 4000 && store.list.length >= lastN; lastAt = Math.max(at, lastAt); lastN = store.list.length; if (!saved) return later();
+  F = scan(); const at = Math.max(0, ...store.list.map(p => p.at || 0)), saved = at > lastAt && Date.now() - at < 4000 && store.list.length >= lastN; lastAt = Math.max(at, lastAt); lastN = store.list.length; if (!saved) return later();
   const h = new Date().getHours(), d = new Date(); bump('save'); if (h < 5) bump('late'); else if (h < 8) bump('early'); if (!d.getMonth() && d.getDate() < 8) bump('newyear');
   const A = window.__app; if (A?.B && store.list.some(p => p.id === A.id && p.at === at)) { const q = A.B.stats || {}; top('area', q.floor || 0); top('parts', q.n || 0); if (q.floor > 0 && q.floor <= 20) top('tiny', 1); try { top('slope', norm(A.P.site).slope); } catch { /* без места */ } }
 });
@@ -55,7 +57,7 @@ addEventListener('domp-auth', pull);
 const Q = []; let on = null, nt = 0, hush = null;
 function celebrate(l, lv) { if (l.length > 3) { const t = l.reduce((a, b) => b.tier > a.tier ? b : a); Q.push({ a: t, t: `Открыто ачивок: ${l.length}`, s: 'Вы уже столько всего построили. Загляните в коллекцию.', lv }); } else l.forEach((a, i) => Q.push({ a, t: a.t, s: a.say, x: a.xp, lv: i === l.length - 1 ? lv : null })); next(); }
 function next() {
-  if (on || !Q.length) return; if (building()) { clearTimeout(nt); nt = setTimeout(next, 500); return; } const q = Q.shift(), b = on = document.createElement('button'); b.className = 'fun-t'; b.type = 'button'; b.innerHTML = `${medal(q.a)}<div role="status"><b>${esc(q.t)}</b><span>${esc(q.s)}</span><small>${[q.x && `Ачивка, +${q.x} опыта`, q.lv && `новый уровень: ${esc(q.lv.n)}`].filter(Boolean).join(', ') || 'Нажмите, чтобы посмотреть'}</small></div>`;
+  if (on || !Q.length) return; if (building()) { clearTimeout(nt); nt = setTimeout(next, 500); return; } const q = Q.shift(), b = on = document.createElement('button'); b.className = 'fun-t' + ($('.fun-b3') ? '' : ' low'); b.type = 'button'; b.innerHTML = `${medal(q.a)}<div role="status"><b>${esc(q.t)}</b><span>${esc(q.s)}</span><small>${[q.x && `Ачивка, +${q.x} опыта`, q.lv && `новый уровень: ${esc(q.lv.n)}`].filter(Boolean).join(', ') || 'Нажмите, чтобы посмотреть'}</small></div>`;
   document.body.append(b); if (b.showPopover) { b.popover = 'manual'; b.showPopover(); } navigator.vibrate?.(q.lv ? [20, 60, 40] : 18);
   let gone = 0; const off = hush = () => { if (gone) return; gone = 1; b.classList.add('out'); setTimeout(() => { b.remove(); on = null; next(); }, calm.matches ? 0 : 300); }, t = setTimeout(off, Q.length ? 3800 : 5600); b.onclick = () => { clearTimeout(t); Q.length = 0; off(); open(); };
 }
@@ -85,5 +87,5 @@ addEventListener('hashchange', e => { if (tab() !== 'achivki') { prev = tab(); r
 
 const asked = tab() === 'achivki'; if (asked) { history.replaceState(null, '', '#dom'); setTimeout(open, 400); } visit(); collect('day', dayKey());
 initBuild({ bump, best, collect, state, hush: () => on && hush?.() });
-setTimeout(() => { ready = true; F = facts(store.list); judge(); }, 6500); pull();
+setTimeout(() => { ready = true; F = scan(); judge(); }, 6500); pull();
 window.__fun = { bump, top, collect, best, open, state, judge, get F() { return F; } };

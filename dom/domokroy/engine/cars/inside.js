@@ -6,7 +6,8 @@ const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
 export const SPEC = { gx390: [1, 88, 64, 2], gy6: [1, 57.4, 57.8, 2], zs250: [1, 67, 69, 2], yfz450: [1, 95, 63.4, 4], cb500: [2, 73, 59.6, 4], vtw: [2, 81, 63, 4], busa: [4, 81, 65, 4], smart: [3, 66.5, 67, 2], vaz83: [4, 82, 71, 2], vaz126: [4, 82, 75.6, 4], k20: [4, 86, 86, 4], vw16: [4, 85.5, 69, 2], ej25: [4, 99.5, 79, 4], tr1: [3, 82, 66.2, 4], svho: [4, 86, 78, 4] };
 export const volume = k => { const s = SPEC[k]; return s ? s[0] * Math.PI * s[1] ** 2 / 4 * s[2] / 1000 : 0; };
 const gear = (c, ax, r, w, n) => { const P = Math.abs(ax[0]) > .5 ? Y : X, Q = cross(ax, P), h = clamp(r * .1, 2.5, 5); return extr(sub(c, mul(ax, w / 2)), P, Q, [Array.from({ length: n * 4 }, (_, i) => { const a = 2 * Math.PI * (i + .5) / (n * 4), q = i % 4 < 2 ? r + h : r - h; return [q * Math.cos(a), q * Math.sin(a)]; }), circ(Math.max(8, r * .28), 16)], w); };
-export function inside(id, E) {
+export function inside(id, E0) { if (!E0.along) return inside0(id, E0); const [w, h, l] = E0.dim, o = inside0(id, { ...E0, along: 0, dim: [l, h, w] }), t = p => [-p[2], p[1], p[0]], each = q => Array.isArray(q) && typeof q[0] === 'number' ? t(q) : q; for (const q of o.list) q.m = map(q.m, t); for (const k in o.rot) { o.rot[k].c = t(o.rot[k].c); o.rot[k].ax = t(o.rot[k].ax); } for (const k in o.port) o.port[k] = each(o.port[k]); return o; }
+function inside0(id, E) {
   const [w, h, l] = E.dim, L = [], o = { list: L, rot: {}, port: {} }, A = (n, mat, m, mv, x = {}) => L.push({ n, mat, m: Array.isArray(m) ? merge(m) : m, mv, in: 1, ...x });
   if (E.ev) { // ротор, обмотки, подшипники, редуктор
     const big = E.look === 'emotor2', c = big ? [w * .2, -h * .05, l * .06] : [0, 0, 0], R = h * (big ? .36 : .4), W = w * (big ? .4 : .5), x0 = c[0] - W / 2, e = v => [c[0] + v, c[1], c[2]]; o.rot.rotor = { c, ax: X, of: 'crank', k: 1 };

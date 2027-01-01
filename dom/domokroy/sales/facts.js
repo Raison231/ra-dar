@@ -95,6 +95,8 @@ export async function item(spec) {
 }
 const itemScene = (C, b) => ({ parts: b.parts.map((p, i) => ({ ...p, i, mat: C.MAT[p.mat].app, layer: p.layer || 'item', stage: 11 })), stats: { box: b.box.flat() }, pads: [], site: FLAT });
 export const kindOf = d => d?.kind === 'cars' || d?.kind === 'items' ? d.kind : 'house';
+// Съёмке предмет нужен проектом со списком items
+export const filmItem = d => d.items ? d : { v: 1, name: d.name, items: [{ id: 'a', ref: 'a', name: d.name, spec: d.spec || d, x: 0, z: 0, rot: 0 }] };
 export const itemSpec = d => { const i = d.items ? d.items.find(q => q.id === d.act) || d.items[0] : d; return i.spec ? { ...i.spec, name: i.name || i.spec.name || d.name } : i; }; // проект раздела «Предметы» хранит несколько вещей
 export const passport = async (d, kind = kindOf(d)) => kind === 'cars' ? car(d) : kind === 'items' ? item(itemSpec(d)) : house(d);
 // Цены страницы: без себестоимости и наценки, покупателю их не показываем
@@ -103,4 +105,7 @@ export const prices = (f, markup = f.markup) => f.tiers.map(({ cost, ...t }) => 
 // Проект для публикации: без себестоимости, своих цен, наценки и рабочих заметок продавца
 export function clean(d) { const { prices, cost, ledger, sales, refText, film, films, ...r } = structuredClone(d); void films; void prices; void ledger; void sales; void refText; void film; if (cost?.crew) r.crew = cost.crew; return r; }
 // Открыть вторую наценку нельзя: наружу уходят только готовые цены
-export function pub(d, f, sale = {}) { const { markup, base, ...s } = sale; void base; return { v: 1, kind: f.kind, name: s.title || f.name, project: clean(d), sale: s, prices: prices(f, markup ?? f.markup), at: Date.now() }; }
+// film: одна выбранная запись из P.films или null, остальные ролики проекта наружу не уходят
+export function pub(d, f, sale = {}, film = null) { const { markup, base, ...s } = sale; void base; return { v: 1, kind: f.kind, name: s.title || f.name, project: clean(d), sale: s, prices: prices(f, markup ?? f.markup), ...(film && s.film !== 'none' ? { film } : {}), at: Date.now() }; }
+// Ролик по шаблону, пока продавец не выбрал свой
+export const FILM = { house: { tpl: 'dom-prodazha', fmt: '9x16' }, cars: { tpl: 'car-prodazha', fmt: '9x16' }, items: { tpl: 'item-market', fmt: '1x1' } };

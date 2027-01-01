@@ -49,11 +49,13 @@ const L = [
   ['cars-5', 'cars', 2, 'car', 'Автопарк', 'Пять машин. Гаража уже маловато.', 'Сохраните 5 машин', (S, F) => F.cars, 5],
   ['cars-12', 'cars', 4, 'car', 'Свой завод', 'Двенадцать машин. Можно открывать конвейер.', 'Сохраните 12 машин', (S, F) => F.cars, 12],
   ['types-4', 'cars', 2, 'wheel', 'Всё, что движется', 'Четыре разных типа. Права категории «всё».', 'Соберите 4 типа техники', (S, F) => n(F.types), 4],
-  ['types-all', 'cars', 4, 'trophy', 'Коллекционер', 'Все восемь типов. Таких гаражей единицы.', 'Соберите все 8 типов техники', (S, F) => n(F.types), 8],
+  ['types-all', 'cars', 4, 'trophy', 'Коллекционер', 'Все девять типов. Таких гаражей единицы.', 'Соберите все 9 типов техники', (S, F) => n(F.types), 9],
   ['engines-6', 'cars', 3, 'engine', 'Моторист', 'Шесть моторов. Вы узнаёте их по звуку.', 'Поставьте 6 разных моторов', (S, F) => n(F.engs), 6],
   ['electric', 'cars', 2, 'zap', 'Тихий ход', 'Ни дыма, ни рёва, а разгон вжимает в кресло.', 'Поставьте электромотор', (S, F) => has(F.engs, 'qs138', 'leaf'), 1],
   ['lada-heart', 'cars', 2, 'engine', 'Сердце от Жигулей', 'Заведётся. Всегда заводилось.', 'Поставьте мотор ВАЗ', (S, F) => has(F.engs, 'vaz83', 'vaz126'), 1],
-  ['splash', 'cars', 2, 'wave', 'По воде как посуху', 'Дороги закончились, а вы нет.', 'Соберите водную технику', (S, F) => has(F.types, 'jet', 'jetcar'), 1],
+  ['splash', 'cars', 2, 'wave', 'По воде как посуху', 'Дороги закончились, а вы нет.', 'Соберите водную технику', (S, F) => has(F.types, 'jet', 'jetcar', 'jetboat'), 1],
+  ['captain', 'cars', 2, 'wave', 'Капитан', 'Команда на борту, курс проложен. Чайки отдают честь.', 'Соберите джет-катер', (S, F) => has(F.types, 'jetboat'), 1],
+  ['salon', 'cars', 1, 'chair', 'Посидеть внутри', 'Кресло, руль, приборы. Выходить уже не хочется.', 'Загляните в «Салон» своей машины', S => has(S.s.tab, 'cars-salon'), 1],
   ['two-wheels', 'cars', 1, 'wheel', 'Два колеса', 'Ветер в лицо включён в комплектацию.', 'Соберите мотоцикл', (S, F) => has(F.types, 'moto'), 1],
   ['super', 'cars', 2, 'flag', 'Низко и быстро', 'Клиренс с ладонь, вид на миллион.', 'Соберите мини-суперкар', (S, F) => has(F.types, 'super'), 1],
   ['style', 'cars', 1, 'brush', 'Мой цвет', 'Такую на парковке не потеряешь.', 'Выберите машине рисунок кузова', (S, F) => F.painted, 1],
@@ -126,7 +128,8 @@ export function merge(a, b) { // две вкладки или два устро�
 
 // Что видно из сохранённых проектов. list: [{ id, data }] из ui/store.js
 const PANO = /^(wall|wpf|wfl|wfl4|wfa|wp4|wp6|dfl|dfl5)$/, ROUND = /^(wrd|wrb2|warc|whex|woct|wbar)$/, ENCLOSED = ['house', 'plan', 'ngon'];
-export function facts(list) {
+// base(код готового дома) → его исходный проект: то, что уже было в готовом доме, своим не считается
+export function facts(list, base) {
   const F = { houses: 0, cars: 0, items: 0, presets: [], openings: 0, pano: 0, round: 0, floors: 0, fams: [], founds: [], walls: [], locs: [], lights: [], skies: [], mods: 0, cities: [], ledger: 0, bunker: 0, ops: [], types: [], engs: [], painted: 0, scene: 0, photo: 0, mesh: 0, mats: [], interior: 0, yard: 0, films: 0, carAtHome: 0 }, add = (k, v) => { if (v != null && v !== '' && !F[k].includes(v)) F[k].push(v); }, top = (k, v) => { F[k] = Math.max(F[k], v || 0); };
   for (const r of list || []) try {
     const d = r?.data; if (!d) continue; F.films += n(d.films);
@@ -134,7 +137,8 @@ export function facts(list) {
     if (d.kind === 'items') { F.items++; top('scene', n(d.items)); for (const i of d.items || []) { if (i.photo) F.photo = 1; for (const p of i.spec?.parts || []) { add('mats', p.mat); if (p.type === 'mesh') F.mesh = 1; } } continue; }
     if (!Array.isArray(d.mods)) continue; F.houses++; add('presets', d.preset); add('cities', d.city); add('locs', d.site?.loc); add('lights', d.site?.light); if (d.site) { const h = d.site.hour; if (h != null && (h >= 21 || h < 5)) add('lights', 'night'); add('skies', d.site.sky || { rain: 'rain', snow: 'snow', fog: 'fog' }[d.site.light]); }
     top('mods', d.mods.length); F.ledger += n(d.ledger); top('interior', n(d.interior?.items)); top('yard', n(d.yard?.items)); if ((d.things?.list || []).some(t => d.things.assets?.[t.a]?.kind === 'cars')) F.carAtHome = 1;
-    let all = 0, closed = 0; for (const m of d.mods) { const p = m.p || {}, O = m.openings || []; add('fams', m.fam); if (ENCLOSED.includes(m.fam)) { closed++; add('founds', p.found); add('walls', p.wall); top('floors', p.floors); } all += O.length; for (const o of O) { add('ops', o.type); if (PANO.test(o.type)) F.pano = 1; if (ROUND.test(o.type)) F.round = 1; } if (Object.values(p.sys || {}).includes('glass')) F.pano = 1; } top('openings', all); if (closed && closed === d.mods.length && !all && d.mods.every(m => !Object.keys(m.p?.sys || {}).length && !n(m.p?.bays) && !n(m.p?.arcs))) F.bunker = 1;
+    const was = {}, had = (base && d.preset && base(d.preset)?.mods) || []; let glass = had.some(m => Object.values(m.p?.sys || {}).includes('glass')); for (const m of had) for (const o of m.openings || []) was[o.type] = (was[o.type] || 0) + 1;
+    let all = 0, closed = 0; for (const m of d.mods) { const p = m.p || {}, O = m.openings || []; add('fams', m.fam); if (ENCLOSED.includes(m.fam)) { closed++; add('founds', p.found); add('walls', p.wall); top('floors', p.floors); } all += O.length; for (const o of O) { if (was[o.type]-- > 0) continue; add('ops', o.type); if (PANO.test(o.type)) F.pano = 1; if (ROUND.test(o.type)) F.round = 1; } if (!glass && Object.values(p.sys || {}).includes('glass')) F.pano = 1; } top('openings', all); if (closed && closed === d.mods.length && !all && d.mods.every(m => !Object.keys(m.p?.sys || {}).length && !n(m.p?.bays) && !n(m.p?.arcs))) F.bunker = 1;
   } catch { /* чужой или старый проект не мешает остальным */ }
   return F;
 }

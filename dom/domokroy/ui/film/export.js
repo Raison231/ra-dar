@@ -1,0 +1,15 @@
+// Запись в файл: каждый кадр рисуется заново в полном размере и кодируется прямо в браузере. Сервер не нужен.
+import { layout } from '../../engine/film/film.js'; import { mix } from './audio.js';
+let MB, aac; const lib = async () => MB ||= await import('../../lib/mediabunny.js');
+export async function codec(w, h) { const m = await lib(); for (const c of ['avc', 'hevc', 'vp9', 'av1']) if (await m.canEncodeVideo(c, { width: w, height: h, bitrate: 8e6 }).catch(() => false)) return c; return null; }
+// q: {k: масштаб 1 = полный, fps, blur: выдержек на кадр, clean: без подписей}
+export async function record(eng, film, { k = 1, fps = 30, blur = 1, clean = false, kind, signal, onProg } = {}) {
+  const m = await lib(), [w, h] = eng.size(film, k), D = layout(film).total, N = Math.max(1, Math.round(D * fps)), br = Math.round(Math.max(1.5e6, w * h * fps * .15)), cd = await codec(w, h); if (!cd) throw Error('Этот браузер не умеет записывать видео. Откройте страницу в свежем Chrome, Edge или Safari.');
+  await eng.ready(film); const snd = await mix(film, { kind, rate: 48000 }); if (!(await m.canEncodeAudio('aac').catch(() => false)) && !aac) { try { (await import('../../lib/aac.js')).registerAacEncoder(); aac = 1; } catch { /* останется opus */ } }
+  const au = await m.canEncodeAudio('aac', { numberOfChannels: 2, sampleRate: 48000, bitrate: 192e3 }).catch(() => false) ? 'aac' : 'opus', out = new m.Output({ format: new m.Mp4OutputFormat({ fastStart: 'in-memory' }), target: new m.BufferTarget() }); eng.draw(film, 0, w, h, { clean, fresh: 1 }); const vs = new m.CanvasSource(eng.cv, { codec: cd, bitrate: br, keyFrameInterval: 2 }), as = new m.AudioBufferSource({ codec: au, bitrate: 192e3 }); out.addVideoTrack(vs, { frameRate: fps }); out.addAudioTrack(as); await out.start(); const t0 = performance.now(), med = film.clips.some(c => c.k === 'media' && !c.img);
+  try { await as.add(snd); for (let i = 0; i < N; i++) { if (signal?.aborted) throw new DOMException('Запись остановлена', 'AbortError'); const t = i / fps; if (med) await eng.seek(film, t); eng.draw(film, t, w, h, { n: blur, sh: .5 / fps, clean }); await vs.add(t, 1 / fps); if (i % 3 === 0) { onProg?.((i + 1) / N, (performance.now() - t0) / (i + 1) * (N - i - 1) / 1000, eng.cv); await new Promise(r => setTimeout(r)); } } await out.finalize(); } catch (e) { await out.cancel().catch(() => {}); throw e; }
+  return { blob: new Blob([out.target.buffer], { type: 'video/mp4' }), codec: cd, audio: au, w, h, d: D };
+}
+// Обложка ролика для карточки, до 15 КБ
+export function poster(eng, film, t, W = 300) { const [w, h] = eng.size(film, 1), k = W / Math.max(w, h) * 1.2, c = eng.draw(film, t ?? layout(film).total * .72, w * k, h * k, { fresh: 1 }); for (const q of [.72, .5, .3]) { const u = c.toDataURL('image/webp', q); if (u.length < 20000) return u; } return c.toDataURL('image/jpeg', .4); }
+export const still = (eng, film, t, clean) => { const [w, h] = eng.size(film, film.fmt === '16x9' ? 1.5 : 1); const c = eng.draw(film, t, w, h, { clean, fresh: 1 }); return new Promise(r => c.toBlob(r, 'image/png')); };
