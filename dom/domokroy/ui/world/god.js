@@ -1,0 +1,39 @@
+// Креатор: вид сверху с отдалением. Мышь: тянуть землю, правая кнопка поворачивает, колесо приближает. Пальцы: один двигает, два приближают, крутят и наклоняют.
+import * as T from '../../lib/three.module.min.js';
+const cl = (v, a, b) => Math.max(a, Math.min(b, v)), ez = (d, k) => 1 - Math.exp(-d * k), PI = Math.PI;
+export class God {
+  constructor(W, sc, tools) { this.W = W; this.S = sc; this.C = tools; this.c = { x: 0, z: 0, y: 0, yaw: .6, pitch: .85, d: 70 }; this.v = { ...this.c }; this.P = new Map(); this.m = [0, 0]; this.keys = new Set(); this.rc = new T.Raycaster(); this.v2 = new T.Vector2(); }
+  enter(at, yaw) { const c = this.c; if (at) { c.x = at[0]; c.z = at[2]; } if (yaw != null) c.yaw = yaw; c.pitch = cl(c.pitch, .5, 1.1); c.y = this.S.h(c.x, c.z); const cam = this.S.camera, p = cam.position, dx = p.x - c.x, dz = p.z - c.z; Object.assign(this.v, { ...c, d: Math.min(c.d, Math.max(5, Math.hypot(dx, dz, p.y - c.y))), pitch: .35 }); cam.fov = 45; cam.near = .5; cam.updateProjectionMatrix(); this.C.g.visible = true; }
+  fly(x, z, d) { this.c.x = x; this.c.z = z; if (d) this.c.d = d; }
+  // Луч под курсором
+  beam(m = this.m) { const b = this.S.renderer.domElement.getBoundingClientRect(); this.v2.set((m[0] - b.left) / b.width * 2 - 1, 1 - (m[1] - b.top) / b.height * 2); this.rc.setFromCamera(this.v2, this.S.camera); return [this.rc.ray.origin.toArray(), this.rc.ray.direction.toArray()]; }
+  pick(m, o = {}) { const t = this.C.t, skip = t?.move; return this.S.ray(...this.beam(m), 1200, { skip, soft: !t, exact: !t, ...o }); }
+  // ---------- указатель ----------
+  down(e) {
+    const q = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, b: e.button, t: performance.now() }; this.P.set(e.pointerId, q); this.m = [q.x, q.y]; const touch = e.pointerType !== 'mouse'; this.touch = touch; if (this.P.size === 2) { this.two = null; this.C.va = null; if (this.C.stroke) this.C.strokeEnd(); this.act = 'two'; return; } if (this.P.size > 2) return; if (!touch && (e.button === 2 || e.button === 1 || e.altKey)) { this.act = 'rot'; return; }
+    const t = this.C.t, h = this.pick(this.m); this.h0 = h; this.act = 'pan'; if (touch && (t?.t === 'land' || t?.t === 'vox')) { this.act = 'paint?'; this.pt = performance.now(); } else if (t?.t === 'land') { this.C.hover(h); this.C.strokeOn(h); this.act = 'paint'; } else if (t?.t === 'vox') { this.C.voxDown(h); this.act = 'paint'; } else if (!t && this.C.sel && h?.id === this.C.sel && this.S.O.get(h.id)?.k !== 'line') this.act = 'drag?'; if (this.act === 'pan') this.grab = this.plane(this.m, h ? h.p[1] : this.v.y);
+  }
+  plane(m, y) { const [o, d] = this.beam(m); if (d[1] > -.02) return null; const t = (y - o[1]) / d[1]; return t > 0 && t < 3000 ? [o[0] + d[0] * t, y, o[2] + d[2] * t] : null; }
+  move(e) {
+    const q = this.P.get(e.pointerId); if (!q) { if (e.pointerType === 'mouse') { this.m = [e.clientX, e.clientY]; this.hv = 1; } return; } const dx = e.clientX - q.x, dy = e.clientY - q.y; q.x = e.clientX; q.y = e.clientY; q.mv = q.mv || Math.hypot(q.x - q.x0, q.y - q.y0) > (this.touch ? 9 : 5); const c = this.c;
+    if (this.act === 'two') { const [a, b] = [...this.P.values()]; if (!b) return; const n = { d: Math.hypot(a.x - b.x, a.y - b.y), a: Math.atan2(b.y - a.y, b.x - a.x), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, o = this.two; if (o) { c.d = cl(c.d * o.d / Math.max(20, n.d), 4, 900); let r = n.a - o.a; if (r > PI) r -= 2 * PI; if (r < -PI) r += 2 * PI; c.yaw += r; const k = c.d / 700, mx = n.x - o.x, my = n.y - o.y; if (Math.abs(my) > Math.abs(mx) * 1.6 && Math.abs(n.d - o.d) < Math.abs(my) * .6 && Math.abs(r) < .01) c.pitch = cl(c.pitch + my * .004, .12, 1.52); else { c.x -= (Math.cos(c.yaw) * mx + Math.sin(c.yaw) * my) * k; c.z -= (-Math.sin(c.yaw) * mx + Math.cos(c.yaw) * my) * k; } Object.assign(this.v, c); } this.two = n; return; }
+    this.m = [q.x, q.y]; if (!q.mv) return; if (this.act === 'paint?') this.begin(); if (this.act === 'rot') { c.yaw -= dx * .006; c.pitch = cl(c.pitch + dy * .005, .12, 1.52); return; } if (this.act === 'paint') { this.hv = 1; return; } if (this.act === 'drag?') { this.C.take(); this.act = this.C.t ? 'drag' : 'pan'; } if (this.act === 'drag') { this.hv = 1; return; }
+    if (this.act === 'pan') { const g = this.grab && this.plane(this.m, this.grab[1]); if (g && Math.hypot(g[0] - this.grab[0], g[2] - this.grab[2]) < c.d * 2) { c.x += this.grab[0] - g[0]; c.z += this.grab[2] - g[2]; this.v.x = c.x; this.v.z = c.z; this.cam(0); } else { const k = c.d / 600; c.x -= (Math.cos(c.yaw) * dx + Math.sin(c.yaw) * dy) * k; c.z -= (-Math.sin(c.yaw) * dx + Math.cos(c.yaw) * dy) * k; } }
+  }
+  begin() { const t = this.C.t, h = this.h0; if (t?.t === 'land') { this.C.hover(h); this.C.strokeOn(h); } else if (t?.t === 'vox') this.C.voxDown(h); this.act = 'paint'; }
+  up(e) {
+    const q = this.P.get(e.pointerId); if (!q) return; if (this.act === 'paint?' && this.P.size === 1) this.begin(); this.P.delete(e.pointerId); if (this.P.size) { if (this.act === 'two') this.act = 'none'; return; } const a = this.act; this.act = null; if (a === 'paint') { if (this.C.stroke) this.C.strokeEnd(); this.C.voxUp(); return; } if (a === 'drag') { const h = this.pick(this.m); this.C.hover(h); this.C.commit(); return; } if (a === 'two' || a === 'none' || a === 'rot' && q.mv || q.mv) return;
+    const h = this.pick(this.m); if (!h) return; if (a === 'rot') return this.C.t ? (this.C.t.t === 'line' && this.C.popPt() || this.C.set(null)) : 0; if (this.W.emit('tap', { p: h.p, id: h.id, k: h.k })) return; const t = this.C.t; if (!t) { const id = h.id && h.k !== 'vox' ? h.id : this.S.flatAt(h.p[0], h.p[2])?.id || null; const g = this.S.O.get(id); if (g?.k === 'gate' && this.C.sel === id) this.W.use(id); this.C.select(id); return; }
+    if (t.t === 'put' && this.touch) { this.C.hover(h); return this.W.emit('ghost', 1); } this.C.use(h);
+  }
+  cancel(e) { this.P.delete(e.pointerId); this.act = null; if (this.C.stroke) this.C.strokeEnd(); this.C.va = null; }
+  wheel(e) { const c = this.c, k = Math.exp(cl(e.deltaY * (e.deltaMode ? 30 : 1), -240, 240) * .0016), h = this.plane([e.clientX, e.clientY], this.v.y), d = cl(c.d * k, 4, 900); if (h && k < 1) { const q = 1 - d / c.d; c.x += (h[0] - c.x) * q; c.z += (h[2] - c.z) * q; } c.d = d; }
+  zoom(k) { this.c.d = cl(this.c.d * k, 4, 900); }
+  // ---------- кадр ----------
+  cam(dt) { const v = this.v, c = this.c, k = dt ? ez(dt, 11) : 0; for (const q of ['x', 'z', 'yaw', 'pitch', 'd']) v[q] += (c[q] - v[q]) * k; v.y += (this.S.h(v.x, v.z) - v.y) * (dt ? ez(dt, 6) : 0); const C = this.S.camera, h = Math.cos(v.pitch) * v.d; C.position.set(v.x + Math.sin(v.yaw) * h, v.y + Math.sin(v.pitch) * v.d + 1, v.z + Math.cos(v.yaw) * h); const g = this.S.h(C.position.x, C.position.z) + 1.2; if (C.position.y < g) C.position.y = g; C.lookAt(v.x, v.y + 1, v.z); C.updateMatrixWorld(); this.S.focus.set(v.x, v.y, v.z); }
+  tick(dt) {
+    if (this.act === 'paint?' && performance.now() - this.pt > 220) this.begin(); const c = this.c, K = this.keys, s = c.d * dt * .9, f = (K.has('KeyS') || K.has('ArrowDown') ? 1 : 0) - (K.has('KeyW') || K.has('ArrowUp') ? 1 : 0), r = (K.has('KeyD') || K.has('ArrowRight') ? 1 : 0) - (K.has('KeyA') || K.has('ArrowLeft') ? 1 : 0); if (f || r) { c.x += (Math.sin(c.yaw) * f + Math.cos(c.yaw) * r) * s; c.z += (Math.cos(c.yaw) * f - Math.sin(c.yaw) * r) * s; this.hv = 1; } if (K.has('KeyQ')) c.yaw -= dt * 1.6; if (K.has('KeyE')) c.yaw += dt * 1.6; c.x = cl(c.x, -6000, 6000); c.z = cl(c.z, -6000, 6000);
+    this.cam(dt); if (this.C.t && (this.hv || this.act === 'paint') && !(this.touch && !this.act && this.C.t.t === 'put')) { this.hv = 0; this.C.hover(this.pick(this.m)); } this.R = cl(this.v.d * 1.1, 22, 260);
+  }
+  leave() { this.P.clear(); this.keys.clear(); this.act = null; }
+}

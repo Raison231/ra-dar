@@ -1,6 +1,6 @@
 // Понимание просьб агентом без нейросети: переходы, проекты, выделение, вид, слои, вопросы, нажатия. Чистые функции, без страницы.
 // split(text) → ['часть', …]; read(text, env) → [{ a, args, n }]. a: id действия из ui/agent/tools.js. Что не узнано, уходит в app.edit целиком.
-import { norm, same } from '../say.js';
+import { norm, same } from '../say.js'; import { view } from '../plan-say/view.js';
 
 // Разделы: маршрут, имя, другие слова. Слова сравниваются по началам, порядок важен только при равном счёте
 export const PLACES = [
@@ -42,6 +42,7 @@ const wallish = /стен[аеуыо]|стенк/, NUMS = { первый: 0, п�
 // Одна часть → действие. env: { area, mode, projects: [{ id, n, kind }], parts: [{ id, n }], labels: ['подпись кнопки'] }
 export function one(s, q, env) {
   let m; const P = env.projects || [], R = env.parts || [];
+  if (env.area === 'dom') { const v = view(s); if (v) return { a: 'app.edit', args: { text: s } }; } // сети дома: «покажи проводку», «где септик»
   if (/^(отмени|отменить|отмена|назад|верни|вернуть|верни назад|верни как было|верни обратно|отмени последнее|шаг назад)$/.test(q)) return { a: 'app.undo', args: {} };
   if (/^(повтори|вперед|верни вперед|повторить)$/.test(q)) return { a: 'app.redo', args: {} };
   if (/^(что ты (умеешь|можешь)|помощь|помоги|что можно|какие команды)/.test(q)) return { a: 'app.help', args: {} };

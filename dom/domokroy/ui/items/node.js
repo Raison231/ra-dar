@@ -1,0 +1,31 @@
+// Узлы предметов: в руке (ноль в точке хвата, перед +Z), в мире (свет, пламя, надпись, лежачее положение)
+import * as T from '../../lib/three.module.min.js';
+import { assetNode } from '../assets/node.js';
+import { itemsOf, offset as box0 } from '../../engine/assets/format.js';
+// Ядро опускает предмет на пол, а рукоять, сопло и тетива заданы в координатах рецепта: учитываем этот сдвиг
+const offset = a => { const o = box0(a); if (a.kind !== 'items') return o; const s = a.data.items[0]?.spec, L = itemsOf(a).L[0]; let y = 0; for (const q of L?.b.parts || []) { const p = s.parts?.[q.src]; if (p?.type === 'mesh' && p.at) { y = q.box[0][1] - p.at[1]; break; } } return [o[0], o[1] + y, o[2]]; };
+import { useOf, gearOf } from '../../engine/items/index.js';
+const S = .001, D = Math.PI / 180;
+// Светящиеся части: материал ищем по цвету детали
+export function lit(g, asset, on = true) { const u = useOf(asset); if (!u?.glow && !u?.glowAll) return; const sp = asset.data.items?.[0]?.spec, p = sp?.parts.find(q => q.name === u.glowPart), c = new T.Color(u.glow); g.traverse(o => { if (!o.isMesh) return; const hit = u.glowAll || !u.glowPart || p && o.material.color.getHex() === (p.paint ?? -1); if (!hit) return; if (!o.userData.own) { o.material = o.material.clone(); o.userData.own = 1; } o.material.emissive = c.clone(); o.material.emissiveIntensity = on ? (u.glowPart ? 1.7 : .75) : 0; if (u.glowPart) o.castShadow = false; }); }
+const bare = a => { const s = a.data.items?.[0]?.spec; return s?.parts.some(p => p.str) ? { ...a, data: { items: a.data.items.map((i, k) => k ? i : { ...i, spec: { ...i.spec, parts: i.spec.parts.filter(p => !p.str) } }) } } : a; };
+// В руке. big: показываем уменьшенным, чтобы не закрывал обзор
+export async function handNode(asset) {
+  const u = useOf(asset) || {}, n = await assetNode(asset.kind === 'items' ? bare(asset) : asset), o = asset.kind === 'items' ? offset(asset) : [0, 0, 0], root = new T.Group(), L = Math.max(...asset.size) * S, H = Array.isArray(u.grip) ? u.grip : [0, asset.size[1] * .45 - o[1], -(asset.size[2] * .5 + 120) - o[2]], k = u.grip && !u.big ? 1 : Math.min(1, .75 / L), m = new T.Group(); n.g.position.set(-(H[0] + o[0]) * S, -(H[1] + o[1]) * S, -(H[2] + o[2]) * S); m.add(n.g); m.scale.setScalar(k); root.add(m); lit(n.g, asset);
+  const at = p => new T.Vector3((p[0] - H[0]) * S * k, (p[1] - H[1]) * S * k, (p[2] - H[2]) * S * k); root.userData = { item: asset, k, at, body: m };
+  if (u.str) { const g = new T.BufferGeometry().setFromPoints([at(u.str[0]), at(u.nock), at(u.str[1])]), l = new T.Line(g, new T.LineBasicMaterial({ color: u.pouch ? 0xe3b04b : 0xf4f1e8 })); l.frustumCulled = false; l.raycast = () => {}; root.add(l); const A = at(u.nock); root.userData.pull = x => { const q = g.attributes.position; q.setXYZ(1, A.x, A.y, A.z - x * (u.pouch ? .22 : .42)); q.needsUpdate = true; return A.z - x * (u.pouch ? .22 : .42); }; root.userData.nock = A; }
+  root.userData.free = () => { n.dispose(); root.traverse(x => { if (x.isLine) x.geometry.dispose(); if (x.userData?.own) x.material.dispose(); }); root.removeFromParent(); }; return root;
+}
+// Снаряд
+export async function ammoNode(a) { const as = { v: 1, kind: 'items', name: a.name, size: [0, 0, 0], data: { items: [{ x: 0, y: 0, z: 0, rot: 0, name: a.name, spec: a.spec }] } }; const n = await assetNode(as), o = offset(as), g = new T.Group(), u = a.use || {}, H = a.id === 'strela' || u.stick ? (u.grip || [0, 0, 0]) : [-o[0], -o[1], -o[2]], h = a.id === 'strela' || u.stick ? 0 : 1; let y = 0; if (h) { const b = new T.Box3().setFromObject(n.g); y = (b.max.y - b.min.y) / 2; } n.g.position.set(-(H[0] + o[0]) * S, -(H[1] + o[1]) * S - y, -(H[2] + o[2]) * S); g.add(n.g); const gl = a.fx === 'ogon' ? 0xff7a1a : a.fx === 'iskra' ? 0x6fd2ff : u.glow; if (gl) n.g.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.material.emissive = new T.Color(gl); m.material.emissiveIntensity = a.id ? 1.4 : .6; } }); g.userData.free = () => { n.dispose(); g.removeFromParent(); }; return g; }
+// Надпись на табличке
+function label(text, w, h) { const c = document.createElement('canvas'), W = c.width = 768, H = c.height = Math.round(768 * h / w), x = c.getContext('2d'); x.fillStyle = '#4a2f1b'; x.textAlign = 'center'; x.textBaseline = 'middle'; let f = 150, L; do { x.font = `700 ${f}px Onest,system-ui,sans-serif`; L = []; let s = ''; for (const q of text.split(/\s+/)) { const t = s ? s + ' ' + q : q; if (x.measureText(t).width > W - 50 && s) { L.push(s); s = q; } else s = t; } L.push(s); f -= 8; } while (f > 24 && (L.length * f * 1.25 > H - 24 || L.some(s => x.measureText(s).width > W - 30))); L.forEach((s, i) => x.fillText(s, W / 2, H / 2 + (i - (L.length - 1) / 2) * f * 1.25)); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; const m = new T.Mesh(new T.PlaneGeometry(w * S, h * S), new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); m.raycast = () => {}; return m; }
+// Дополнить узел объекта мира тем, что нельзя выразить деталями. Возвращает { off, tick, lamp, fire }
+export function dress(node, asset, obj) {
+  const u = useOf(asset) || {}, o = asset.kind === 'items' ? offset(asset) : [0, 0, 0], X = new T.Group(), P = p => new T.Vector3((p[0] + o[0]) * S, (p[1] + o[1]) * S, (p[2] + o[2]) * S), d = { lamp: null, fire: null, on: obj.on !== 0 }; X.userData.items = 1; node.add(X);
+  if (u.k === 'text' && u.text) { const m = label(u.text, u.w, u.h); m.position.copy(P(u.at)); m.position.z += .002; X.add(m); } if (u.glow || u.glowAll) lit(node, asset, obj.on !== 0);
+  if (u.k === 'light' || u.glowAll) d.lamp = { p: u.pt ? P(u.pt) : u.fire ? P(u.fire) : new T.Vector3(0, asset.size[1] * S * .8, 0), c: u.glow || 0xffd49a, k: u.small ? .5 : u.glowAll ? .6 : 1 }; if (u.fire) d.fire = P(u.fire); d.off = () => { X.traverse(m => { m.geometry?.dispose(); m.material?.map?.dispose(); m.material?.dispose(); }); X.removeFromParent(); }; return d;
+}
+// Длинное кладём на бок: меч, копьё, лук
+export function layQ(asset) { const u = useOf(asset); if (!u || u.lay == null) return null; const q = new T.Quaternion(); if (u.layAx === 'x') return q.identity(); q.setFromAxisAngle(new T.Vector3(0, 0, 1), u.lay * D); return u.lay ? q : null; }
+export { gearOf };
