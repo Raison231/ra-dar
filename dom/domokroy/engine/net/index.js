@@ -102,11 +102,13 @@ class Local extends Net {
 }
 
 /* ---------- с сервером ---------- */
+/* перезагрузили страницу: сервер узнаёт ту же вкладку и сразу освобождает прежнее место, чтобы вернуть человека туда же */
+const tab = { get(id) { try { const [w, sid] = (sessionStorage.getItem('dom.net.tab') || '').split(' '); return w === id ? sid : undefined; } catch { return undefined; } }, set(id, sid) { try { sessionStorage.setItem('dom.net.tab', id + ' ' + sid); } catch { /* нет хранилища */ } } };
 class Remote extends Net {
   constructor(id, o) { super(); this.id = id; this.o = o; this.q = 0; this.pend = new Map(); this.out = []; this.x = []; this.wait = new Map(); this.A = []; this.C = []; this.T = new Map(); this.last = 0; this.dead = false; this.hc = new Map(); this.sh = new Map(); this.pq = new Map(); this.seen = new Set(); this.G = []; this.fo = []; this.p2p = false; this.ms = 0; this.net2 = new Peers(this, (to, d) => { this.G.push([to, d]); this.pump(); }, (id, m) => this._near(id, m)); this.st2 = setInterval(() => this._stale(), 1000); this._bye = e => { if (e.persisted) return; this.close(); }; addEventListener('pagehide', this._bye); }
   async enter(again) {
-    const r = await api('POST', 'join', { id: this.id, key: this.o.key, name: this.o.name || guestName(), gt: guest(), old: this.sid, pid: this.me.id, again: again ? 1 : 0 });
-    this.sid = r.sid; this.me = { ...this.me, ...r.me }; this._load(r); this.chat = r.chat; if (!again) this.mine = r.mine || null; if (again) { this.x = []; for (const [k, f] of this.wait) f(false); this.wait.clear(); this._resend(); if (this.ld) this.D = this.ld; this.S = this.ls; this.emit('reset'); this.emit('role', this.me); } this.live(); return this;
+    const r = await api('POST', 'join', { id: this.id, key: this.o.key, name: this.o.name || guestName(), gt: guest(), old: this.sid || tab.get(this.id), pid: this.me.id, again: again ? 1 : 0 });
+    this.sid = r.sid; tab.set(this.id, r.sid); this.me = { ...this.me, ...r.me }; this._load(r); this.chat = r.chat; if (!again) this.mine = r.mine || null; if (again) { this.x = []; for (const [k, f] of this.wait) f(false); this.wait.clear(); this._resend(); if (this.ld) this.D = this.ld; this.S = this.ls; this.emit('reset'); this.emit('role', this.me); } this.live(); return this;
   }
   _load(r) {
     this.sh.clear(); this.p2p = !!r.p2p; this.n = r.n; this.world = { ...r.world, local: false }; this.meta = r.meta; this._all(r.objects); this.hz = r.hz; this._people(r.players); this._rides(r.rides); this._hold = new Map(Object.entries(r.holds || {}));

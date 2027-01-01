@@ -101,7 +101,7 @@ export function home(W, { fx, play, loop, say, give, ev, held }) {
     for (const [k, q] of sounds) if (!seen.has(k)) { q.stop(); sounds.delete(k); } L.sort((a, b) => a.d - b.d); if (L.length && !lamps.length) for (let i = 0; i < 2; i++) { const l = new T.PointLight(0xffffff, 0, 9, 1.7); W.scene.add(l); lamps.push(l); } lamps.forEach((l, i) => { const q = L[i]; l.intensity += ((q ? 9 * q.k : 0) - l.intensity) * Math.min(1, dt * 8); if (q) { l.position.set(...q.p); l.color.set(q.c); } });
     if (hit) { hit.t += dt; const n = hit.h.nodes[hit.i]; if (n) { n.rotation.x = Math.sin(hit.t * 9) * .22 * Math.max(0, 1 - hit.t / 1.4); } if (hit.t > 1.4) hit = null; }
   }
-  on(W, 'tick', dt => { if (dead) return; dt = Math.min(.05, dt); t += dt; if (t - last > .25) { last = t; scan(); } live(dt); });
+  on(W, 'tick', dt => { if (dead) return; dt = Math.min(.05, dt); t += dt; const now = performance.now(); if (now - last > 200) { last = now; scan(); } live(dt); });
   const api = { get sitting() { return sit && { k: sit.q.k, t: sit.it.t }; }, get near() { return cur && { name: nameOf(cur.it), t: cur.it.t, id: cur.h.id, i: cur.i }; }, sit: () => cur?.st.length && down(cur.h, cur.i), use: () => cur?.ac && use(cur.h, cur.i), lamp: () => lamp && use(lamp.h, lamp.i), up: () => up(), _: { hosts, down, use, val, seats: seatsOf } };
   api.off = () => { if (sit) up(1); dead = true; clear(); offs.forEach(f => f?.()); sounds.forEach(q => q.stop()); lamps.forEach(l => l.removeFromParent()); }; return api;
 }

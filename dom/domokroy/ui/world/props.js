@@ -1,7 +1,9 @@
 // Деревья, фонари, дорожки, пруды и заборы мира. Рисует готовый слой «Участка», здесь только земля мира и перевод единиц.
+import * as T from '../../lib/three.module.min.js';
 import { Layer } from '../yard/layer.js';
 import { norm } from '../../engine/yard/yard.js';
 import { LINES } from '../../engine/yard/catalog.js';
+import { decor } from '../yard/decor.js';
 const M = 1000, DG = 180 / Math.PI, mm = v => Math.round(v * M);
 export class Props extends Layer {
   constructor(S) {
@@ -13,6 +15,8 @@ export class Props extends Layer {
   own() { return this.y; }
   top(x, z) { return this.pinned.get(x + ':' + z) ?? super.top(x, z); }
   mask() {} shade() {} extent() {} moon() {} storm() {}
+  // Одна вещь двора своим узлом: её двигает физика
+  single(o) { const g = new T.Group(); for (const [b, q] of Object.entries(decor(o.t))) { const m = new T.InstancedMesh(q, this.mat(b.startsWith('leaf:') ? 'leafs:' + b.slice(5) : b), 1); m.setMatrixAt(0, new T.Matrix4()); m.setColorAt(0, new T.Color(o.c ?? 0xffffff)); m.frustumCulled = false; m.castShadow = !['glass', 'net', 'fire', 'glow', 'water', 'fall', 'bulb'].includes(b); m.receiveShadow = b !== 'fire'; g.add(m); } return g; }
   // Всё из мира заново; слой сам сравнит и пересоберёт только то, что изменилось
   refresh(objects, v) {
     const items = [], paths = [], areas = []; this.pinned.clear();

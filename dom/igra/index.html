@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Домокрой: игра</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Свой сервер, город с друзьями, машины и стройка. Игра сохраняется, продолжайте с того же места.">
+<meta name="theme-color" content="#101713">
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#101713;color:#fff;font:600 18px/1.4 system-ui,sans-serif}a{color:#ffd27a}</style>
+<script>
+// Короткий адрес игры: /dom/igra/ открывает главное меню, /dom/igra/#K7M2QX сразу подставляет код сервера
+var c = decodeURIComponent(location.hash.slice(1)).toUpperCase().replace(/[^A-Z0-9]/g, '');
+if (c.length === 6) try { sessionStorage.setItem('gm.code', JSON.stringify(c)); } catch (e) {}
+location.replace('../domokroy/#mir');
+</script>
+</head>
+<body><p><a href="../domokroy/#mir">Открыть игру</a></p></body>
+</html>
