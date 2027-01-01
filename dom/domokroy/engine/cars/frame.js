@@ -4,7 +4,7 @@ import { add, sub, mul, dot, cross, norm, len, dist, lerp, mir, perp, bendPath, 
 
 export class Frame {
   constructor(c) { this.c = c; this.t = []; this.by = {}; this.at = {}; this.pl = []; }
-  tube(id, n, pts, o = {}) { const sec = o.s || 'm', [od, w, price] = TUBE[sec === 'm' ? this.c.tubeM : this.c.tubeA], t = { id, n, pts, R: o.R ?? Math.max(60, od * 3), od, w, price, sec, grp: o.g || 'frame', bp: bendPath(pts, o.R ?? Math.max(60, od * 3)) }; this.t.push(t); this.by[id] = t; return t; }
+  tube(id, n, pts, o = {}) { const sec = o.s || 'm', [od, w, price] = TUBE[this.c.px?.['t:' + id.replace(/[LR]$/, '')]] || TUBE[sec === 'm' ? this.c.tubeM : this.c.tubeA], t = { id, n, pts, R: o.R ?? Math.max(60, od * 3), od, w, price, sec, grp: o.g || 'frame', bp: bendPath(pts, o.R ?? Math.max(60, od * 3)) }; this.t.push(t); this.by[id] = t; return t; }
   pair(id, n, pts, o) { this.tube(id + 'L', n + ' Л', pts, o); this.tube(id + 'R', n + ' П', pts.map(mir), o); }
   cross(id, n, p, o) { this.tube(id, n, [p, mir(p)], { s: 'a', ...o }); }
   // Точка на прямом участке трубы, где координата ax равна val
@@ -18,15 +18,18 @@ export function dims(c) {
     const one = c.seats === 1; d.wf = one ? 340 : 610; d.fw = c.type === 'super' ? 215 : 190; const el = E.behind ? 330 : E.dim[2] + 130; d.single = c.type === 'tadpole';
     d.zB = Math.round(d.single ? d.rR + 175 + Math.max(120, E.dim[2] * .75) : Math.max(d.rR + 85, el)); d.rows = c.seats === 4 ? 2 : 1; d.cab = d.rows === 2 ? 860 : 0; d.minWb = Math.ceil((d.zB + d.cab + 1080) / 10) * 10; d.wb = Math.max(c.wb, d.minWb);
     d.zD = Math.min(d.wb - d.rF - 95, d.zB + d.cab + 980); d.H = c.H; d.zP = Math.min(d.zD + 420, d.wb + 40); d.zG = E.behind ? -Math.min(700, E.dim[2] * .7) : -Math.max(210, d.rR * .75); d.zN = d.wb + 175;
-    d.xr = d.single ? 130 : Math.min(clamp(E.dim[0] / 2 + 25, 230, 420), c.tR / 2 - d.wR / 2 - 90); d.ys = 340; d.tilt = c.type === 'super' ? 130 : 70; d.wt = d.wf - (c.type === 'super' ? 90 : 60);
+    d.xr = d.single ? 130 : Math.min(clamp(E.dim[0] / 2 + 25, 230, 455), c.tR / 2 - d.wR / 2 - 90); d.ys = 340; d.tilt = c.type === 'super' ? 130 : 70; d.wt = d.wf - (c.type === 'super' ? 90 : 60);
   } else d.wb = c.wb;
   return d;
 }
 
+const wF0 = k => clamp(TYRE[k].r * 12.7 / 165, .72, 1.12);
+// Балка верхних рычагов между стойками: стоит так, чтобы верхний рычаг шёл почти параллельно нижнему, тогда колесо не заваливается на ходе
+function upBeam(F, d, id, n, pa, pb, lo, up, z, r, k, at) { const l = lo(z)[1] - 6, y = r + 88 * k + .88 * (l - (r - 88 * k)) + 4, hi = up(z)[1]; if (y > hi - 55) { F.at[at] = up; return; } const yy = Math.max(y, l + 105); F.pair(id, `Балка ${n} верхних рычагов`, [F.on(pa + 'L', 1, yy), F.on(pb + 'L', 1, yy)], { s: 'm' }); F.at[at] = q => F.on(id + 'L', 2, q); }
 function cage(F, c, d) {
   const { y0, wf, fw, zB, zD, wb, H, xr, zG, zN, wt, tilt } = d, open = c.frame === 'open', sup = c.type === 'super', top = y0 + H, zt = y => zB - tilt * (y - y0) / H, up = y0 + (sup ? 300 : 330), Hh = open ? Math.min(H, sup ? 900 : 1060) : H, topH = y0 + Hh;
   const zz = d.single ? d.rR + 120 : zG, zk = d.single ? zB : zB;
-  F.pair('rail', 'Лонжерон нижний', [[xr, y0 + (d.single ? 60 : 20), zz], [wf, y0, zk - 75], [wf, y0, zD + 60], [fw, y0 + 30, zN]]);
+  F.pair('rail', 'Лонжерон нижний', [[xr, y0 + (d.single ? 60 : 20), zz], ...(d.single ? [] : [[xr + 4, y0 + 8, 185]]), [wf, y0, zk - 75], [wf, y0, zD + 60], [fw, y0 + 30, zN]]);
   F.tube('hoop', 'Главная дуга', [[wf, y0, zB], [wf + 15, y0 + Hh * .55, zt(y0 + Hh * .55)], [wt - 40, topH, zt(topH)], [-(wt - 40), topH, zt(topH)], [-wf - 15, y0 + Hh * .55, zt(y0 + Hh * .55)], [-wf, y0, zB]], { R: 120 });
   if (c.frame === 'four') { const z2 = zB + d.cab; F.tube('hoop2', 'Вторая дуга', [[wf, y0, z2], [wf + 15, y0 + H * .55, z2 - 30], [wt - 40, top, z2 - 60], [-(wt - 40), top, z2 - 60], [-wf - 15, y0 + H * .55, z2 - 30], [-wf, y0, z2]], { R: 120 }); }
   const xR = wt - 110, dy = Math.min(420, (H - 60) * .42);
@@ -39,6 +42,7 @@ function cage(F, c, d) {
   const yn = up - 15, f0 = L(yn - y0 - 25); F.pair('nose', 'Верхняя балка носа', [f0, [fw, yn, zN]]);
   const RL = z => F.on('railL', 2, z), NL = z => F.on('noseL', 2, z); F.at.RL = RL; F.at.NL = NL;
   for (const [k, z, n] of [['a', zN - 24, 'передняя'], ['b', wb - 175, 'задняя']]) { F.pair('nv' + k, `Стойка носа ${n}`, [RL(z), NL(z)], { s: 'a' }); F.cross('nl' + k, `Поперечина носа ${n}, низ`, RL(z)); F.cross('nu' + k, `Поперечина носа ${n}, верх`, NL(z)); }
+  upBeam(F, d, 'uf', 'передних', 'nva', 'nvb', RL, NL, wb, d.rF, wF0(c.wF), 'UF');
   const nw = NL(wb), yS = y0 + (sup || d.single ? 470 : 600); F.at.fs = [nw[0] * .82, yS, wb]; F.tube('stow', 'Башня передних амортизаторов', [nw, [nw[0] * .82, yS, wb], [-nw[0] * .82, yS, wb], mir(nw)], { s: 'm', R: 60 });
   F.pair('nd', 'Раскос носа', [RL(wb - 175), NL(zN - 24)], { s: 'a' });
   // пол и поперечины
@@ -52,8 +56,8 @@ function cage(F, c, d) {
   if (d.single) {
     F.at.pv = RL(zz + 12); F.pair('rb', 'Подкос дуги', [hp(Hh * .62), RL(zz + 70)], { s: 'm' }); F.cross('r1', 'Поперечина маятника', RL(zz + 12)); F.cross('r2', 'Поперечина амортизатора', F.on('rbL', 1, y0 + 395), { s: 'm' }); F.at.rs = F.on('rbL', 1, y0 + 395);
   } else {
-    const g2 = [xr, yu, zz]; F.pair('ru', 'Верхняя балка мотора', [hp(ur), g2]); const RU = z => F.on('ruL', 2, z); F.at.RU = RU;
-    F.pair('rva', 'Стойка кормы', [RL(zz + 25), RU(zz + 25)], { s: 'a' }); F.cross('r1', 'Поперечина кормы, низ', RL(zz + 25)); F.cross('r2', 'Поперечина кормы, верх', RU(zz + 25)); const zv = Math.min(150, zB - 200); F.pair('rvb', 'Стойка подвески', [RL(zv), RU(zv)], { s: 'a' }); F.cross('r3', 'Поперечина под мотором', RL(zv));
+    const g2 = [xr, yu, zz]; F.pair('ru', 'Верхняя балка мотора', [hp(ur), [xr + 4, yu + (hp(ur)[1] - yu) * .3, 185], g2]); const RU = z => F.on('ruL', 2, z); F.at.RU = RU;
+    F.pair('rva', 'Стойка кормы', [RL(zz + 25), RU(zz + 25)], { s: 'a' }); F.cross('r1', 'Поперечина кормы, низ', RL(zz + 25)); F.cross('r2', 'Поперечина кормы, верх', RU(zz + 25)); const zv = Math.min(150, zB - 200); F.pair('rvb', 'Стойка подвески', [RL(zv), RU(zv)], { s: 'a' }); F.cross('r3', 'Поперечина под мотором', RL(zv)); if (c.sR === 'aarm') upBeam(F, d, 'ub', 'задних', 'rva', 'rvb', RL, RU, 0, d.rR, wF0(c.wR), 'UB');
     F.pair('rb', 'Подкос дуги', [hp(Hh * .55 - 5), RU(zz + 110)], { s: 'm' }); F.at.rs = F.on('rbL', 1, yu + 95); F.cross('r4', 'Поперечина амортизаторов', F.at.rs, { s: 'm' }); F.pair('rd', 'Раскос кормы', [RL(zv - 1), RU(zz + 26)], { s: 'a' });
   }
   if (c.bar && !d.single) { const y = y0 + (sup ? 60 : 130), b = RL(zN - 85); F.tube('bump', 'Передний отбойник', [NL(zN - 140), [fw + 60, y0 + 330, zN + 130], [fw + 60, y0 + 90, zN + 130], [b[0], b[1], b[2]]], { s: 'a', R: 60 }); const t = F.by.bump; t.n = 'Передний отбойник Л'; F.tube('bumpR', 'Передний отбойник П', t.pts.map(mir), { s: 'a', R: 60 }); F.cross('bx', 'Поперечина отбойника', [fw + 60, y0 + 210, zN + 130]); }
@@ -65,7 +69,7 @@ function quad(F, c, d) {
   F.pair('top', 'Верхняя балка', [[xi, y0 + 440, -110], [xi + 5, yt - 40, zP + 10], [xi + 5, yt + 10, wb - 420], [xi - 20, y0 + 270, zf]], { R: 90 }); const lo = z => F.on('lowL', 2, z), tp = z => F.on('topL', 2, z); F.at.RL = lo; F.at.NL = tp;
   F.pair('pv', 'Стойка маятника', [lo(zP + 6), tp(zP + 6)], { s: 'm' }); F.cross('p1', 'Поперечина маятника', lo(zP + 6), { s: 'm' }); F.cross('p2', 'Поперечина седла', tp(zP + 6)); F.pair('ps', 'Подкос седла', [F.on('pvL', 1, y0 + 230), tp(-40)], { s: 'a' }); F.cross('p3', 'Поперечина кормы', tp(-100)); F.cross('sh', 'Поперечина амортизатора', tp(zP - 70), { s: 'm' }); F.at.rs = [0, tp(zP - 70)[1], zP - 70];
   for (const [k, z, n] of [['a', zf - 22, 'передняя'], ['b', wb - 175, 'задняя']]) { F.pair('nv' + k, `Стойка носа ${n}`, [lo(z), tp(z)], { s: 'a' }); F.cross('nl' + k, `Поперечина носа ${n}, низ`, lo(z)); F.cross('nu' + k, `Поперечина носа ${n}, верх`, tp(z)); }
-  F.cross('m1', 'Поперечина под мотором', lo(zP + 200)); const q = tp(wb - 20); F.at.fs = [q[0] + 25, q[1] + 170, wb - 20]; F.tube('stow', 'Башня амортизаторов', [q, F.at.fs, mir(F.at.fs), mir(q)], { R: 50 }); F.at.bar = [0, q[1] + 330, wb - 330]; F.at.st = [0, q[1] + 170, wb - 20];
+  upBeam(F, d, 'uf', 'передних', 'nva', 'nvb', lo, tp, wb, d.rF, wF0(c.wF), 'UF'); F.cross('m1', 'Поперечина под мотором', lo(zP + 200)); const q = tp(wb - 20); F.at.fs = [q[0] + 25, q[1] + 170, wb - 20]; F.tube('stow', 'Башня амортизаторов', [q, F.at.fs, mir(F.at.fs), mir(q)], { R: 50 }); F.at.bar = [0, q[1] + 330, wb - 330]; F.at.st = [0, q[1] + 170, wb - 20];
   if (c.rack) { const y = y0 + 560; F.tube('rkr', 'Задний багажник', [[xi, y0 + 440, -90], [230, y, -120], [230, y, -420], [-230, y, -420], [-230, y, -120], [-xi, y0 + 440, -90]].map((p, i) => i === 0 || i === 5 ? [Math.sign(p[0]) * tp(-90)[0], tp(-90)[1], -90] : p), { s: 'a', R: 60 }); F.cross('rk2', 'Поперечина багажника', [230, y, -270]); F.cross('rk3', 'Поперечина багажника', [230, y, -190]); }
   if (c.bar) { const b = lo(zf - 20), e = tp(zf - 40); F.tube('bump', 'Отбойник', [e, [170, e[1] + 30, zf + 150], [170, y0 + 90, zf + 150], b], { s: 'a', R: 60 }); F.by.bump.n = 'Отбойник Л'; F.tube('bumpR', 'Отбойник П', F.by.bump.pts.map(mir), { s: 'a', R: 60 }); F.cross('bx', 'Поперечина отбойника', [170, y0 + 180, zf + 150]); }
 }
