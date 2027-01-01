@@ -5,9 +5,10 @@ import { insetLoop, T } from './walls.js';
 import { pileAt } from './foundation.js';
 import { portalLoop, shellMesh } from './shell.js';
 import { curve, pondLoop, blob } from './site.js';
+import { facet as drawFacet } from './draw/outline.js';
 
 const UP = [0, 1, 0];
-export const SHELLS = ['dome', 'zome', 'crystal'], LINKABLE = ['house', 'ngon', ...SHELLS], GROUNDED = GROUND;
+export const SHELLS = ['dome', 'zome', 'crystal'], LINKABLE = ['house', 'ngon', 'draw', ...SHELLS], GROUNDED = GROUND;
 export const isDoor = t => OPENINGS[t]?.k === 'door' || !!OPENINGS[t]?.door;
 const rd = m => (m.rot || 0) * D2R;
 export const toW = (m, [x, z]) => { const c = Math.cos(rd(m)), n = Math.sin(rd(m)); return [m.x + x * c + z * n, m.z - x * n + z * c]; };
@@ -19,6 +20,7 @@ export const floorAt = m => (m.y || 0) + (isSlab(m.p.found) ? 0 : 217);
 export function sides(m) {
   const p = m.p; if (m.fam === 'house') { const W = p.W / 2, L = p.L / 2, all = [{ id: 'front', c: [0, L], n: [0, 1], t: [1, 0], h: W, u: s => s + W }, { id: 'back', c: [0, -L], n: [0, -1], t: [1, 0], h: W, u: s => W - s }, { id: 'left', c: [-W, 0], n: [-1, 0], t: [0, 1], h: L, u: s => s + L }, { id: 'right', c: [W, 0], n: [1, 0], t: [0, 1], h: L, u: s => L - s }]; return GROUNDED.includes(p.form) ? all.slice(0, 2) : all; }
   if (m.fam === 'ngon') { const n = p.n, h = p.R * Math.sin(Math.PI / n), ap = p.R * Math.cos(Math.PI / n); return Array.from({ length: n }, (_, i) => { const a = Math.PI / 2 + i * 2 * Math.PI / n, d = [Math.cos(a), Math.sin(a)]; return { id: 'w' + i, c: [d[0] * ap, d[1] * ap], n: d, t: [-d[1], d[0]], h, u: s => h - s }; }); }
+  if (m.fam === 'draw' && p.lv?.length) return drawFacet(p.lv[0].out).walls.map(w => ({ id: 'w' + w.i, c: [(w.a[0] + w.b[0]) / 2 - p.W / 2, (w.a[1] + w.b[1]) / 2 - p.L / 2], n: [-w.U[1], w.U[0]], t: w.U, h: w.L / 2, u: s => s + w.L / 2 }));
   return [];
 }
 // Где переход к точке target встретится с модулем
@@ -27,8 +29,8 @@ function anchor(m, target, w) {
   const t = toL(m, target); let best = null;
   for (const s of sides(m)) {
     const d = [t[0] - s.c[0], t[1] - s.c[1]], l = Math.hypot(...d) || 1, k = (d[0] * s.n[0] + d[1] * s.n[1]) / l; if (k < .3 || s.h * 2 < w + 500) continue;
-    const den = t[0] * s.n[0] + t[1] * s.n[1], f = den > 1 ? (s.c[0] * s.n[0] + s.c[1] * s.n[1]) / den : 1, hit = [t[0] * f - s.c[0], t[1] * f - s.c[1]], lim = m.fam === 'house' && GROUNDED.includes(m.p.form) ? Math.max(0, s.h - w / 2 - 200 - 2150 / Math.tan(({ aframe: m.p.pitch, hex: 70, arch: 66, gothic: 68, trapez: 65, penta: 90, capsule: 80 }[m.p.form]) * D2R)) : s.h - w / 2 - 330, q0 = Math.max(-lim, Math.min(lim, hit[0] * s.t[0] + hit[1] * s.t[1])), gate = m.openings.filter(o => o.wall === s.id && !(o.floor > 0) && o.type === 'hole').sort((a, b) => Math.abs(a.u - s.u(q0)) - Math.abs(b.u - s.u(q0)))[0], q = gate ? q0 + (gate.u - s.u(q0)) * (s.u(1) - s.u(0)) : q0, u = s.u(q); // пустой проём задаёт место перехода
-    const clash = m.openings.filter(o => o.wall === s.id && !(o.floor > 0) && Math.abs(o.u - u) < ((o.w || OPENINGS[o.type]?.w || 900) + w) / 2 + 330), door = gate || clash.find(o => isDoor(o.type)), sc = k - (door ? .22 : 0);
+    const den = t[0] * s.n[0] + t[1] * s.n[1], f = den > 1 ? (s.c[0] * s.n[0] + s.c[1] * s.n[1]) / den : 1, hit = m.fam === 'draw' ? [d[0], d[1]] : [t[0] * f - s.c[0], t[1] * f - s.c[1]], lim = m.fam === 'house' && GROUNDED.includes(m.p.form) ? Math.max(0, s.h - w / 2 - 200 - 2150 / Math.tan(({ aframe: m.p.pitch, hex: 70, arch: 66, gothic: 68, trapez: 65, penta: 90, capsule: 80 }[m.p.form]) * D2R)) : s.h - w / 2 - 330, q0 = Math.max(-lim, Math.min(lim, hit[0] * s.t[0] + hit[1] * s.t[1])), gate = m.openings.filter(o => o.wall === s.id && !(o.floor > 0) && o.type === 'hole').sort((a, b) => Math.abs(a.u - s.u(q0)) - Math.abs(b.u - s.u(q0)))[0], q = gate ? q0 + (gate.u - s.u(q0)) * (s.u(1) - s.u(0)) : q0, u = s.u(q); // пустой проём задаёт место перехода
+    const clash = m.openings.filter(o => o.wall === s.id && !(o.floor > 0) && Math.abs(o.u - u) < ((o.w || OPENINGS[o.type]?.w || 900) + w) / 2 + 330), door = gate || clash.find(o => isDoor(o.type)), sc = k - (door ? .22 : 0) - (m.fam === 'draw' ? l / 9000 : 0);
     if (!best || sc > best.sc) best = { sc, s, q, u, clash, door };
   }
   if (!best) return null; const { s, q, u, clash, door } = best, c = [s.c[0] + s.t[0] * q, s.c[1] + s.t[1] * q];

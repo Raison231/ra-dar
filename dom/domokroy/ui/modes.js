@@ -4,6 +4,7 @@
 // id маршрут (#id и #id-…), src модуль экрана, key поле проекта P[key], scene модуль, который добавляет объекты в сцену дома
 export const MODES = [
   { id: 'pribory', n: 'Приборы', src: './devices/index.js', key: '_dev', stay: 1, on: 1 },
+  { id: 'risovat', n: 'Нарисовать дом', src: './draw/index.js', key: '_draw', stage: 1, on: 1 },
   { id: 'obust', n: 'Обустройство', src: './interior.js', key: 'interior', on: 1 },
   { id: 'progulka', n: 'Прогулка', src: './walk/index.js', key: 'walk', stay: 1, on: 1 },
   { id: 'syuzhet', n: 'Сюжет', src: './story/index.js', key: '_story', stay: 1, on: 1 },

@@ -107,8 +107,8 @@ export function gables(sh, lines) { // стены, которые закрыва
   return new Set(keep.map(q => q.id));
 }
 // Геометрия крыши целиком: нужна и сборке, и чертежам
-export function roofPlan(p) {
-  const sh = shape(p), pitch = p.form === 'shed' ? Math.min(p.pitch, 15) : p.pitch, tan = Math.tan(pitch * D2R), cos = Math.cos(pitch * D2R), rh = p.rh, seat = Math.min(p.D, rh / (3 * Math.sin(pitch * D2R)));
+export function roofPlan(p, sh0) {
+  const sh = sh0 || shape(p), pitch = p.form === 'shed' ? Math.min(p.pitch, 15) : p.pitch, tan = Math.tan(pitch * D2R), cos = Math.cos(pitch * D2R), rh = p.rh, seat = Math.min(p.D, rh / (3 * Math.sin(pitch * D2R)));
   const gb = p.form === 'gable' ? gables(sh, offset(sh.walls, () => p.eave)) : new Set(), lines = offset(sh.walls, q => gb.has(q.id) ? p.over : p.eave); let faces;
   if (p.form === 'shed') { const P = lines.map(l => l.a), zs = [...new Set(P.map(q => q[1]))].sort((a, b) => b - a), z0 = zs[0], pcs = []; for (let i = 0; i + 1 < zs.length; i++) for (const [a, b] of spans(P, 1, (zs[i] + zs[i + 1]) / 2)) pcs.push({ t0: z0 - zs[i], t1: z0 - zs[i + 1], l: { c: a, k: 0 }, r: { c: b, k: 0 } }); const f = { ax: 1, s: -1, c: z0, pcs, id: 'B' }; f.loop = union(pcs.map(q => trap(q)))[0]; faces = [f]; }
   else faces = roofFaces(lines, q => gb.has(q.id));
@@ -128,7 +128,7 @@ function column(f, x) { // промежутки t на линии u=x
   const r = []; for (const q of f.pcs) { let a = q.t0, b = q.t1, lo = null, hi = null; for (const [e, sg] of [[q.l, 1], [q.r, -1]]) { const g0 = (x - at(e, q.t0)) * sg, g1 = (x - at(e, q.t1)) * sg; if (g0 < 0 && g1 < 0) { a = 1; b = 0; break; } if (g0 >= 0 && g1 >= 0) continue; const t = q.t0 + (q.t1 - q.t0) * g0 / (g0 - g1); if (g0 < 0) { if (t > a) { a = t; lo = e; } } else if (t < b) { b = t; hi = e; } } if (b - a < .5) continue; const p = r[r.length - 1]; if (p && Math.abs(p.b - a) < .6) { p.b = b; p.hi = hi; } else r.push({ a, b, lo, hi }); }
   return r;
 }
-function roof(ctx, p, y, R) {
+export function roof(ctx, p, y, R) {
   const { faces, tan, cos, rh, vh, seat, sh } = R, e = p.eave, yE = y + p.H - (seat + e) * tan, Y = t => yE + t * tan, base = { stage: 6, layer: 'rafter', kind: 'bar', mat: 'board' }, V3 = (f, u, t, h = 0) => { const v = P2(f, u, t); return [v[0], Y(t) + h, v[1]]; };
   const step = p.step, com = []; let run = 0;
   faces.forEach((f, fi) => {

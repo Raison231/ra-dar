@@ -4,6 +4,8 @@ import { MATS, FAMS, GROUND, CITIES, isSlab } from './catalog.js';
 import { house, ngon } from './house.js';
 import { shell, barrel, yurt, tipi } from './shell.js';
 import { plan } from './plan.js';
+import { draw } from './draw/gen.js';
+import { prep as drawPrep } from './draw/model.js';
 import { hasRooms } from './rooms.js';
 import { furnish } from './furnish.js';
 import { link, resolveLinks, resolvePaths, toW } from './links.js';
@@ -26,8 +28,8 @@ import { ground as undGround } from './under/calc.js';
 export const STAGES = ['Разметка', 'Фундамент', 'Пол и основание', 'Стены и каркас', 'Перекрытие', 'Второй этаж', 'Крыша, стропила', 'Кровля и настилы', 'Обшивка, утепление', 'Окна и двери', 'Фасад', 'Внутри и терраса'];
 // Ключ замены материала: вид детали и исходный материал. Утеплители меняются группой
 export const subKey = p => (p.kind === 'fill' && p.layer === 'insul' ? 'fill' : p.code) + '|' + (p.mat0 || p.mat);
-const GEN = { house, plan, ngon, dome: shell, zome: shell, crystal: shell, barrel, yurt, tipi, link, custom, pond, path, zone, fire, gazebo, canopy, deck, pier, bridge, tub, play, fence, platform, hill, grove, court, hall, under: undGen };
-const centre = m => m.fam === 'house' || m.fam === 'plan' ? [-m.p.W / 2, -m.p.L / 2] : m.fam === 'barrel' ? [0, -m.p.L / 2] : [0, 0];
+const GEN = { draw, house, plan, ngon, dome: shell, zome: shell, crystal: shell, barrel, yurt, tipi, link, custom, pond, path, zone, fire, gazebo, canopy, deck, pier, bridge, tub, play, fence, platform, hill, grove, court, hall, under: undGen };
+const centre = m => m.fam === 'draw' ? [-m.p.W / 2, -m.p.L / 2] : m.fam === 'house' || m.fam === 'plan' ? [-m.p.W / 2, -m.p.L / 2] : m.fam === 'barrel' ? [0, -m.p.L / 2] : [0, 0];
 const LIMIT = 150000; // мм от центра модуля: дальше деталь считается ошибкой геометрии
 
 // Один модуль в своих координатах. Не зависит от места на участке, поэтому запоминается
@@ -82,6 +84,7 @@ const groundOf = (m, T) => { const c = Math.cos((m.rot || 0) * Math.PI / 180), n
 export function prepare(project, warn = () => {}) {
   const ms = project.mods.map(m0 => { const m = structuredClone(m0); m.openings ||= []; m.openings.forEach((o, i) => o.oi = i); delete m.conns; delete m.mouth; return m; }), by = new Map(ms.map(m => [m.id, m]));
   for (const m of ms) if (m.on) { const t = by.get(m.on); if (!t || t.fam !== 'platform') { delete m.on; if (m.p.found === 'none') m.p.found = 'piles'; continue; } const [x, z] = toW(t, [m.ox || 0, m.oz || 0]); m.x = x; m.z = z; m.rot = (t.rot || 0) + (m.rot || 0); if ('found' in m.p) m.p.found = 'none'; } else if (m.p.found === 'none') m.p.found = 'piles';
+  for (const m of ms) if (m.fam === 'draw') drawPrep(m, ms);
   const { T, pads } = settle(ms, project, warn); ms.T = T; ms.pads = pads;
   resolveLinks(ms, warn); for (const l of ms) if (l.R?.walk) { const [a, b] = l.R.walk; l.fam0 = 'link'; l.fam = 'path'; l.p = { from: a, to: b, via: [], w: Math.max(1200, l.p.w), mat: 'wood', lamps: false }; } resolvePaths(ms); return ms;
 }
@@ -141,6 +144,6 @@ function mergeItems(l) { const M = new Map(); for (const i of l) { const k = i.n
 function stats(parts, env, mods, box) {
   const s = { n: parts.filter(p => p.kind !== 'vis').length, wood: 0, conc: 0, mass: 0, floor: 0 };
   for (const p of parts) { if (p.kind === 'vis') continue; s.mass += p.mass || 0; if (MATS[p.mat].timber) s.wood += p.vol; if (p.mat === 'conc') s.conc += p.vol; }
-  mods.forEach((m, i) => { const f = env.filter(e => e.mod === i && e.kind === 'floor' && !e.up).reduce((a, e) => a + e.area, 0) - (m.p.bays ? env.filter(e => e.mod === i && e.kind === 'floor' && e.up === 0).reduce((a, e) => a + e.area, 0) : 0); s.floor += m.p.bays ? env.filter(e => e.mod === i && e.up != null).reduce((a, e) => a + e.area, 0) : 0; s.floor += f * (m.fam === 'house' && !GROUND.includes(m.p.form) ? m.p.floors : m.fam === 'house' && m.p.form === 'aframe' && m.p.floors > 1 ? 1.25 : 1); s.floor += m.found?.bA || 0; });
+  mods.forEach((m, i) => { const f = env.filter(e => e.mod === i && e.kind === 'floor' && !e.up).reduce((a, e) => a + e.area, 0) - (m.p.bays ? env.filter(e => e.mod === i && e.kind === 'floor' && e.up === 0).reduce((a, e) => a + e.area, 0) : 0); s.floor += m.p.bays ? env.filter(e => e.mod === i && e.up != null).reduce((a, e) => a + e.area, 0) : 0; s.floor += f * (m.fam === 'house' && !GROUND.includes(m.p.form) ? m.p.floors : m.fam === 'house' && m.p.form === 'aframe' && m.p.floors > 1 ? 1.25 : 1); s.floor += m.found?.bA || 0; if (m.fam === 'draw') s.floor += env.filter(e => e.mod === i && e.kind === 'floor' && e.up > 0).reduce((a, e) => a + e.area, 0); });
   s.box = box; return s;
 }

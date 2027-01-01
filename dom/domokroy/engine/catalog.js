@@ -197,7 +197,7 @@ export const CITIES = {
 };
 
 export const FAMS = {
-  house: { n: 'Дом', d: 'Прямоугольный план, любая крыша' }, plan: { n: 'Каркас по плану', d: 'Г, Т, зигзаг, крест' }, ngon: { n: 'Многогранник', d: 'Шести-, восьмигранный дом' },
+  house: { n: 'Дом', d: 'Прямоугольный план, любая крыша' }, plan: { n: 'Каркас по плану', d: 'Г, Т, зигзаг, крест' }, draw: { n: 'Свой рисунок', d: 'Контур, нарисованный на участке' }, ngon: { n: 'Многогранник', d: 'Шести-, восьмигранный дом' },
   dome: { n: 'Купол', d: 'Геодезический, пять форм' }, zome: { n: 'Зом', d: 'Ромбы и одинаковые рёбра' }, crystal: { n: 'Кристалл', d: 'Скрученная призма' },
   barrel: { n: 'Бочка', d: 'Клёпки по кругу, овалу, квадрату' }, yurt: { n: 'Юрта', d: 'Решётка, жерди, тоно' }, tipi: { n: 'Типи', d: 'Жерди и выкройка' },
   link: { n: 'Переход', d: 'Коридор между домами', link: 1 }, custom: { n: 'Своя вещь', d: 'Чего нет в каталоге', site: 1 },
@@ -211,6 +211,7 @@ const F = (wall, u, type, floor = 0) => ({ wall, u, type, floor });
 export const DEFAULTS = {
   house: { W: 6000, L: 8000, H: 2700, floors: 1, tside: 'front', balcony: 0, wall: 'frame', D: 145, sys: {}, form: 'gable', pitch: 40, eave: 400, over: 300, step: 600, found: 'piles', clad: 'vert', inner: true, roof: 'metal', insul: true, terrace: 0, stair: false, tint: 0, roofTint: 0 },
   plan: { step: 625, nx: 16, nz: 14, cuts: {}, wall: 'frame', H: 2700, D: 145, posts: 3, sheath: true, inner: false, insul: true, clad: 'none', found: 'piles', form: 'hip', pitch: 30, eave: 500, over: 400, rh: 195, hh: 245, roof: 'shingle', parts: [], ceil: true, mid: true, collar: true, roofOn: true, tint: 0, roofTint: 0 },
+  draw: { W: 8000, L: 8000, H: 2900, D: 145, wall: 'frame', clad: 'larchV', tint: 0, found: 'ush', form: 'flat', pitch: 30, eave: 500, over: 400, rh: 195, hh: 245, roof: 'metal', roofTint: 0, step: 600, insul: true, inner: true, grail: 1, floors: 1, fin: { main: 'oak', wet: 'big' }, lv: [{ out: [[0, 0], [0, 8000], [8000, 8000], [8000, 0]], rooms: [] }], ops: [], paint: [], terr: [] },
   ngon: { n: 6, R: 3000, H: 2600, wall: 'frame', D: 145, pitch: 35, eave: 350, step: 600, found: 'piles', clad: 'vert', inner: true, roof: 'shingle', insul: true, tint: 0, roofTint: 0 },
   dome: { R: 3500, freq: 3, cut: .5, shape: 'sphere', kY: 1, node: 'hub', sec: [45, 145], riser: 0, portal: 'arch', pw: 1100, ph: 2200, pd: 900, paz: 0, found: 'piles', roof: 'shingle', glaze: 'hexfront', tris: {}, insul: true, inner: true, tint: 0, roofTint: 0 },
   zome: { n: 10, edge: 1500, tilt: 38, layers: 6, node: 'hub', sec: [45, 145], portal: 'gable', pw: 1000, ph: 2100, pd: 600, paz: 0, found: 'piles', roof: 'shake', glaze: 'top', tris: {}, insul: true, inner: true, tint: 0, roofTint: 0 },
