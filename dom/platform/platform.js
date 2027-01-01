@@ -84,6 +84,18 @@
     list: async () => (await call('GET', '/media')).list.map(x => ({ ...x, url: API + x.url })), remove: id => call('DELETE', '/media/' + E(id))
   };
 
+  /* готовые модели GLB для игры Weekend и карты; повтор с тем же src заменяет модель */
+  const models = {
+    async save({ glb, cover, ...d }) { const f = glb.type === 'model/gltf-binary' ? glb : new Blob([glb], { type: 'model/gltf-binary' }), m = await media.upload(f, { name: (d.name || 'model') + '.glb', onProgress: d.onProgress }); delete d.onProgress; return call('POST', '/models', { ...d, media: m.id, cover }, { timeout: 40000 }); },
+    list: async () => (await call('GET', '/models')).list, lib: async () => (await call('GET', '/models/lib')).list, remove: id => call('DELETE', '/models/' + E(id))
+  };
+  /* единый аккаунт с Weekend: согласие человек даёт на сайте игры, state не даёт подсунуть чужой вход */
+  const weekend = {
+    start(next = '') { const state = Array.from(crypto.getRandomValues(new Uint8Array(18)), x => x.toString(16).padStart(2, '0')).join(''); L.set('dom.wk', JSON.stringify({ state, at: Date.now(), next })); location.href = (LOCAL && L.get('dom.wkpage') || 'https://weeekend.me/connect/dom') + '?state=' + state; },
+    async back(code, state) { const s = J('dom.wk', null); L.del('dom.wk'); if (!s || s.state !== state || Date.now() - s.at > 18e5) throw new Error('Вход через Weekend начат в другом окне. Нажмите кнопку ещё раз.'); const r = await call('POST', '/wk/login', { code }); if (r.token) setSes({ token: r.token, user: r.user }); return { ...r, next: s.next }; },
+    async finish(d) { const r = await call('POST', '/wk/finish', d); if (r.token) setSes({ token: r.token, user: r.user }); return r; }, off: () => call('DELETE', '/wk/link')
+  };
+
   /* ---------- маркетплейс ---------- */
   const fix = w => ({ ...w, cover: API + w.cover, url: ROOT + 'market/#w' + w.id });
   const PAGE = { house: 'dom', items: 'predmet', cars: 'cars-konstruktor', interior: 'obust' };
@@ -97,7 +109,7 @@
     take: id => call('POST', '/works/' + +id + '/take', null, { timeout: 40000 }),
     /* взять работу и открыть её в конструкторе своим новым проектом */
     async open(id) { const w = await DOMP.take(id), p = { id: 'w' + w.id + Date.now().toString(36), name: w.title, at: Date.now(), data: { ...w.data, name: w.title } }; if (w.kind === 'items' || w.kind === 'cars') p.data.kind = w.kind; if (!put([...mine(), p])) throw new Error('В браузере закончилось место для проектов. Удалите старые.'); location.href = ROOT + 'domokroy/#' + (PAGE[w.kind] || 'dom'); },
-    docs, media, openDoc: async (kind, login, id) => abs(await call('GET', `/open/${E(kind)}/${E(login)}/${E(id)}`)),
+    docs, media, models, weekend, openDoc: async (kind, login, id) => abs(await call('GET', `/open/${E(kind)}/${E(login)}/${E(id)}`)),
     lead: d => call('POST', '/leads', { page: location.pathname, ...d }), workData: async id => fix(await call('GET', '/works/' + +id + '/data', null, { timeout: 40000 })),
     async auth(kind, d) { const r = await call('POST', '/auth/' + kind, d); if (r.token) setSes({ token: r.token, user: r.user }); return r.user || r; },
     async me() { if (!ses) return null; const m = await call('GET', '/me'), { log, ...u } = m; ses.user = u; L.set('dom.s', JSON.stringify(ses)); tell(); return m; },

@@ -1,5 +1,6 @@
 // Данные участка: правка, подсчёты, проверки, план. Чистые функции, без three.js. Всё в мм, координаты проекта дома.
 import { ITEMS, LINES, AREAS, AGES, any, isPlant } from './catalog.js';
+import { buildings } from '../buildings.js';
 import { solid } from '../geom.js';
 import { CITIES } from '../catalog.js';
 export const uid = () => 'y' + Math.random().toString(36).slice(2, 9);
@@ -49,9 +50,9 @@ const HC = new WeakMap();
 // Контуры построек: [{ mod, loop, house }] и вход
 export function houses(P, B) {
   if (HC.has(B)) return HC.get(B); const M = new Map(), W = new Map(), doors = []; for (const p of B.parts) { const m = P.mods[p.mod]; if (!m || ['zone', 'grove', 'path', 'fence', 'hill'].includes(m.fam)) continue; if (p.kind === 'vis' && p.layer === 'site') continue; const v = solid(p.g).verts, a = M.get(p.mod) || M.set(p.mod, []).get(p.mod); for (const q of v) if (q[1] > -200) a.push([q[0], q[2]]); if (['frame', 'clad', 'skin'].includes(p.layer)) { const b = W.get(p.mod) || W.set(p.mod, []).get(p.mod); for (const q of v) b.push([q[0], q[2]]); } if (p.op && /двер|вход|портал/i.test(p.name || '') && a.length) { const c = [0, 0], y = Math.min(...v.map(q => q[1])); for (const q of v) { c[0] += q[0] / v.length; c[1] += q[2] / v.length; } if (y < 1500) doors.push({ mod: p.mod, x: c[0], z: c[1] }); } }
-  const L = [...M].map(([mod, a]) => ({ mod, loop: hull(a), body: W.has(mod) ? hull(W.get(mod)) : null, house: !['pond', 'fire', 'pier', 'bridge', 'play', 'deck', 'canopy', 'gazebo', 'tub', 'platform', 'link'].includes(P.mods[mod].fam) })).filter(q => q.loop.length > 2), H = L.filter(q => q.house), A = (H.length ? H : L).flatMap(q => q.loop), box = A.length ? [Math.min(...A.map(q => q[0])), Math.min(...A.map(q => q[1])), Math.max(...A.map(q => q[0])), Math.max(...A.map(q => q[1]))] : [-3000, -3000, 3000, 3000];
+  const L = [...M].map(([mod, a]) => ({ mod, loop: hull(a), body: W.has(mod) ? hull(W.get(mod)) : null, house: !['pond', 'fire', 'pier', 'bridge', 'play', 'deck', 'canopy', 'gazebo', 'tub', 'platform', 'link', 'court'].includes(P.mods[mod].fam) })).filter(q => q.loop.length > 2), H = L.filter(q => q.house), A = (H.length ? H : L).flatMap(q => q.loop), box = A.length ? [Math.min(...A.map(q => q[0])), Math.min(...A.map(q => q[1])), Math.max(...A.map(q => q[0])), Math.max(...A.map(q => q[1]))] : [-3000, -3000, 3000, 3000];
   // вход участка: у самого большого дома, а не у бани или сарая
-  const ar = l => Math.abs(l.reduce((s, a, i) => { const b = l[(i + 1) % l.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0)) / 2, main = [...H].sort((a, b) => ar(b.loop) - ar(a.loop))[0], md = doors.filter(d => d.mod === main?.mod);
+  const ar = l => Math.abs(l.reduce((s, a, i) => { const b = l[(i + 1) % l.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0)) / 2, mb = buildings(P)[0]?.mods, main = [...H].filter(q => !mb || mb.includes(q.mod)).sort((a, b) => ar(b.loop) - ar(a.loop))[0], md = doors.filter(d => d.mod === main?.mod);
   let door = null; if (doors.length) { const edge = d => Math.min(d.x - box[0], box[2] - d.x, d.z - box[1], box[3] - d.z); door = (md.length ? md : doors).map(d => ({ ...d, e: edge(d) - (box[3] - d.z < 1500 ? 800 : 0) })).sort((a, b) => a.e - b.e)[0]; }
   const e = door ? [['front', box[3] - door.z], ['back', door.z - box[1]], ['left', door.x - box[0]], ['right', box[2] - door.x]].sort((a, b) => a[1] - b[1])[0][0] : 'front'; door ||= { x: (box[0] + box[2]) / 2, z: box[3] };
   const r = { list: L, box, door: { side: e, x: e === 'left' ? box[0] : e === 'right' ? box[2] : door.x, z: e === 'front' ? box[3] : e === 'back' ? box[1] : door.z } }; HC.set(B, r); return r;

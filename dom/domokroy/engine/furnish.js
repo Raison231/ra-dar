@@ -3,8 +3,11 @@ import { add, mul, cross } from './geom.js';
 import { OPENINGS } from './catalog.js';
 import { roomsOf, lay, baysOf, uStair } from './rooms.js';
 import { kit } from './inside.js';
+import { FURN } from './outbuild/furnish.js';
+import { USE } from './outbuild/uses.js';
 
 export const ROOM_USES = { sleep: 'Спальня', live: 'Гостиная', kitchen: 'Кухня', dine: 'Столовая', sauna: 'Сауна', hamam: 'Хаммам', shower: 'Душевая', bathroom: 'Ванная', wc: 'Санузел', ward: 'Гардероб', laundry: 'Прачечная', gym: 'Спортзал', cinema: 'Кинозал', work: 'Кабинет', library: 'Библиотека', wine: 'Винная', tech: 'Техническая', stair: 'Лестница', hall: 'Коридор' };
+for (const [k, v] of Object.entries(USE)) ROOM_USES[k] = v.n; // назначения из каталога построек
 const UP = [0, 1, 0];
 export function furnish(ctx, m) {
   const p = m.p, from = ctx.parts.length, K = kit(ctx), W = lay(p), D = p.D, B = baysOf(p), us = (p.floors || 1) > 1 ? uStair(p, 0, 3500) : null, ez = f => (ctx.flo || [0, 0])[f] ?? 0;
@@ -20,6 +23,7 @@ export function furnish(ctx, m) {
     const it = (F, code, name, mat, x, z, w, h, d, price, y = 0) => { const n0 = ctx.parts.length; K.item(F, code, name, mat, x - w / 2, y, z, w, h, d); if (ctx.parts[n0]) ctx.parts[n0].price1 = price; };
     const wc = () => { const F = spot(700, 700); if (F) { it(F, 'УНТ', 'Унитаз подвесной с инсталляцией', 'ceram', 0, 20, 370, 420, 560, 32000); } }, basin = (w = 700) => { const F = spot(w, 520, [0, 1, 2, 3], 40, 200); if (F) it(F, 'РКВ', `Раковина с тумбой ${w}`, 'ceram', 0, 20, w - 40, 850, 460, 26000); }, sh = () => { const F = spot(950, 950); if (F) { it(F, 'ДУШ', 'Душ: поддон, стекло, стойка', 'ceram', 0, 20, 900, 50, 900, 48000); K.pipe(F, 'steel', 'Душевая стойка', 380, 90, 60, 2100, 16); return 1; } };
     const u = r.u; let F;
+    if (FURN[u]) { FURN[u]({ ctx, K, spot, free, it, sh, wc, basin, r, m, x0, x1, z0, z1, y: ez(f), H: p.H }); continue; }
     if (u === 'sleep') { if (F = spot(2700, 2250, [1, 2, 0, 3])) { K.bed(F, 0, 60, 1600); for (const s of [-1, 1]) K.box(F, 'ТУМ', 'Тумба', s * 1080 - 225, 0, 80, 450, 480, 400); } for (let i = 0; i < 2; i++) if (F = spot(950, 420)) K.shelf(F, 0, 60); }
     else if (u === 'live') { if (F = spot(2300, 2000, [1, 0, 2, 3])) { K.sofa(F, 0, 80, 2100); K.table(F, 0, 1500, 1100, 600, 420); } if (F = spot(950, 420, [0, 2, 1])) K.shelf(F, 0, 60); }
     else if (u === 'kitchen' || u === 'dine') { if (u === 'kitchen') { let n = 6; while (n > 1 && !(F = spot(n * 600 + 40, 680, [2, 1, 0], 40, 300))) n--; if (F) K.kitchen(F, n); } if (F = free(2000, 2100)) { K.table(F, 0, 1050, 1900, 850, 740); for (const s of [-1, 1]) K.bench(F, 0, 1050 + s * 700, 1800, s > 0); } }

@@ -16,10 +16,13 @@ import { interior, useOk } from './inside.js';
 import { custom } from './custom.js';
 import { pond, path, zone, fire, gazebo, canopy, deck, pier, bridge, tub, play, fence, platform, hill, grove } from './site.js';
 
+import { court, courtSize } from './outbuild/court.js';
+import { hall } from './outbuild/hall.js';
+
 export const STAGES = ['Разметка', 'Фундамент', 'Пол и основание', 'Стены и каркас', 'Перекрытие', 'Второй этаж', 'Крыша, стропила', 'Кровля и настилы', 'Обшивка, утепление', 'Окна и двери', 'Фасад', 'Внутри и терраса'];
 // Ключ замены материала: вид детали и исходный материал. Утеплители меняются группой
 export const subKey = p => (p.kind === 'fill' && p.layer === 'insul' ? 'fill' : p.code) + '|' + (p.mat0 || p.mat);
-const GEN = { house, plan, ngon, dome: shell, zome: shell, crystal: shell, barrel, yurt, tipi, link, custom, pond, path, zone, fire, gazebo, canopy, deck, pier, bridge, tub, play, fence, platform, hill, grove };
+const GEN = { house, plan, ngon, dome: shell, zome: shell, crystal: shell, barrel, yurt, tipi, link, custom, pond, path, zone, fire, gazebo, canopy, deck, pier, bridge, tub, play, fence, platform, hill, grove, court, hall };
 const centre = m => m.fam === 'house' || m.fam === 'plan' ? [-m.p.W / 2, -m.p.L / 2] : m.fam === 'barrel' ? [0, -m.p.L / 2] : [0, 0];
 const LIMIT = 150000; // мм от центра модуля: дальше деталь считается ошибкой геометрии
 
@@ -53,8 +56,8 @@ function hull(P) { if (P.length < 4) return P; const a = P.map(p => [Math.round(
 // Точка подошвы дома для рельефа: контур в мировых координатах
 const footOf = m => { const p = m.p, d = 200; if (m.fam === 'house') { const t = p.terrace || 0, S = p.rooms ? '' : p.tside, l = ['wrap', 'all'].includes(S) ? t : 0, r = S && S !== 'front' ? t : 0, k = S === 'all' ? t : 0; return [[-p.W / 2 - l, -p.L / 2 - k], [p.W / 2 + r, -p.L / 2 - k], [p.W / 2 + r, p.L / 2 + t], [-p.W / 2 - l, p.L / 2 + t]]; } if (m.fam === 'plan') { const s = (p.step || 625) / 2, x = p.nx * s, z = p.nz * s; return [[-x, -z], [x, -z], [x, z], [-x, z]]; } if (m.fam === 'barrel') { const r = p.R + 100, z = p.L / 2 + (p.porch || 0) / 2; return [[-r, -z], [r, -z], [r, z], [-r, z]]; }
   const r = { gazebo: () => p.R + 100, fire: () => p.R, tub: () => p.R + 1300, play: () => p.R, dome: () => p.R + d, zome: () => p.edge * .5 / Math.sin(Math.PI / p.n) * 1.9, crystal: () => p.R * p.bulge, yurt: () => p.R + 300, tipi: () => p.R + 300, ngon: () => p.R }[m.fam]?.(); if (r) return Array.from({ length: 12 }, (_, i) => [r * Math.sin(i * Math.PI / 6), r * Math.cos(i * Math.PI / 6)]);
-  if (m.fam === 'pond' || m.fam === 'zone' || m.fam === 'hill') { const k = m.fam === 'pond' ? (p.beach || 0) + 600 : 0; return Array.from({ length: 16 }, (_, i) => [(p.rx * 1.12 + k) * Math.sin(i * Math.PI / 8), (p.rz * 1.12 + k) * Math.cos(i * Math.PI / 8)]); } const W = (p.W || 2000) / 2, L = (p.L || 2000) / 2; return [[-W, -L], [W, -L], [W, L], [-W, L]]; };
-const LEVEL = new Set(['pond', 'fire', 'tub', 'play', 'gazebo', 'canopy', 'deck', 'platform', 'bridge', 'pier', 'barrel', 'custom', 'hill']), DRAPE = new Set(['path', 'zone', 'grove', 'fence']); // выровнять площадку / положить по рельефу
+  if (m.fam === 'pond' || m.fam === 'zone' || m.fam === 'hill') { const k = m.fam === 'pond' ? (p.beach || 0) + 600 : 0; return Array.from({ length: 16 }, (_, i) => [(p.rx * 1.12 + k) * Math.sin(i * Math.PI / 8), (p.rz * 1.12 + k) * Math.cos(i * Math.PI / 8)]); } if (m.fam === 'court') { const [w, l] = courtSize(p); return [[-w / 2, -l / 2], [w / 2, -l / 2], [w / 2, l / 2], [-w / 2, l / 2]]; } const W = (p.W || 2000) / 2, L = (p.L || 2000) / 2; return [[-W, -L], [W, -L], [W, L], [-W, L]]; };
+const LEVEL = new Set(['pond', 'fire', 'tub', 'play', 'gazebo', 'canopy', 'deck', 'platform', 'bridge', 'pier', 'barrel', 'custom', 'hill', 'court', 'hall']), DRAPE = new Set(['path', 'zone', 'grove', 'fence']); // выровнять площадку / положить по рельефу
 // Высота каждого модуля и земля под ним. Дома, связанные переходами, получают общий уровень пола
 function settle(ms, project, warn) {
   const T = terrain(project.site, Math.max(30000, ...ms.map(m => Math.max(Math.abs(m.x || 0), Math.abs(m.z || 0)) + 14000))), pads = [], by = new Map(ms.map(m => [m.id, m])), kindOf = m => m.p.found || (m.fam === 'barrel' ? 'skids' : null), range = P => { const u = under(T, P), n = P.length; return { min: u.min, max: u.max, c: T.h(P.reduce((q, v) => q + v[0], 0) / n, P.reduce((q, v) => q + v[1], 0) / n) }; };
@@ -76,18 +79,22 @@ export function prepare(project, warn = () => {}) {
   const { T, pads } = settle(ms, project, warn); ms.T = T; ms.pads = pads;
   resolveLinks(ms, warn); for (const l of ms) if (l.R?.walk) { const [a, b] = l.R.walk; l.fam0 = 'link'; l.fam = 'path'; l.p = { from: a, to: b, via: [], w: Math.max(1200, l.p.w), mat: 'wood', lamps: false }; } resolvePaths(ms); return ms;
 }
-export function build(project, { only = null, marks } = {}) {
+// only: номер одного модуля; mods: номера модулей одного здания (чертежи в осях первого из них)
+export function build(project, { only = null, marks, mods: pick = null } = {}) {
+  if (pick?.length === 1) { only = pick[0]; pick = null; }
   const parts = [], items = [], warnings = [], env = [], walls = [], mods = [], warn = s => { if (!warnings.includes(s)) warnings.push(s); }, box = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9], ms = prepare(project, warn);
+  const B0 = pick && ms[pick[0]], b0 = B0 ? -(B0.rot || 0) * Math.PI / 180 : 0, kc = Math.cos(b0), kn = Math.sin(b0), vq = v => B0 ? [v[0] * kc + v[2] * kn, v[1], -v[0] * kn + v[2] * kc] : v, t0 = B0 && vq([-B0.x, -(B0.y || 0), -B0.z]), tq = v => { if (!B0) return v; const a = vq(v); return [a[0] + t0[0], a[1] + t0[1], a[2] + t0[2]]; }, gq = g => B0 ? place(g, ...t0, b0) : g;
   const one = (m, mi) => {
+    if (pick && !pick.includes(mi)) { mods[mi] = null; return; }
     if (only != null && only !== mi && !(ms[only].fam === 'link' && ms[only].R?.A && [ms[only].R.a, ms[only].R.b].includes(m))) { mods[mi] = null; return; }
     const Sg = snow(project), T = ms.T, dr = DRAPE.has(m.fam), r = local(m, { Sg, fr: FAMS[m.fam].site ? 0 : frost(project), perma: CITIES[project.city]?.perma, gW: T.h, g: FAMS[m.fam].site || m.fam === 'link' ? null : groundOf(m, T) }), solo = only != null && m.fam !== 'link' && m.fam !== 'path' && ms[only].fam !== 'link', X = solo ? 0 : m.x, Y = solo ? 0 : m.y || 0, Zz = solo ? 0 : m.z, rot = solo ? 0 : (m.rot || 0) * Math.PI / 180, c = Math.cos(rot), n = Math.sin(rot), rv = v => [v[0] * c + v[2] * n, v[1], -v[0] * n + v[2] * c], tw = q => { const a = rv(q); return [a[0] + X, a[1] + Y, a[2] + Zz]; }, tp = q => tw([q[0] + r.cx[0], q[1], q[2] + r.cx[1]]);
     if (r.mouth) m.mouth = Object.fromEntries(Object.entries(r.mouth).map(([k, q]) => [k, { ...q, rim: { p: tw(q.rim.p), n: rv(q.rim.n) } }]));
     if (only != null && only !== mi) return; r.warns.forEach(warn); const own = m.fam === 'link' || m.fam === 'path';
-    for (const p of r.parts) { let g = own ? p.g : place(p.g, X, Y, Zz, rot); if (dr && !T.flat && !solo && !p.drape) { const c0 = midOf(g); g = place(g, 0, T.h(c0[0], c0[1]), 0, 0); } parts.push({ ...p, g, mod: mi }); }
+    for (const p of r.parts) { let g = own ? p.g : place(p.g, X, Y, Zz, rot); if (dr && !T.flat && !solo && !p.drape) { const c0 = midOf(g); g = place(g, 0, T.h(c0[0], c0[1]), 0, 0); } parts.push({ ...p, g: gq(g), mod: mi }); }
     if (m.cut && !solo) { const P = footOf(m), A = Math.abs(area2(P)) / 1e6; items.push({ name: 'Срезка и подсыпка площадки на склоне', mat: 'screw', qty: A * m.cut / 4, unit: 'м³', price: 780, stage: 0, mod: mi }); if (m.cut > 1.2) { items.push({ name: 'Подпорная стенка из габионов', mat: 'screw', qty: Math.sqrt(A) * m.cut / 2, unit: 'м³', price: 9800, stage: 1, mod: mi }); if (['pond', 'play', 'fire'].includes(m.fam) && m.cut > 2.5) warn(`${m.name || FAMS[m.fam].n}: перепад под площадкой ${m.cut.toFixed(1)} м. Уменьшите её или перенесите на ровное место`); } }
-    r.items.forEach(i => items.push({ ...i, mod: mi })); env.push(...r.env.map(e => ({ ...e, mod: mi }))); r.walls.forEach(w => walls.push({ ...w, mod: mi, O: tp(w.O), U: rv(w.U), N: rv(w.N) }));
-    for (const q of r.hull) { const v = own ? [q[0], 0, q[1]] : tw([q[0], 0, q[1]]); box[0] = Math.min(box[0], v[0]); box[2] = Math.min(box[2], v[2]); box[3] = Math.max(box[3], v[0]); box[5] = Math.max(box[5], v[2]); } if (r.hull.length) { box[1] = Math.min(box[1], r.y[0] + Y); box[4] = Math.max(box[4], r.y[1] + Y); }
-    mods[mi] = { ops: r.ops, truss: r.truss, shell: r.shell && { ...r.shell, V: r.shell.V.map(tw) }, plan: r.plan, found: r.found, fin: r.fin, cells: r.cells, fam: m.fam, p: r.p, cx: r.cx, name: m.name, id: m.id, at: m };
+    r.items.forEach(i => items.push({ ...i, mod: mi })); env.push(...r.env.map(e => ({ ...e, mod: mi }))); r.walls.forEach(w => walls.push({ ...w, mod: mi, O: tq(tp(w.O)), U: vq(rv(w.U)), N: vq(rv(w.N)) }));
+    for (const q of r.hull) { const v = tq(own ? [q[0], 0, q[1]] : tw([q[0], 0, q[1]])); box[0] = Math.min(box[0], v[0]); box[2] = Math.min(box[2], v[2]); box[3] = Math.max(box[3], v[0]); box[5] = Math.max(box[5], v[2]); } if (r.hull.length) { const Yq = Y + (B0 ? t0[1] : 0); box[1] = Math.min(box[1], r.y[0] + Yq); box[4] = Math.max(box[4], r.y[1] + Yq); }
+    mods[mi] = { ops: r.ops, truss: r.truss, shell: r.shell && { ...r.shell, V: r.shell.V.map(q => tq(tw(q))) }, plan: r.plan, found: r.found, fin: r.fin, cells: r.cells, fam: m.fam, p: r.p, cx: r.cx, name: m.name, id: m.id, at: m };
   };
   ms.forEach((m, i) => m.fam !== 'link' && one(m, i)); ms.forEach((m, i) => m.fam === 'link' && one(m, i));
   if (box[0] > box[3]) box.splice(0, 6, -3000, 0, -3000, 3000, 3000, 3000);

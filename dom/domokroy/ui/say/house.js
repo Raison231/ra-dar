@@ -36,9 +36,52 @@ export function opening(text, m) {
 }
 
 import { parse as wants } from '../../engine/rayon.js'; let target = null; const A = () => window.__app, picked = () => A().P.mods[A().act] || A().P.mods[0], mod = () => target && A().P.mods.includes(target) ? target : picked(), st = () => (document.querySelector('#askS')?.textContent || '').trim();
+// ---- Просьбы про здания: какая постройка, где стоит, что построить. Договор: update-2027/golos.md. Не зависит от окна, его зовёт и помощник.
+const PS = () => import('../../engine/plan-say/index.js'), OUTB = () => import('../../engine/outbuild/catalog.js').catch(() => null), NEWP = /(с нуля|нов(ый|ого) проект|нов(ый|ого) участ|с чистого листа|начн(и|ем) заново)/, TALK = /^(привет|здравствуй|добрый (день|вечер)|что ты (умеешь|можешь)|помоги|помощь|как (ты )?работа)/;
+const KEYS = ['mods', 'blds', 'main', 'site', 'city', 'snow', 'wind', 'sg', 'w0', 'yard'], flat = P => JSON.stringify(KEYS.map(k => P[k])), pln = (n, a, b, c) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? a : n % 10 > 1 && n % 10 < 5 && !(n % 100 > 10 && n % 100 < 15) ? b : c}`, up = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+export const examples = [
+  ['Построить', ['Баня из бревна 6 на 8: две парные, душевая, комната отдыха, рядом купель', 'Музей вокруг внутреннего двора', 'Теннисный корт за домом']],
+  ['Расставить', ['Поставь пять домов полукругом вокруг озера', 'Баню передвинь к воде и разверни к дому', 'Поменяй местами дом и баню']],
+  ['Изменить', ['Баню сделай побольше, крышу чёрной', 'Дом с четырьмя спальнями и гаражом', 'Убери беседку, вместо неё костёр']],
+];
+let PK = null, LASTF = null; PS().then(k => { PK = k; }).catch(() => {});
+export function things() { const a = A(); if (!a?.P || !PK) return null; const S = PK.makeScene(a.P, a.act), seen = new Set(); return S.L.filter(x => !['grove', 'link', 'path', 'fence'].includes(x.m.fam) && !seen.has(x.n) && seen.add(x.n)).slice(0, 14).map(x => ({ n: x.n, sel: x.id === S.act })); }
+export async function ask(text, ctx = {}) {
+  const a = A(); text = String(text || '').trim(); if (!a?.P || ctx.scope || !text && !ctx.photo || NEWP.test(norm(text))) return null; const K = await PS(), OUT = await OUTB(), env = { OUT, fields: houseFields, apply: houseApply, opening }, smp = a.sample, photo = ctx.photo;
+  if (photo && !smp) return null; K.learnOut(OUT); const P0 = a.P, was = flat(P0), S = K.makeScene(P0, a.act), pick = ctx.pick, ai = pick && pick.id === pick.name; if (ai) text = `${text}. ${pick.q} ${pick.name}`;
+  if (TALK.test(norm(text)) && text.length < 60) return { text: 'Скажите, что построить, поставить, передвинуть или изменить. Можно длинно и своими словами: я пойму, о какой постройке речь, и соберу даже то, чего нет в каталоге.', steps: [], run: async () => ({}) };
+  let AIR = null, AIX = null; let R = K.read(text, S, { fieldsOf: houseFields, pick, prev: LASTF }), why = '', soft = ''; if (pick && !ai) { const q = R.ops.filter(o => o.total || o.layout).pop(); if (pick.id === 'show') return { text: 'Хорошо, оставил как есть.', steps: [], run: async () => ({}) }; if (q && /^\d+$/.test(pick.id)) q.n = Math.max(1, +pick.id - (q.total ? 1 : 0)); R.ask = []; }
+  if (R.meta && !R.ops.length && !smp) return { text: 'Понял. Назовите постройку и что с ней сделать, остальное на участке не трону.', steps: [], run: async () => ({}) };
+  const dry = async r => { const x = await K.runOps(P0, r.ops, env); return { ...x, miss: [...new Set([...r.miss, ...x.miss])] }; }; let X = R.ops.length ? await dry(R) : null; const ER = R, EX = X;
+  const unsure = !R.ops.length || R.miss.length || X?.miss.length || R.ops.some(o => o.guess) || text.length > 140 || photo || R.ops.some(o => ['build', 'use', 'reform'].includes(o.op)); if (ctx.signal?.aborted) return null;
+  const noKey = window.domKey && !window.domKey.has() && !photo && X?.log.length; // на домене без ключа: поняли сами, окно ключа не показываем
+  if (smp && !noKey && ctx.ai !== 'never' && (unsure || ctx.ai === 'always') && !(pick && !ai)) {
+    ctx.say?.(photo ? 'Смотрю фото и продумываю…' : 'Продумываю, что и где поставить…');
+    try { const act = P0.mods.find(m => m.id === S.act && !isSite(m)) || S.main?.m || P0.mods[0], raw = await smp.json(K.prompt(text, S, { fields: houseFields(P0, act), hist: ctx.hist || [], photo: !!photo, draft: R }), { modelTier: 'complex', cache: false, signal: ctx.signal, ...(photo ? { images: [photo] } : {}) }), C = K.clean(raw, S); if (C.ops.length || C.ask.length) { const Y = C.ops.length ? await dry({ ops: C.ops, miss: C.miss }) : null; if (Y?.log.length || C.ask.length || !X?.log.length) { R = C; X = Y; why = C.why; AIR = C; AIX = Y; } } else if (C.miss.length && !X?.log.length) return { text: why || C.why || 'Это сделать пока нельзя.', steps: [], miss: C.miss.join(', '), run: async () => ({}) }; }
+    catch (e) { if (ctx.signal?.aborted || e?.name === 'AbortError') throw e; console.warn('ask', e); if (photo && !X?.log.length) throw e; soft = 'Нейросеть не ответила, понял просьбу сам.'; }
+  }
+  if (flat(a.P) !== was) return ask(text, { ...ctx, pick: undefined }); // пока думали, проект изменили руками
+  if (!X?.log.length) return R.ask.length ? { text: why, steps: [], ask: R.ask, run: async () => ({}) } : X && R.ops.length && X.miss.length ? { text: 'Ничего не поменял.', steps: [], miss: X.miss.join(', '), run: async () => ({}) } : null;
+  const by = new Map(); for (const l of X.log) { if (!by.has(l.op)) by.set(l.op, []); by.get(l.op).push(l); }
+  const steps = [...by].map(([i, L]) => { const o = R.ops[i], set = o?.op === 'set' && L.length > 1 || o?.op === 'set' && L[0].a, h = L[0].n.split(': ')[0]; return { id: String(i), n: set ? h : L[0].n, sub: set ? `изменить: ${L.map(l => l.n.includes(': ') ? l.n.split(': ').slice(1).join(': ') : l.b).join(', ')}` : L.map(l => l.b).filter(Boolean).join('; ').replace(/^[\s.]+/, '') }; });
+  const gone = P0.mods.filter(m => !isSite(m) && !X.P.mods.some(q => q.id === m.id)).length, kept = R.ops.some(o => ['remove'].includes(o.op)), born = R.ops.reduce((s, o) => s + (o.op === 'build' ? o.n || 1 : 0), 0), confirm = kept && gone > 2 || born > 12;
+  const word = L => { const c = { b: 0, s: 0, m: 0, r: 0 }; L.forEach(i => { const o = R.ops[i]; if (['build', 'copy'].includes(o.op)) c.b += o.n || 1; else if (o.op === 'site') c.s++; else if (o.op === 'remove') c.r++; else if (['place', 'turn', 'arrange', 'swap'].includes(o.op)) c.m++; }); return [c.b && `поставил ${pln(c.b, 'постройку', 'постройки', 'построек')}`, c.s && 'дополнил участок', c.m && 'переставил', c.r && 'убрал лишнее'].filter(Boolean).join(', '); };
+  return {
+    text: [why, soft].filter(Boolean).join(' '), steps, ...(confirm ? { confirm: true } : {}), ...(R.ask.length ? { ask: R.ask } : {}), ...(X.miss.length ? { miss: X.miss.join(', ') } : {}),
+    async run(ids) {
+      const use = new Set((ids || steps.map(s => s.id)).map(String)), all = steps.every(s => use.has(s.id)), same = flat(a.P) === was, ops = all ? R.ops : R.ops.filter((o, i) => use.has(String(i)) || !by.has(i)); const Z = all && same ? X : await K.runOps(a.P, ops, env); if (!Z.log.length) return { text: 'Ничего не поменял.', miss: Z.miss.join(', ') };
+      const { findB, buildings } = await import('../../engine/buildings.js'), at = i => { try { a.act = i; return true; } catch { return false; } }; if (a.act >= Z.P.mods.length && !at(0)) { const b = buildings(a.P).sort((x, y) => x.mods[0] - y.mods[0])[0]; try { if (b) a.pick?.(b.id); } catch { /* выбор не обязателен */ } }
+      const nb = new Set(Z.focus.map(f => findB(Z.P, f)?.id).filter(Boolean)).size, many = nb > 1; const P0copy = structuredClone(a.P); a.change(() => { const P = a.P; for (const k of KEYS) if (Z.P[k] === undefined) delete P[k]; else P[k] = structuredClone(Z.P[k]); if (a.act >= P.mods.length) at(0); }, { keep: !many }); LASTF = Z.focus; const f = Z.focus.find(f => findB(a.P, f)), b = f && findB(a.P, f); try { if (b && !many) a.pick?.(b.id); } catch (e) { console.warn(e); }
+      const variants = { text, before: P0copy, engine: EX?.log.length ? { ops: ER.ops, P: EX.P, miss: EX.miss } : null, ai: AIX?.log.length ? { ops: AIR.ops, P: AIX.P, miss: AIX.miss, why } : null, used: AIX ? 'ai' : 'engine' }; try { dispatchEvent(new CustomEvent('dk:said', { detail: variants })); } catch { /* вне страницы */ }
+      const rows = Z.log.filter(l => l.a && l.b && !['как было', 'было'].includes(l.a)).map(l => ({ n: l.n, a: l.a, b: l.b })).slice(0, 24), did = word(R.ops.map((_, i) => i).filter(i => by.has(i) && use.has(String(i)))), miss = [...new Set([...(all ? X.miss : Z.miss)])].join(', ');
+      return { text: [why || (did ? up(did) + '.' : 'Готово.'), soft, ...(Z.notes || []).slice(0, 3).map(n => up(n).replace(/\.?$/, '.'))].filter(Boolean).join(' '), rows, ...(miss ? { miss } : {}), focus: Z.focus, variants };
+    },
+  };
+}
 export default {
+  ask, things, examples,
   what: 'дом', hints: ['Сделай дом шире на метр и добавь террасу', 'Панорамное окно слева', 'Стены из бревна, крыша чёрная', 'Добавь баню и озеро рядом'], start: [],
-  on: () => A()?.act != null, ready: () => !!A()?.P, name: () => A()?.P?.name || 'дом', sample: () => A()?.sample, fields: () => houseFields(A().P, mod()), at: () => A().P.mods.length > 1 ? mod().name || FAMS[mod().fam].n : '',
+  on: () => A()?.act != null, ready: () => !!A()?.P, name: () => A()?.P?.name || 'дом', sample: () => A()?.sample, fields: () => houseFields(A().P, mod()).filter(f => f.k !== 'p.use'), at: () => A().P.mods.length > 1 ? mod().name || FAMS[mod().fam].n : '',
   // Выбрано озеро, а просят «крышу чёрную»: речь о доме
   reset() { target = null; }, retarget() { const P = A().P; if (!isSite(picked())) return false; target = P.mods.find(m => !isSite(m)) || null; return !!target; },
   inGroup: g => g.id === 'modBox' ? houseFields(A().P, mod()).map(f => f.k).filter(k => k.startsWith('p.')) : /^Место на участке/.test(g.firstElementChild?.textContent) ? ['m.x', 'm.z', 'm.rot'] : [],

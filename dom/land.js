@@ -36,8 +36,14 @@
 
   // Шапка и строка браузера берут цвет раздела, который сейчас под ними
   const secs = $$('main>section'), head = $('header'), tryBtn = $('[data-try]'); let hk = 0, hero = window.PAGE ? $('meta[name=theme-color]').content : '#ffc52e';
-  const paint = c0 => { if (typeof c0 === 'string') hero = c0; hk = 0; const y = head.offsetHeight, s = secs.filter(q => !q.hidden && q.getBoundingClientRect().top <= y).pop() || secs[0], bg = getComputedStyle(s).backgroundColor, c = s.matches('.hero') ? hero : /, 0\)$|^transparent/.test(bg) ? '' : bg; head.style.setProperty('--h', c || 'var(--bg)'); head.classList.toggle('pl', !c); $('meta[name=theme-color]').content = c || getComputedStyle(document.body).backgroundColor; };
-  addEventListener('scroll', () => { if (!hk) hk = requestAnimationFrame(paint); }, { passive: true });
+  // Safari 26 не читает theme-color: берёт цвет полосы у закреплённого сверху элемента и перечитывает его, только когда такой элемент появился заново.
+  // Поэтому при смене цвета тонкая полоска (выше 10px, иначе Safari её не видит) и meta вставляются заново, а не перекрашиваются. Переходов у цвета шапки нет.
+  let tip, was = ''; const root = document.documentElement;
+  const tint = (c, again) => { root.style.backgroundColor = scrollY < innerHeight ? c : ''; if (c === was && !again) return; was = c; const m = el('meta'); m.name = 'theme-color'; m.content = c; $$('meta[name=theme-color]').forEach(n => n.remove()); document.head.append(m); tip?.remove(); tip = el('div', null, 'tip'); tip.setAttribute('aria-hidden', 'true'); tip.style.backgroundColor = c; document.body.prepend(tip); };
+  const paint = (c0, again) => { if (typeof c0 === 'string') hero = c0; hk = 0; const y = head.offsetHeight, s = secs.filter(q => !q.hidden && q.getBoundingClientRect().top <= y).pop() || secs[0], bg = getComputedStyle(s).backgroundColor, c = s.matches('.hero') ? hero : /, 0\)$|^transparent/.test(bg) ? '' : bg; head.style.setProperty('--h', c || 'var(--bg)'); head.classList.toggle('pl', !c); tint(c || getComputedStyle(document.body).backgroundColor, again); };
+  const fresh = () => document.hidden || paint(0, 1);
+  addEventListener('scroll', () => { if (!hk) hk = requestAnimationFrame(() => paint()); }, { passive: true });
+  addEventListener('pageshow', fresh); addEventListener('resize', () => paint()); document.addEventListener('visibilitychange', fresh); matchMedia('(prefers-color-scheme:dark)').addEventListener('change', fresh);
   if (!window.PAGE) { // Главная
     const K = { car: ['Багги «Дюна», 314 деталей', 'Багги, разобранный на детали', '#ffc52e', 'cars'], house: ['Барнхаус 60 м², 1182 детали', 'Дом, разобранный на детали', '#8fd0f0', 'house'], item: ['Стул из фанеры, 8 деталей и крепёж', 'Стул, разобранный на детали', '#ff8f6b', 'items'] };
     const F = { car: new Frames('car', 21), house: new Frames('house', 21), item: new Frames('item', 21), build: new Frames('build', 29) }, H = new Show($('#cv'), $('#ex'), .5);

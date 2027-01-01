@@ -13,8 +13,8 @@ export const norm = s => String(s ?? '').toLowerCase().replace(/ё/g, 'е').repl
 const stem = w => w.replace(/(ыми|ими|ого|его|ому|ему|ый|ий|ой|ая|яя|ое|ее|ые|ие|ую|юю|ым|им|ых|их|ей)$/, '');
 export function same(a, b) { if (a === b) return true; if (/\d/.test(a + b)) return false; const x = Math.min(a.length, b.length), y = Math.max(a.length, b.length); if (x < 3) return false; const sa = stem(a), sb = stem(b); if (sa.length > 2 && sa === sb) return true; let p = 0; while (p < x && a[p] === b[p]) p++; return p >= Math.max(3, x - 2, x * .7) && y - p <= (x < 5 ? 2 : 4); }
 const begins = (w, l) => l.some(q => w === q || q.length > 3 && w.startsWith(q));
-const words = s => norm(s).replace(/[^a-zа-я0-9.\- ]/g, ' ').split(/\s+/).map(w => w.replace(/^[.-]+|[.-]+$/g, '')).filter(Boolean);
-function numbers(w) { // слова-числа в цифры: «двести пятьдесят» → 250, «полтора» → 1.5
+export const words = s => norm(s).replace(/[^a-zа-я0-9.\- ]/g, ' ').split(/\s+/).map(w => w.replace(/^[.-]+|[.-]+$/g, '')).filter(Boolean);
+export function numbers(w) { // слова-числа в цифры: «двести пятьдесят» → 250, «полтора» → 1.5
   const out = []; for (let i = 0; i < w.length; i++) { let v = null, j = i, last = 1e9; while (j < w.length && w[j] in NUM && NUM[w[j]] < last && (v == null || last >= 20)) { v = (v || 0) + NUM[w[j]]; last = NUM[w[j]] >= 100 ? 100 : NUM[w[j]] >= 20 ? 20 : 1; j++; } if (v != null && /^тысяч/.test(w[j] || '')) { v *= 1000; j++; let r = 0; while (w[j] in NUM) r += NUM[w[j++]]; v += r; } if (v == null && /^тысяч/.test(w[i]) && !/^\d/.test(out.at(-1) || '')) { v = 1000; j = i + 1; } if (w[i] === 'полтора' || w[i] === 'полторы') { v = 1.5; j = i + 1; } if (v != null) { out.push(String(v)); i = j - 1; } else if (/^тысяч/.test(w[i])) out[out.length - 1] = String(out.at(-1) * 1000); else out.push(w[i]); } return out;
 }
 // Сколько слов фразы нашлось в просьбе; null, если не все

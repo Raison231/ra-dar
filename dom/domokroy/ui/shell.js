@@ -1,5 +1,6 @@
 // Общая оболочка всех режимов: шторка со свайпами на телефоне, нижнее меню, сворачиваемые настройки, листы поверх экрана, установка на телефон.
 // Договор для режимов: /mnt/project-files/update-2027/interface.md
+import './tint.js';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const phoneQ = matchMedia('(max-width:820px)'), calm = matchMedia('(prefers-reduced-motion:reduce)');
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));

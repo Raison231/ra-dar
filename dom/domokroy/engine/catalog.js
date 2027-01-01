@@ -2,6 +2,7 @@
 import { more } from './presets.js';
 import { villa } from './villa.js';
 import { MORE, LIFE } from './materials.js';
+import { MATS_OUT, FAMS_OUT, DEF_OUT } from './outbuild/mats.js';
 // Цены редактируются в интерфейсе. src:'p' — из открытых прайсов 2026 г., src:'e' — ориентир, замените своими.
 
 export const MATS = {
@@ -63,7 +64,7 @@ export const MATS = {
   flame:   { n: 'Огонь', dens: 0, unit: 'шт', price: 0, src: 'e', col: 0xff8a2a }, flame2: { n: 'Огонь', dens: 0, unit: 'шт', price: 0, src: 'e', col: 0xffc04a }, fl1: { n: 'Цветы', dens: 0, unit: 'шт', price: 0, src: 'e', col: 0xe06a8a }, fl2: { n: 'Цветы', dens: 0, unit: 'шт', price: 0, src: 'e', col: 0xf2d05a }, fl3: { n: 'Цветы', dens: 0, unit: 'шт', price: 0, src: 'e', col: 0xa98be0 },
 };
 
-Object.assign(MATS, MORE); for (const k in LIFE) MATS[k].life = LIFE[k];
+Object.assign(MATS, MORE, MATS_OUT); for (const k in LIFE) MATS[k].life = LIFE[k];
 
 export const WALLS = {
   frame:  { n: 'Каркас', sub: 'стойки 45 мм + утеплитель', D: 145, opts: [95, 145, 195, 245], fam: 'wood' },
@@ -201,6 +202,7 @@ export const FAMS = {
   path: { n: 'Дорожка', d: 'Гравий, доска, плиты, ручей', site: 1, g: 'land' }, zone: { n: 'Покрытие', d: 'Песок, гравий, газон, луг', site: 1, g: 'land' }, grove: { n: 'Деревья', d: 'Лес, хвойные, пальмы, кусты', site: 1, g: 'land' }, hill: { n: 'Холм', d: 'Рельеф уступами', site: 1, g: 'land' }, fence: { n: 'Забор', d: 'По границе участка', site: 1, g: 'land' },
 };
 
+Object.assign(FAMS, FAMS_OUT);
 const F = (wall, u, type, floor = 0) => ({ wall, u, type, floor });
 export const DEFAULTS = {
   house: { W: 6000, L: 8000, H: 2700, floors: 1, tside: 'front', balcony: 0, wall: 'frame', D: 145, sys: {}, form: 'gable', pitch: 40, eave: 400, over: 300, step: 600, found: 'piles', clad: 'vert', inner: true, roof: 'metal', insul: true, terrace: 0, stair: false, tint: 0, roofTint: 0 },
@@ -217,6 +219,7 @@ export const DEFAULTS = {
   fire: { R: 3000, pit: 480, seats: 5, seat: 'bench', ground: 'gravel', flame: true }, gazebo: { n: 6, R: 2200, H: 2300, pitch: 30, eave: 450, rail: true, fill: 'table', roof: 'shingle', roofTint: 0 }, canopy: { W: 3200, L: 5600, H: 2400, pitch: 8, eave: 300, roof: 'metal', floor: 'gravel', roofTint: 0 }, deck: { W: 4000, L: 3000, h: 300, rail: false, beds: 0 }, play: { R: 4000, sand: true, swing: true, tower: true, ground: 'sand' }, platform: { W: 6400, L: 6400, H: 2700, rail: true, stairs: true, trees: 2 },
   path: { from: null, to: null, via: [], pts: null, closed: false, w: 1400, mat: 'gravel', lamps: false }, zone: { rx: 5000, rz: 4000, shape: 'free', mat: 'sand', seed: 2 }, grove: { n: 7, R: 4200, h: 7500, kind: 'mix', seed: 1 }, hill: { rx: 5000, rz: 4000, h: 900, seed: 5 }, fence: { W: 40000, L: 30000, H: 1100, kind: 'ranch', gate: 3600 },
 };
+Object.assign(DEFAULTS, DEF_OUT);
 export const mod = (fam, p = {}, openings = [], x = 0, z = 0, rot = 0) => ({ id: newId(), fam, x, z, rot, p: { ...structuredClone(DEFAULTS[fam]), ...p }, openings });
 let nid = 0; export const newId = () => 'm' + Date.now().toString(36).slice(-5) + (nid++).toString(36);
 export const isSite = m => !!(FAMS[m.fam].site || FAMS[m.fam].link);

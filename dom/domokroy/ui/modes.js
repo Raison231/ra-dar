@@ -6,6 +6,7 @@ export const MODES = [
   { id: 'obust', n: 'Обустройство', src: './interior.js', key: 'interior', on: 1 },
   { id: 'veshchi', n: 'Мои вещи', src: './veshchi.js', key: 'things', stay: 1, scene: './assets/house.js', on: 1 },
   { id: 'uchastok', n: 'Участок', src: './yard/index.js', key: 'yard', stay: 1, stage: 1, scene: './yard/scene.js', on: 1 },
+  { id: 'postroyki', n: 'Постройки', src: './outbuild/index.js', key: '_out', stage: 1, on: 1 },
   { id: 'syomka', n: 'Съёмка', src: './film.js', key: 'films', stay: 1, on: 1 },
   { id: 'proekt', n: 'Страница проекта', src: './sales.js', key: 'sales', stay: 1, on: 1 },
 ];

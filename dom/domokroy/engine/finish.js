@@ -4,7 +4,7 @@ import { insetLoop } from './walls.js';
 import { isSlab, OPENINGS } from './catalog.js';
 import { FINISH } from './materials.js';
 import { hasRooms, roomsOf, lay, baysOf, bayPoly } from './rooms.js';
-const FX = [1, 0, 0], FY = [0, 0, -1], WET = new Set(['bathroom', 'shower', 'wc', 'hamam', 'laundry', 'sauna', 'tech']);
+const FX = [1, 0, 0], FY = [0, 0, -1], WET = new Set(['bathroom', 'shower', 'wc', 'hamam', 'laundry', 'sauna', 'tech', 'steam', 'snow', 'wash', 'plunge', 'pool', 'dress']);
 const box = (a, b, c, d) => [[a, b], [c, b], [c, d], [a, d]], ar = l => Math.abs(area2(l));
 export const wetRoom = u => WET.has(u);
 // Комнаты с контуром чистового пола

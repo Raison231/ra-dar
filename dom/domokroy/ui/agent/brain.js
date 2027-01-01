@@ -1,0 +1,31 @@
+// Ход работы агента: понять, выполнить по шагам, при нужде посмотреть на экран ещё раз. Ничего не рисует, всё сообщает через ui.
+import { read } from '../../engine/agent/parse.js'; import { prompt, step } from '../../engine/agent/prompt.js'; import * as T from './tools.js';
+import { PLACES } from '../../engine/agent/parse.js';
+const NAME = s => { const g = s.args || {}; return { 'app.go': `Открываю «${PLACES.find(p => p[0] === g.to)?.[1] || g.to}»`, 'app.open': `Открываю проект${s.n ? ` «${s.n}»` : ''}`, 'app.new': 'Собираю новое', 'app.template': 'Беру готовый шаблон', 'app.edit': 'Меняю: ' + String(g.text || '').slice(0, 70), 'app.select': 'Нахожу и выделяю', 'app.detail': 'Открываю карточку детали', 'app.find': 'Ищу', 'app.look': 'Поворачиваю вид', 'app.layer': 'Меняю слои', 'app.assemble': 'Запускаю сборку', 'app.facts': 'Считаю', 'app.read': 'Читаю экран', 'app.press': `Нажимаю${g.label ? ` «${String(g.label).slice(0, 40)}»` : ''}`, 'app.set': 'Ставлю значение', 'app.file': 'Готовлю файл', 'app.rename': 'Переименовываю', 'app.delete': 'Удаляю проект', 'app.undo': 'Отменяю', 'app.redo': 'Повторяю' }[s.a] || T.byId(s.a)?.d || 'Делаю'; };
+// ui: { step({ n, state, text }) → строка, confirm(текст) → bool, choose(вопрос, варианты) → индекс | -1, say(строка) }
+export async function run(text, { ui, signal, hist = [] }) {
+  const done = [], mark = { tab: '', id: null, before: '', n: 0 }; let last = null, answer = '', list = null, help = 0;
+  const exec = async s => {
+    const q = T.asks(s); if (q && !await ui.confirm(q + '?')) { done.push({ ...s, ok: false, text: 'человек отказался' }); answer = 'Хорошо, не трогаю.'; return { ok: false, stop: 1, text: answer }; }
+    const row = ui.step({ n: NAME(s), state: 'run' }), k = T.byId(s.a)?.kind, b = T.snapshot(), id = T.openId(), t0 = T.tab(); let r = await T.run(s, { signal, hist, say: x => ui.say(x) });
+    while (r.ask && !signal.aborted) { const i = await ui.choose(r.ask.q, r.ask.list.map(x => x[1])); if (i < 0) { r = { ok: false, stop: 1, text: 'Хорошо, не трогаю.' }; break; } r = await r.pick(r.ask.list[i]); } if (r.confirm && !signal.aborted) r = await ui.confirm(r.text.replace(/[.?]$/, '') + '?', r.confirm.steps?.map(x => [x.n, x.sub].filter(Boolean).join(': '))) ? await r.go().catch(e => ({ ok: false, text: 'Не получилось: ' + (e?.message || e) })) : { ok: false, stop: 1, text: 'Хорошо, не трогаю.' };
+    if (k !== 'undo' && !r.fresh && T.openId() === id && T.snapshot() !== b && ['edit', 'press', 'danger'].includes(k)) { if (!mark.n || mark.id !== id || mark.tab !== T.tab()) Object.assign(mark, { tab: T.tab(), id, before: t0 === T.tab() ? b : '', n: 0 }); mark.n++; }
+    row({ state: r.ok ? 'ok' : 'no', text: r.text }); done.push({ a: s.a, args: s.args, ok: r.ok, text: r.text }); last = r; if (r.list) list = r.list; if (r.help || ['app.facts', 'app.read'].includes(s.a)) help = 1; return r;
+  };
+  const sample = T.sample(), plan = read(text, T.env()), weak = s => ['app.find', 'app.press'].includes(s.a); let need = false;
+  if (!sample || !plan.some(weak)) for (const s of plan) { if (signal.aborted) break; const r = await exec(s); if (r.stop) return end(); if (r.leave) return end(); if (!r.ok || r.miss && sample) { need = true; break; } } else need = true;
+  if (need && sample && !signal.aborted) {
+    let left = 7; for (; left > 0 && !signal.aborted; left--) {
+      ui.say(done.length ? 'Смотрю, что получилось' : 'Думаю, как это сделать'); let o; try { o = step(await sample.json(prompt({ text, hist, obs: T.observe(), tools: T.all(), done, left }), { modelTier: 'complex', cache: false, signal }), new Set(T.all().map(t => t.id))); } catch (e) { if (signal.aborted) break; answer = e?.code === 'rate_limited' ? 'Нейросеть занята, попробуйте через минуту.' : e?.code === 'not_granted' ? 'Нейросеть не подключена, поэтому понимаю только простые просьбы.' : 'Нейросеть не ответила. ' + (last && !last.ok ? last.text : 'Попробуйте сказать короче.'); return end(false); }
+      if (o.ask.length) { const i = await ui.choose(o.say || 'Уточните', o.ask); if (i < 0) { answer = 'Хорошо, не трогаю.'; return end(); } done.push({ a: 'ответ человека', args: { на: o.say }, ok: true, text: o.ask[i] }); continue; }
+      if (o.bad.length && !o.steps.length) { done.push({ a: o.bad[0], ok: false, text: 'такого действия нет' }); continue; }
+      answer = ''; let fail = false; for (const s of o.steps) { if (signal.aborted) break; const r = await exec(s); if (r.stop || r.leave) return end(); if (!r.ok) { fail = true; break; } } if (o.done && !fail) { answer = o.say; break; } if (!o.done && o.say) ui.say(o.say);
+    }
+    if (!left && !answer) answer = 'Сделал часть. ' + (last?.text || '');
+  }
+  return end();
+  function end(ok) { const good = done.filter(d => d.ok); if (signal.aborted) answer = good.length ? 'Остановился. Сделал: ' + good.map(d => d.text).join(' ') : 'Остановил, ничего не менял.'; const t = answer || (last && !last.ok ? [...good.map(d => d.text), last.text].join(' ') : good.map(d => d.text).join(' ')) || 'Не понял. Скажите иначе.'; return { ok: ok ?? (!!last?.ok || !!good.length), text: t, undo: mark.n ? mark : null, list, help, rows: last?.rows, detail: last?.detail, weak: !sample && !last?.ok }; }
+}
+// Для окна красного микрофона: берёт только переходы, поиск, вид и вопросы. Правки возвращает разделу (null)
+export function planFor(text) { const L = read(text, T.env()), mine = s => ['app.go', 'app.open', 'app.select', 'app.look', 'app.layer', 'app.assemble', 'app.facts'].includes(s.a); if (!L.length || !L.some(mine) || L.some(s => !mine(s) && s.a !== 'app.edit')) return null; if (L[0].a === 'app.edit' && L.length === 1) return null;
+  return { text: '', steps: L.map((s, i) => ({ id: 's' + i, n: NAME(s) })), run: async ids => { const out = [], miss = []; let rows = [], focus; for (const [i, s] of L.entries()) if (!ids || ids.includes('s' + i)) { let r = await T.run(s, {}); if (r.confirm) r = { ok: false, text: 'Большую перестройку попросите отдельно.' }; if (r.ask) r = { ok: false, text: r.ask.q }; (r.ok ? out : miss).push(r.text); if (r.rows) rows = r.rows; if (r.focus) focus = r.focus; if (!r.ok) break; } return { text: out.join(' '), rows, focus, ...(miss.length ? { miss: miss.join(' ') } : {}) }; } }; }
