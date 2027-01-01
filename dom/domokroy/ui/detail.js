@@ -6,7 +6,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const url = u => /^(https?:\/\/|#)/.test(u) ? esc(u) : '#', nf = v => Number(v).toLocaleString('ru-RU', { maximumFractionDigits: 2 });
 const REG = {}; let open = null; // { ns, mark, card, sheet, list, trail, view }
 
-export function registerDetails(ns, fn) { REG[ns] = async mark => { const c = await fn(mark); return c && !c.title && c.name ? adapt(c) : c; }; }
+let EXT = null; const ext = () => EXT ||= import('./prices/buy.js').then(m => m.enrich).catch(() => (n, k, c) => c); // цены и магазины в карточке: ui/prices/buy.js
+export function registerDetails(ns, fn) { REG[ns] = async mark => { let c = await fn(mark); if (c && !c.title && c.name) c = adapt(c); try { return (await ext())(ns, mark, c); } catch (e) { console.warn(e); return c; } }; }
 // Карточки домов и предметов приходят в формате engine/partcard.js, приводим к общему виду
 function adapt(c) {
   const s = v => String(v ?? ''), m = c.mats || [], cur = m.find(q => q.cur);
@@ -53,7 +54,7 @@ function html(c, i, n) {
   ${sec('Проверка нагрузкой', (c.calc || []).map(calcRow).join(''))}${sec('Датчики', c.sensors?.length ? `<div class="dt-l">${c.sensors.map(s => `<div><b>${esc(s.name)}</b><em>${esc(s.value)}</em>${s.how ? `<small>${esc(s.how)}</small>` : ''}</div>`).join('')}</div>` : '')}
   ${sec('С чем соединяется', c.joins?.length ? `<div class="dt-l">${c.joins.map(j => `<button data-j="${esc(j.mark)}"><b>${esc(j.name)}</b><em>${esc(j.mark)}</em>${j.how ? `<small>${esc(j.how)}</small>` : ''}</button>`).join('')}</div>` : '')}
   ${sec('Как сделать', c.make?.length ? `<ol class="dt-o">${c.make.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : '')}
-  ${sec('Где взять', c.buy ? `<p><b>${esc(c.buy.price || '')}</b> ${esc(c.buy.note || '')}</p><div class="btns">${(c.buy.links || []).map(([n, u]) => `<a class="btn" href="${url(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join('')}</div>` : '')}
+  ${sec('Где взять', c.buy ? `<p><b>${esc(c.buy.price || '')}</b> ${esc(c.buy.note || '')}</p><div class="btns">${c.buy.open ? '<button class="btn go" data-buyopen>Где купить рядом</button>' : ''}${(c.buy.links || []).map(([n, u]) => `<a class="btn" href="${url(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join('')}</div>` : '')}
   ${sec('Файлы', c.files?.length ? `<div class="btns">${c.files.map((q, k) => `<button class="btn" data-f="${k}">${esc(q.name)}</button>`).join('')}</div>` : '')}
   ${c.actions?.length ? `<div class="dt-a">${c.actions.map((q, k) => `<button class="btn ${q.main ? 'go' : ''}" data-act="${k}">${esc(q.label)}</button>`).join('')}</div>` : ''}`;
 }
@@ -69,7 +70,7 @@ const busy = async f => { const o = open; o.sheet.el.classList.add('busy'); awai
 function go(d) { const o = open, n = o.list[o.list.indexOf(o.mark) + d]; if (n == null || o.list.indexOf(o.mark) < 0) return; o.trail = []; Promise.resolve(REG[o.ns](n)).then(c => { if (open !== o || !c) return; paint(n, c); if (!matchMedia('(prefers-reduced-motion:reduce)').matches) o.sheet.body.firstElementChild.animate([{ transform: `translateX(${d * 60}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' }); }); }
 function click(e) {
   const b = e.target.closest('button'); if (!b || !open) return; const c = open.card, d = b.dataset;
-  if (d.d === 'back') return show(open.trail.pop(), { back: true }); if (d.d) return go(d.d === 'next' ? 1 : -1); if (d.j != null) return show(d.j);
+  if ('buyopen' in d) return void c.buy.open(); if (d.d === 'back') return show(open.trail.pop(), { back: true }); if (d.d) return go(d.d === 'next' ? 1 : -1); if (d.j != null) return show(d.j);
   if ('mat' in d) { if (b.getAttribute('aria-pressed') !== 'true') busy(() => c.onMaterial?.(d.v)); return; } if (d.o != null) return busy(() => c.onOption?.(d.o, d.v));
   if (d.f != null) return void Promise.resolve(c.files[+d.f].run?.()).catch(console.error); if (d.act != null) { const a = c.actions[+d.act]; if (a.close) open.sheet.close(); a.run?.(); }
 }
