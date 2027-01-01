@@ -111,7 +111,9 @@ const L = [
   ['wrong-5', 'secret', 1, 'hammer', 'Крыша раньше стен', 'Пять ошибок за одну сборку. Смело! Зато теперь запомнится.', 'Ошибитесь 5 раз в одной сборке', S => S.c.clumsy, 1, { sec: 1 }],
   ['half-collection', 'secret', 4, 'trophy', 'Половина сундука', 'Половина коллекции собрана. Вторая уже нервничает.', 'Откройте половину ачивок', S => n(Object.keys(S.got).filter(k => BY[k] && k !== 'half-collection')), 43, { sec: 1 }]
 ];
-export const ACH = L.map(([id, g, tier, ico, t, say, how, f, goal, o = {}]) => ({ id, g, tier, ico, t, say, how, f, goal, xp: TIERS[tier].xp, ...o }));
+// Подсказка к секретной, пока она закрыта
+const HINT = { 'new-year': 'Связана с одним праздником', 'no-openings': 'Дом, из которого не выйти', skids: 'Дом, который может уехать', hobbit: 'Вход для невысоких путешественников', 'wrong-5': 'Даётся за упорство, а не за точность', 'half-collection': 'Для настоящих коллекционеров' };
+export const ACH = L.map(([id, g, tier, ico, t, say, how, f, goal, o = {}]) => ({ id, g, tier, ico, t, say, how, f, goal, xp: TIERS[tier].xp, hint: HINT[id], ...o }));
 export const BY = Object.fromEntries(ACH.map(a => [a.id, a])); BY['half-collection'].goal = Math.ceil(ACH.length / 2);
 
 const DAY = 864e5, key = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

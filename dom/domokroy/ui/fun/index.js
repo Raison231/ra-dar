@@ -1,11 +1,11 @@
 // Ачивки и экран сборки. Подключается одной строкой в index.html: <script type="module" src="ui/fun/index.js"></script> (после ui/app.js).
 // Соседям: dispatchEvent(new CustomEvent('fun', { detail: { k: 'имя', n: 1 } })). Договор: /mnt/project-files/update-2027/fun.md
 import { store } from '../store.js';
-import { openSheet } from '../shell.js';
+import { openScreen } from './screen.js';
 import * as modes from '../modes.js';
 import { norm } from '../../engine/terrain.js';
 import { newProject, PRESETS } from '../../engine/catalog.js';
-import { ACH, BY, GROUPS, TIERS, check, dayKey, empty, facts, level, merge, progress, unlock, xp } from '../../engine/fun/core.js';
+import { ACH, BY, check, dayKey, empty, facts, level, merge, progress, unlock, xp } from '../../engine/fun/core.js';
 import { CSS, icon, medal } from './css.js';
 import { building, initBuild, opts } from './build.js';
 
@@ -57,6 +57,7 @@ addEventListener('domp-auth', pull);
 // Обёртка нулевой высоты держит место в верхнем слое, сама карточка всегда по высоте текста (кнопка-popover в Safari растягивалась на весь экран)
 const Q = []; let on = null, nt = 0, hush = null;
 function celebrate(l, lv) {
+  dot(); if (local('note', '1') !== '1') return;
   if (l.length > 3) { const t = l.reduce((a, b) => b.tier > a.tier ? b : a); Q.push({ a: t, t: `Открыто ачивок: ${l.length}`, s: 'Посмотрите, что уже собрано', lv }); } else for (const a of l) Q.push({ a, t: a.t, s: a.say, x: a.xp, go: a.id });
   if (lv) Q.push({ a: { tier: 4, ico: 'trophy' }, t: `Новый уровень: ${lv.n}`, s: lv.next ? `До следующего ещё ${lv.to - lv.x} опыта` : 'Выше только небо' }); next();
 }
@@ -70,30 +71,28 @@ function next() {
   c.onkeydown = e => { if (e.key === 'Enter') { off(); open(q.go); } if (e.key === 'Escape') { e.stopPropagation(); off(); } };
 }
 
-// ---------- коллекция ----------
-let sheet = null; const num = v => Number(v).toLocaleString('ru-RU', { maximumFractionDigits: 1 });
-function card(a) {
-  const at = S.got[a.id], hid = a.sec && !at, p = progress(a, S, F), many = !at && !hid && a.goal > 1;
-  return `<li class="${at ? '' : 'lock'}">${medal(a, !at)}<div><b>${hid ? 'Секретная' : esc(a.t)}</b><p>${hid ? 'Откроется сама, когда случится' : esc(at ? a.say : a.how)}</p>${many ? `<i class="fun-bar" style="--k:${p.k}"></i>` : ''}<small>${at ? `${TIERS[a.tier].n}, +${a.xp}. ${new Date(at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}` : many ? `${num(p.v)} из ${num(a.goal)}, ${TIERS[a.tier].n.toLowerCase()}, +${a.xp}` : `${TIERS[a.tier].n}, +${a.xp}`}</small></div></li>`;
+// ---------- экран ачивок ----------
+const local = (k, d) => { try { return localStorage.getItem('dom.fun.' + k) ?? d; } catch { return d; } }, keep = (k, v) => { try { localStorage.setItem('dom.fun.' + k, v); } catch { /* закрыто */ } };
+const fresh = () => { const t = +local('seen', 0); return Object.keys(S.got).filter(k => BY[k] && S.got[k] > t); }, dot = () => { document.documentElement.toggleAttribute('data-ach-new', !!fresh().length); };
+export function open(id) { S = merge(read(), S); F = scan(); if (unlock(S, F, Date.now(), live).length) write(); openScreen({ S: () => S, F: () => F, live, fresh: fresh(), onClose() { keep('seen', Date.now()); dot(); }, set: { get note() { return local('note', '1') === '1'; }, set note(v) { keep('note', +v); }, get remind() { return local('remind', '1') === '1'; }, set remind(v) { keep('remind', +v); }, get intro() { return opts.intro; }, set intro(v) { opts.intro = v; } } }, typeof id === 'string' ? id : null); keep('seen', Date.now()); dot(); }
+
+// ---------- лёгкое напоминание: раз в день, про ту, что почти открыта ----------
+function remind() {
+  if (local('remind', '1') !== '1' || local('nudge') === dayKey() || document.hidden || document.querySelector('dialog[open]') || building()) return; const q = ACH.filter(a => live(a) && !a.sec && !S.got[a.id] && a.goal > 1 && a.goal < 200 && a.g !== 'rhythm').map(a => ({ a, p: progress(a, S, F) })).filter(x => x.p.k >= .5).sort((x, y) => y.p.k - x.p.k)[0]; if (!q) return;
+  keep('nudge', dayKey()); Q.push({ a: q.a, off: 1, go: q.a.id, t: `Почти открыта: ${q.a.t}`, s: `${Math.floor(q.p.v)} из ${q.p.goal}. ${q.a.how}` }); next();
 }
-export function open() {
-  if (sheet) return; window.__app && later(); const L = ACH.filter(live), got = L.filter(a => S.got[a.id]), lv = level(xp(S)), near = L.filter(a => !S.got[a.id] && !a.sec).map(a => ({ a, k: progress(a, S, F).k })).filter(q => q.k > 0).sort((p, q) => q.k - p.k).slice(0, 3);
-  const acc = window.DOMP?.on && !window.DOMP.user ? `<p class="note">Ачивки хранятся в этом браузере. <a href="${esc(window.DOMP.root)}cabinet/#register">Войдите</a>, и они перейдут в аккаунт.</p>` : '';
-  sheet = openSheet(`<div class="fun-c"><h2>Ачивки</h2><div class="fun-lv"><div><b>${lv.n}</b><span>${got.length} из ${L.length}</span></div><i class="fun-bar" style="--k:${lv.k}"></i><span>${lv.next ? `До уровня «${lv.next}» ещё ${num(lv.to - lv.x)} опыта` : 'Выше только небо'}</span></div>${acc}
-  ${near.length ? `<section><h3>Почти открыты</h3><ul class="fun-l">${near.map(q => card(q.a)).join('')}</ul></section>` : ''}
-  ${Object.entries(GROUPS).map(([g, n]) => { const l = L.filter(a => a.g === g).sort((a, b) => !!S.got[b.id] - !!S.got[a.id]); return l.length ? `<section><h3>${n}<span>${l.filter(a => S.got[a.id]).length} из ${l.length}</span></h3><ul class="fun-l">${l.map(card).join('')}</ul></section>` : ''; }).join('')}
-  <label class="chk"><input type="checkbox" id="funIntro" ${opts.intro ? 'checked' : ''}>Собирать проект по деталям при открытии</label></div>`, { cls: 'lay-f', label: 'Ачивки', onClose() { sheet = null; } });
-  $('#funIntro', sheet.body).onchange = e => { opts.intro = e.target.checked; };
-}
+setTimeout(remind, 90000); setInterval(remind, 300000);
 
 // ---------- вход: меню «Все приложения», кнопка на компьютере, ссылка #achivki ----------
 const link = () => { const m = $('.apps > div'); if (m && !$('.fun-a', m)) m.insertAdjacentHTML('beforeend', '<a class="fun-a" href="#achivki">Ачивки<small>Уровень и коллекция</small></a>'); }; link();
 $('#redo')?.insertAdjacentHTML('afterend', `<button class="ic fun-hb" id="funB" aria-label="Ачивки" title="Ачивки">${icon('trophy', '')}</button>`); $('#funB')?.addEventListener('click', open);
 document.addEventListener('click', e => { const a = e.target.closest?.('a[href="#achivki"]'); if (!a) return; e.preventDefault(); const d = a.closest('details'); if (d) d.open = false; setTimeout(open, 60); });
+// карточка вверху меню «Ещё» на телефоне
+new MutationObserver(l => { for (const r of l) for (const x of r.addedNodes) { const m = x.matches?.('dialog.lay-m') && $('.mn', x); if (!m || $('.fun-me', m)) continue; const lv = level(xp(S)), n = fresh().length; m.insertAdjacentHTML('afterbegin', `<button class="fun-me">${medal({ tier: 3, ico: 'trophy' })}<span><b>Ачивки</b><small>${esc(lv.n)}, открыто ${ACH.filter(a => S.got[a.id]).length} из ${ACH.length}</small><i class="fun-bar" style="--k:${lv.k}"></i></span>${n ? `<em>${n}</em>` : ''}</button>`); $('.fun-me', m).onclick = () => { $('.lay-x', x)?.click(); setTimeout(open, 120); }; } }).observe(document.body, { childList: true });
 let prev = tab() === 'achivki' ? 'dom' : tab();
 addEventListener('hashchange', e => { if (tab() !== 'achivki') { prev = tab(); return visit(); } e.stopImmediatePropagation(); history.replaceState(null, '', '#' + prev); open(); }, true);
 
 const asked = tab() === 'achivki'; if (asked) { history.replaceState(null, '', '#dom'); setTimeout(open, 400); } visit(); collect('day', dayKey());
-initBuild({ bump, best, collect, state, hush: () => on && hush?.() });
+dot(); initBuild({ bump, best, collect, state, hush: () => on && hush?.() });
 setTimeout(() => { ready = true; F = scan(); judge(); }, 6500); pull();
 window.__fun = { bump, top, collect, best, open, state, judge, get F() { return F; } };
