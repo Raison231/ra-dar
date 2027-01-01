@@ -2,13 +2,9 @@
    Сбор: POST /api/dom/t. Отчёт: GET /api/dom/admin/metrics?from=&to=. IP не храним, только солёный хэш на сутки. */
 'use strict';
 const crypto = require('node:crypto');
-module.exports = function ({ db, route, A, json, body, clip, limited, ipOf, uidOfToken }) {
-  db.exec(`CREATE TABLE IF NOT EXISTS t_hits(id INTEGER PRIMARY KEY, at INTEGER, vid TEXT, sid TEXT, uid INTEGER, path TEXT, title TEXT, ref TEXT, rhost TEXT, ch TEXT, src TEXT, med TEXT, camp TEXT, term TEXT, dev TEXT, os TEXT, br TEXT, sw INTEGER, sh INTEGER, lang TEXT, tz TEXT, cc TEXT, ih TEXT, isnew INTEGER, dur INTEGER DEFAULT 0, scr INTEGER DEFAULT 0, last INTEGER);
-CREATE INDEX IF NOT EXISTS t_hits_at ON t_hits(at);
-CREATE INDEX IF NOT EXISTS t_hits_sid ON t_hits(sid);
-CREATE TABLE IF NOT EXISTS t_ev(id INTEGER PRIMARY KEY, at INTEGER, vid TEXT, sid TEXT, uid INTEGER, name TEXT, path TEXT, val TEXT);
-CREATE INDEX IF NOT EXISTS t_ev_at ON t_ev(at);`);
+module.exports = async function ({ DB, one, rows, run, route, A, json, body, clip, limited, ipOf, uidOfToken }) {
 
+  const int = (v, max) => Math.max(0, Math.min(max, Math.trunc(Number(v)) || 0));
   const SALT = crypto.randomBytes(16).toString('hex');
   const ihash = ip => crypto.createHash('sha256').update(SALT + new Date().toISOString().slice(0, 10) + ip).digest('hex').slice(0, 16);
   const id = (s, n) => clip(String(s || '').replace(/[^\w-]/g, ''), n);
@@ -40,7 +36,7 @@ CREATE INDEX IF NOT EXISTS t_ev_at ON t_ev(at);`);
     const ip = ipOf(q); if (limited(ip, 't', 600, 6e5)) return json(s, 429, { ok: false });
     let b; try { b = await body(q, 6e3); } catch (e) { return json(s, 400, { ok: false }); }
     const now = Date.now(), vid = id(b.vid, 40), sid = id(b.sid, 40); if (!vid || !sid) return json(s, 400, { ok: false });
-    const tk = clip(b.tok, 80), uid = uidOfToken(tk);
+    const tk = clip(b.tok, 80), uid = await uidOfToken(tk);
     if (b.t === 'pv') {
       const a = ua(q.headers['user-agent']); if (a.bot) return json(s, 200, { ok: true, bot: 1 });
       let rhost = ''; const ref = clip(b.ref, 400); try { rhost = ref ? new URL(ref).hostname.replace(/^www\./, '') : ''; } catch (e) {}
@@ -48,19 +44,18 @@ CREATE INDEX IF NOT EXISTS t_ev_at ON t_ev(at);`);
       const src = clip(b.src, 80), med = clip(b.med, 60);
       const ch = channel(rhost, src, med, a.br);
       const cc = clip(q.headers['cf-ipcountry'] || '', 4);
-      const r = db.prepare(`INSERT INTO t_hits(at,vid,sid,uid,path,title,ref,rhost,ch,src,med,camp,term,dev,os,br,sw,sh,lang,tz,cc,ih,isnew,last) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
-        .run(now, vid, sid, uid, clip(b.path, 200), clip(b.title, 140), rhost ? ref : '', rhost, ch, src, med, clip(b.camp, 100), clip(b.term, 100), a.dev, a.os, a.br, Math.min(+b.sw || 0, 9999), Math.min(+b.sh || 0, 9999), clip(b.lang, 12), clip(b.tz, 48), cc, ihash(ip), b.isnew ? 1 : 0, now);
-      if (uid) db.prepare('UPDATE t_hits SET uid=? WHERE vid=? AND uid IS NULL').run(uid, vid);
-      return json(s, 200, { ok: true, h: Number(r.lastInsertRowid) });
+      const r = (await one(`INSERT INTO t_hits(at,vid,sid,uid,path,title,ref,rhost,ch,src,med,camp,term,dev,os,br,sw,sh,lang,tz,cc,ih,isnew,last) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id`, now, vid, sid, uid, clip(b.path, 200), clip(b.title, 140), rhost ? ref : '', rhost, ch, src, med, clip(b.camp, 100), clip(b.term, 100), a.dev, a.os, a.br, int(b.sw, 9999), int(b.sh, 9999), clip(b.lang, 12), clip(b.tz, 48), cc, ihash(ip), b.isnew ? 1 : 0, now));
+      if (uid) (await run('UPDATE t_hits SET uid=? WHERE vid=? AND uid IS NULL', uid, vid));
+      return json(s, 200, { ok: true, h: r.id });
     }
     if (b.t === 'ping') {
-      const h = +b.h; if (h) db.prepare('UPDATE t_hits SET dur=MAX(dur,?), scr=MAX(scr,?), last=? WHERE id=? AND vid=?').run(Math.min(+b.dur || 0, 36e5), Math.min(+b.scr || 0, 100), now, h, vid);
+      const h = int(b.h, 1e15); if (h) (await run('UPDATE t_hits SET dur=MAX(dur,?), scr=MAX(scr,?), last=? WHERE id=? AND vid=?', int(b.dur, 36e5), int(b.scr, 100), now, h, vid));
       return json(s, 200, { ok: true });
     }
     if (b.t === 'ev') {
       const name = clip(String(b.name || '').replace(/[^\w:.-]/g, ''), 60); if (!name) return json(s, 400, { ok: false });
-      db.prepare('INSERT INTO t_ev(at,vid,sid,uid,name,path,val) VALUES(?,?,?,?,?,?,?)').run(now, vid, sid, uid, name, clip(b.path, 200), clip(b.val, 200));
-      if (uid) db.prepare('UPDATE t_hits SET uid=? WHERE vid=? AND uid IS NULL').run(uid, vid);
+      (await run('INSERT INTO t_ev(at,vid,sid,uid,name,path,val) VALUES(?,?,?,?,?,?,?)', now, vid, sid, uid, name, clip(b.path, 200), clip(b.val, 200)));
+      if (uid) (await run('UPDATE t_hits SET uid=? WHERE vid=? AND uid IS NULL', uid, vid));
       return json(s, 200, { ok: true });
     }
     json(s, 400, { ok: false });
@@ -72,9 +67,9 @@ CREATE INDEX IF NOT EXISTS t_ev_at ON t_ev(at);`);
   const pname = p => PAGE[p] || p;
   const GOALS = [['tool', 'Открыл инструмент', n => /^tool:/.test(n)], ['drive', 'Прокатился', n => n === 'tool:drive' || n === 'drive:finish'], ['register', 'Регистрация', n => n === 'auth:register'], ['login', 'Вход в аккаунт', n => n === 'auth:login'], ['save', 'Сохранил проект', n => n === 'project:save'], ['publish', 'Опубликовал работу', n => n === 'work:publish'], ['take', 'Взял чужую работу', n => n === 'work:take'], ['export', 'Выгрузил файлы', n => /^export:/.test(n)], ['cta', 'Нажал кнопку лендинга', n => /^cta:/.test(n)]];
 
-  function rangeReport(from, to, tzo) {
-    const H = db.prepare('SELECT * FROM t_hits WHERE at>=? AND at<? ORDER BY at').all(from, to);
-    const E = db.prepare('SELECT * FROM t_ev WHERE at>=? AND at<? ORDER BY at').all(from, to);
+  async function rangeReport(from, to, tzo) {
+    const H = (await rows('SELECT * FROM t_hits WHERE at>=? AND at<? ORDER BY at', from, to));
+    const E = (await rows('SELECT * FROM t_ev WHERE at>=? AND at<? ORDER BY at', from, to));
     const S = new Map();
     for (const h of H) { h.p = norm(h.path); let x = S.get(h.sid); if (!x) { x = { sid: h.sid, vid: h.vid, uid: h.uid, at: h.at, end: h.last || h.at, hits: [], ev: [], ch: h.ch, rhost: h.rhost, src: h.src, med: h.med, camp: h.camp, term: h.term, dev: h.dev, os: h.os, br: h.br, sw: h.sw, sh: h.sh, lang: h.lang, tz: h.tz, cc: h.cc, isnew: h.isnew, land: h.p }; S.set(h.sid, x); } x.hits.push(h); x.end = Math.max(x.end, h.last || h.at, h.at + (h.dur || 0)); if (h.uid) x.uid = h.uid; }
     for (const e of E) { const x = S.get(e.sid); if (x) { x.ev.push(e); if (e.uid) x.uid = e.uid; } }
@@ -87,11 +82,11 @@ CREATE INDEX IF NOT EXISTS t_ev_at ON t_ev(at);`);
   }
   const group = (arr, key, extra) => { const m = new Map(); for (const x of arr) { const k = key(x); if (k == null || k === '') continue; let g = m.get(k); if (!g) { g = { k, n: 0, v: new Set(), dur: 0, bnc: 0, reg: 0, club: 0 }; m.set(k, g); } g.n++; g.v.add(x.vid); g.dur += x.dur || 0; g.bnc += x.bounce || 0; g.reg += x.goals && x.goals.includes('register') ? 1 : 0; g.club += x.goals && x.goals.includes('publish') ? 1 : 0; if (extra) extra(g, x); } return [...m.values()].map(g => ({ k: g.k, sessions: g.n, visitors: g.v.size, avgDur: g.n ? Math.round(g.dur / g.n) : 0, bounce: g.n ? Math.round(g.bnc / g.n * 1000) / 10 : 0, reg: g.reg, club: g.club, x: g.x })).sort((a, b) => b.sessions - a.sessions); };
 
-  A('GET', '/api/dom/admin/metrics', (q, s) => {
+  A('GET', '/api/dom/admin/metrics', async (q, s) => {
     const u = new URL(q.url, 'http://x').searchParams, now = Date.now();
     const tzo = Math.max(-840, Math.min(840, +u.get('tzo') || 0)); // минуты, как getTimezoneOffset()
     const to = Math.min(+u.get('to') || now, now + 864e5), from = +u.get('from') || (to - 7 * 864e5), len = to - from;
-    const cur = rangeReport(from, to, tzo), prev = rangeReport(from - len, from, tzo), { H, E, sess } = cur;
+    const cur = (await rangeReport(from, to, tzo)), prev = (await rangeReport(from - len, from, tzo)), { H, E, sess } = cur;
     const local = t => new Date(t - tzo * 6e4); // «местное» время админа через UTC-поля
     const dayKey = t => local(t).toISOString().slice(0, 10);
     const byHour = len <= 2 * 864e5;
@@ -117,21 +112,26 @@ CREATE INDEX IF NOT EXISTS t_ev_at ON t_ev(at);`);
     const funnel = [['Зашли на сайт', x => true], ['Открыли инструмент', x => x.goals.includes('tool')], ['Зарегистрировались или вошли', x => x.uid || x.goals.includes('register') || x.goals.includes('login')], ['Сохранили проект в аккаунт', x => x.goals.includes('save')], ['Опубликовали работу', x => x.goals.includes('publish')]].map(([k, f]) => ({ k, n: sess.filter(f).length }));
     const events = (() => { const m = new Map(); E.forEach(e => { let g = m.get(e.name); if (!g) { g = { k: e.name, n: 0, v: new Set() }; m.set(e.name, g); } g.n++; g.v.add(e.vid); }); return [...m.values()].map(g => ({ k: g.k, n: g.n, visitors: g.v.size })).sort((a, b) => b.n - a.n); })();
     const tools = (() => { const m = new Map(); E.filter(e => /^tool:/.test(e.name)).forEach(e => { const k = e.name.slice(5); m.set(k, (m.get(k) || 0) + 1); }); return [...m.entries()].map(([k, n]) => ({ k, n })).sort((a, b) => b.n - a.n); })();
-    const uname = uid => { const r = uid && db.prepare('SELECT login, name, email contact FROM users WHERE id=?').get(uid); return r || null; };
-    const regs = E.filter(e => e.name === 'auth:register').map(e => { const x = sess.find(z => z.sid === e.sid) || {}; const un = uname(e.uid); return { at: e.at, login: un ? un.login : e.val, name: un ? un.name : '', contact: un ? un.contact : '', ch: x.ch || '—', src: x.rhost || x.src || '', land: pname(x.land || ''), dev: x.dev || '', os: x.os || '', pages: x.hits ? x.hits.length : 0 }; }).reverse().slice(0, 300);
-    const visits = sess.slice().sort((a, b) => b.at - a.at).slice(0, 400).map(x => { const un = uname(x.uid); return { at: x.at, sid: x.sid.slice(0, 8), vid: x.vid.slice(0, 8), user: un ? (un.name || un.login) : '', login: un ? un.login : '', isnew: x.isnew, ch: x.ch, src: x.rhost || x.src || '', camp: x.camp || '', dev: x.dev, os: x.os, br: x.br, scr: x.sw ? x.sw + '×' + x.sh : '', lang: x.lang, tz: x.tz, cc: x.cc || tzCountry(x.tz) || '', dur: x.dur, trail: x.hits.map(h => ({ p: pname(h.p), t: Math.round((h.at - x.at) / 1000), d: Math.round((h.dur || 0) / 1000) })), ev: x.ev.map(e => ({ n: e.name, t: Math.round((e.at - x.at) / 1000), v: e.val })), goals: x.goals }; });
-    const live = (() => { const t5 = now - 5 * 6e4, hs = db.prepare('SELECT * FROM t_hits WHERE last>=? OR at>=? ORDER BY at DESC').all(t5, t5); const m = new Map(); hs.forEach(h => { if (!m.has(h.vid)) m.set(h.vid, { vid: h.vid.slice(0, 6), p: pname(norm(h.path)), dev: h.dev, os: h.os, ch: h.ch, src: h.rhost || h.src, at: h.at, last: h.last }); }); return [...m.values()]; })();
+    const uname = async uid => { const r = uid && (await one('SELECT login, name, email contact FROM users WHERE id=?', uid)); return r || null; };
+    const regs = (await Promise.all(E.filter(e => e.name === 'auth:register').map(async e => { const x = sess.find(z => z.sid === e.sid) || {}; const un = (await uname(e.uid)); return { at: e.at, login: un ? un.login : e.val, name: un ? un.name : '', contact: un ? un.contact : '', ch: x.ch || '—', src: x.rhost || x.src || '', land: pname(x.land || ''), dev: x.dev || '', os: x.os || '', pages: x.hits ? x.hits.length : 0 }; }))).reverse().slice(0, 300);
+    const visits = (await Promise.all(sess.slice().sort((a, b) => b.at - a.at).slice(0, 400).map(async x => { const un = (await uname(x.uid)); return { at: x.at, sid: x.sid.slice(0, 8), vid: x.vid.slice(0, 8), user: un ? (un.name || un.login) : '', login: un ? un.login : '', isnew: x.isnew, ch: x.ch, src: x.rhost || x.src || '', camp: x.camp || '', dev: x.dev, os: x.os, br: x.br, scr: x.sw ? x.sw + '×' + x.sh : '', lang: x.lang, tz: x.tz, cc: x.cc || tzCountry(x.tz) || '', dur: x.dur, trail: x.hits.map(h => ({ p: pname(h.p), t: Math.round((h.at - x.at) / 1000), d: Math.round((h.dur || 0) / 1000) })), ev: x.ev.map(e => ({ n: e.name, t: Math.round((e.at - x.at) / 1000), v: e.val })), goals: x.goals }; })));
+    const live = await (async () => { const t5 = now - 5 * 6e4, hs = (await rows('SELECT * FROM t_hits WHERE last>=? OR at>=? ORDER BY at DESC', t5, t5)); const m = new Map(); hs.forEach(h => { if (!m.has(h.vid)) m.set(h.vid, { vid: h.vid.slice(0, 6), p: pname(norm(h.path)), dev: h.dev, os: h.os, ch: h.ch, src: h.rhost || h.src, at: h.at, last: h.last }); }); return [...m.values()]; })();
     /* удержание: недельные когорты по первому визиту (последние 8 недель) */
-    const cohorts = (() => { const w0 = now - 8 * 7 * 864e5, rows = db.prepare('SELECT vid, MIN(at) f FROM t_hits GROUP BY vid HAVING f>=?').all(w0), out = [];
-      const wk = t => Math.floor((t - w0) / (7 * 864e5)); const act = new Map(); db.prepare('SELECT vid, at FROM t_hits WHERE at>=?').all(w0).forEach(r => { let st = act.get(r.vid); if (!st) { st = new Set(); act.set(r.vid, st); } st.add(wk(r.at)); });
-      for (let w = 0; w < 8; w++) { const vs = rows.filter(r => wk(r.f) === w); const row = { w, start: w0 + w * 7 * 864e5, size: vs.length, ret: [] }; for (let k = 0; k < 8 - w; k++) row.ret.push(vs.length ? Math.round(vs.filter(r => act.get(r.vid).has(w + k)).length / vs.length * 1000) / 10 : 0); out.push(row); } return out; })();
+    const cohorts = await (async () => { const w0 = now - 8 * 7 * 864e5, first = (await rows('SELECT vid, MIN(at) f FROM t_hits GROUP BY vid HAVING MIN(at)>=?', w0)), out = [];
+      const wk = t => Math.floor((t - w0) / (7 * 864e5)); const act = new Map(); (await rows('SELECT vid, at FROM t_hits WHERE at>=?', w0)).forEach(r => { let st = act.get(r.vid); if (!st) { st = new Set(); act.set(r.vid, st); } st.add(wk(r.at)); });
+      for (let w = 0; w < 8; w++) { const vs = first.filter(r => wk(r.f) === w); const row = { w, start: w0 + w * 7 * 864e5, size: vs.length, ret: [] }; for (let k = 0; k < 8 - w; k++) row.ret.push(vs.length ? Math.round(vs.filter(r => act.get(r.vid).has(w + k)).length / vs.length * 1000) / 10 : 0); out.push(row); } return out; })();
     /* общие числа за всё время */
-    const all = { visitors: db.prepare('SELECT COUNT(DISTINCT vid) n FROM t_hits').get().n, pageviews: db.prepare('SELECT COUNT(*) n FROM t_hits').get().n, users: (() => { try { return db.prepare('SELECT COUNT(*) n FROM users').get().n; } catch (e) { return 0; } })(), since: (db.prepare('SELECT MIN(at) m FROM t_hits').get() || {}).m || 0 };
-    try { cur.totals.regUsers = db.prepare('SELECT COUNT(*) n FROM users WHERE at>=? AND at<?').get(from, to).n; prev.totals.regUsers = db.prepare('SELECT COUNT(*) n FROM users WHERE at>=? AND at<?').get(from - len, from).n; } catch (e) {}
-    const newUsers = (() => { try { return db.prepare('SELECT id, at, login, name, email contact FROM users WHERE at>=? AND at<? ORDER BY at DESC LIMIT 300').all(from, to).map(r => { const h = db.prepare('SELECT * FROM t_hits WHERE uid=? ORDER BY at LIMIT 1').get(r.id); return { ...r, ch: h ? h.ch : '', src: h ? (h.rhost || h.src || '') : '', land: h ? pname(norm(h.path)) : '', dev: h ? h.dev : '', os: h ? h.os : '' }; }); } catch (e) { return []; } })();
+    const all = { visitors: (await one('SELECT COUNT(DISTINCT vid) n FROM t_hits')).n, pageviews: (await one('SELECT COUNT(*) n FROM t_hits')).n, users: await (async () => { try { return (await one('SELECT COUNT(*) n FROM users')).n; } catch (e) { return 0; } })(), since: ((await one('SELECT MIN(at) m FROM t_hits')) || {}).m || 0 };
+    try { cur.totals.regUsers = (await one('SELECT COUNT(*) n FROM users WHERE at>=? AND at<?', from, to)).n; prev.totals.regUsers = (await one('SELECT COUNT(*) n FROM users WHERE at>=? AND at<?', from - len, from)).n; } catch (e) {}
+    const newUsers = await (async () => { try { return (await Promise.all((await rows('SELECT id, at, login, name, email contact FROM users WHERE at>=? AND at<? ORDER BY at DESC LIMIT 300', from, to)).map(async r => { const h = (await one('SELECT * FROM t_hits WHERE uid=? ORDER BY at LIMIT 1', r.id)); return { ...r, ch: h ? h.ch : '', src: h ? (h.rhost || h.src || '') : '', land: h ? pname(norm(h.path)) : '', dev: h ? h.dev : '', os: h ? h.os : '' }; }))); } catch (e) { return []; } })();
     json(s, 200, { newUsers, from, to, byHour, totals: cur.totals, prev: prev.totals, series, heat, pages, landing, channels, refs, social, utm, devices, oss, brs, screens, langs, tzs, countries, cities, newret, durB, depB, goals, funnel, events, tools, regs, visits, live, cohorts, all, at: now });
   });
 
   function tzCountry(tz) { const m = { 'Asia/Tbilisi': 'GE', 'Europe/Moscow': 'RU', 'Europe/Minsk': 'BY', 'Europe/Kiev': 'UA', 'Europe/Kyiv': 'UA', 'Asia/Almaty': 'KZ', 'Asia/Qostanay': 'KZ', 'Asia/Aqtobe': 'KZ', 'Asia/Aqtau': 'KZ', 'Asia/Atyrau': 'KZ', 'Asia/Oral': 'KZ', 'Asia/Qyzylorda': 'KZ', 'Asia/Tashkent': 'UZ', 'Asia/Samarkand': 'UZ', 'Asia/Bishkek': 'KG', 'Asia/Yerevan': 'AM', 'Asia/Baku': 'AZ', 'Europe/Istanbul': 'TR', 'Asia/Dubai': 'AE', 'Europe/Berlin': 'DE', 'Europe/Warsaw': 'PL', 'Europe/Vilnius': 'LT', 'Europe/Riga': 'LV', 'Europe/Tallinn': 'EE', 'Europe/London': 'GB', 'Europe/Paris': 'FR', 'Europe/Madrid': 'ES', 'Europe/Rome': 'IT', 'Europe/Prague': 'CZ', 'Europe/Belgrade': 'RS', 'Europe/Chisinau': 'MD', 'Asia/Jerusalem': 'IL', 'Asia/Bangkok': 'TH', 'Asia/Makassar': 'ID', 'Asia/Jakarta': 'ID', 'Asia/Dushanbe': 'TJ', 'Asia/Ashgabat': 'TM', 'Europe/Samara': 'RU', 'Europe/Volgograd': 'RU', 'Europe/Kaliningrad': 'RU', 'Asia/Yekaterinburg': 'RU', 'Asia/Omsk': 'RU', 'Asia/Novosibirsk': 'RU', 'Asia/Krasnoyarsk': 'RU', 'Asia/Irkutsk': 'RU', 'Asia/Vladivostok': 'RU', 'America/New_York': 'US', 'America/Chicago': 'US', 'America/Denver': 'US', 'America/Los_Angeles': 'US', 'America/Toronto': 'CA', 'Asia/Shanghai': 'CN', 'Asia/Tokyo': 'JP', 'Asia/Seoul': 'KR', 'Asia/Kolkata': 'IN', 'Europe/Athens': 'GR', 'Europe/Sofia': 'BG', 'Europe/Bucharest': 'RO', 'Europe/Helsinki': 'FI', 'Europe/Stockholm': 'SE', 'Europe/Amsterdam': 'NL', 'Europe/Vienna': 'AT', 'Europe/Zurich': 'CH', 'Asia/Nicosia': 'CY', 'Europe/Lisbon': 'PT' }; return m[tz] || ''; }
   function tzCity(tz) { if (!tz || !tz.includes('/')) return ''; return tz.split('/').pop().replace(/_/g, ' '); }
 };
+module.exports.SCHEMA = `CREATE TABLE IF NOT EXISTS t_hits(id INTEGER PRIMARY KEY, at INTEGER, vid TEXT, sid TEXT, uid INTEGER, path TEXT, title TEXT, ref TEXT, rhost TEXT, ch TEXT, src TEXT, med TEXT, camp TEXT, term TEXT, dev TEXT, os TEXT, br TEXT, sw INTEGER, sh INTEGER, lang TEXT, tz TEXT, cc TEXT, ih TEXT, isnew INTEGER, dur INTEGER DEFAULT 0, scr INTEGER DEFAULT 0, last INTEGER);
+CREATE INDEX IF NOT EXISTS t_hits_at ON t_hits(at);
+CREATE INDEX IF NOT EXISTS t_hits_sid ON t_hits(sid);
+CREATE TABLE IF NOT EXISTS t_ev(id INTEGER PRIMARY KEY, at INTEGER, vid TEXT, sid TEXT, uid INTEGER, name TEXT, path TEXT, val TEXT);
+CREATE INDEX IF NOT EXISTS t_ev_at ON t_ev(at);`;

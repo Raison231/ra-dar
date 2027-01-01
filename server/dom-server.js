@@ -1,20 +1,18 @@
 #!/usr/bin/env node
-/* Дом · сервер платформы: аккаунты, баллы, проекты, маркетплейс, админка, аналитика. Node >= 22.13, без пакетов.
+/* Дом · сервер платформы: аккаунты, баллы, проекты, маркетплейс, заявки, документы, файлы, админка, аналитика. Node >= 22.13.
+   База: dom-db.js, SQLite или Postgres.
    Отдельная программа со своей базой (DOM_DB). РаДар её только запускает и передаёт ей адреса /api/dom/ (dom-link.js).
    Сама по себе: DOM_DB=./dom.db DOM_PORT=8790 node dom-server.js */
 'use strict';
 const http = require('node:http'), crypto = require('node:crypto'), fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib'), { promisify } = require('node:util');
-const { DatabaseSync } = require('node:sqlite');
+const DB = require('./dom-db'), { one, all, run, tx } = DB;
 const scrypt = promisify(crypto.scrypt), gzip = promisify(zlib.gzip), gunzip = promisify(zlib.gunzip);
 const DB_PATH = process.env.DOM_DB || path.join(__dirname, 'dom.db');
 const ORIGINS = (process.env.DOM_ORIGINS || 'https://ra-dar.club,https://www.ra-dar.club').split(',').map(s => s.trim());
 /* sha256 одноразового кода, который делает первый аккаунт администратором. Сам код в открытый репозиторий не кладём. */
 const SETUP = process.env.DOM_SETUP_HASH || '0afba06210123556424bd5c1c0d28cf8f694edfbbde00310343d2200bc539b38';
 const DAY = 864e5, KINDS = ['house', 'items', 'cars', 'interior'];
-fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
-const db = new DatabaseSync(DB_PATH);
-db.exec(`PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=3000; PRAGMA foreign_keys=OFF;
-CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT);
+const SCHEMA = `CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT);
 CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER, login TEXT UNIQUE, email TEXT DEFAULT '', name TEXT DEFAULT '', bio TEXT DEFAULT '', salt TEXT, hash TEXT, wsalt TEXT, whash TEXT, role TEXT DEFAULT 'user', ref INTEGER, seen INTEGER, blocked INTEGER DEFAULT 0, balance INTEGER NOT NULL DEFAULT 0 CHECK(balance>=0), slots INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS sessions(th TEXT PRIMARY KEY, uid INTEGER, at INTEGER);
 CREATE INDEX IF NOT EXISTS sessions_uid ON sessions(uid);
@@ -29,16 +27,22 @@ CREATE INDEX IF NOT EXISTS takes_w ON takes(wid);
 CREATE TABLE IF NOT EXISTS comments(id INTEGER PRIMARY KEY AUTOINCREMENT, wid INTEGER, uid INTEGER, at INTEGER, text TEXT);
 CREATE INDEX IF NOT EXISTS comments_w ON comments(wid);
 CREATE TABLE IF NOT EXISTS follows(uid INTEGER, target INTEGER, at INTEGER, PRIMARY KEY(uid, target));
-CREATE TABLE IF NOT EXISTS inbox(id INTEGER PRIMARY KEY, at INTEGER, kind TEXT, uid INTEGER, wid INTEGER, text TEXT, contact TEXT, done INTEGER DEFAULT 0);`);
+CREATE TABLE IF NOT EXISTS inbox(id INTEGER PRIMARY KEY, at INTEGER, kind TEXT, uid INTEGER, wid INTEGER, text TEXT, contact TEXT, done INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS versions(id INTEGER PRIMARY KEY, uid INTEGER, pid TEXT, at INTEGER, size INTEGER, data BLOB);
+CREATE INDEX IF NOT EXISTS versions_p ON versions(uid, pid, at);
+CREATE TABLE IF NOT EXISTS leads(id INTEGER PRIMARY KEY, at INTEGER, wid INTEGER, author INTEGER, item TEXT, title TEXT, name TEXT, contact TEXT, text TEXT, price INTEGER, page TEXT, st TEXT DEFAULT 'new', note TEXT DEFAULT '');
+CREATE INDEX IF NOT EXISTS leads_a ON leads(author);
+CREATE TABLE IF NOT EXISTS docs(uid INTEGER, kind TEXT, id TEXT, name TEXT, at INTEGER, size INTEGER, pub INTEGER DEFAULT 0, data BLOB, cover BLOB, PRIMARY KEY(uid, kind, id));
+CREATE TABLE IF NOT EXISTS media(id TEXT PRIMARY KEY, uid INTEGER, at INTEGER, name TEXT, type TEXT, size INTEGER, got INTEGER DEFAULT 0, done INTEGER DEFAULT 0);
+CREATE INDEX IF NOT EXISTS media_u ON media(uid);
+CREATE TABLE IF NOT EXISTS fun(uid INTEGER PRIMARY KEY, at INTEGER, state TEXT);
+`;
 
-const P = q => { let s = P.c.get(q); if (!s) P.c.set(q, s = db.prepare(q)); return s; }; P.c = new Map();
-const one = (q, ...a) => P(q).get(...a), all = (q, ...a) => P(q).all(...a), run = (q, ...a) => P(q).run(...a);
-const tx = fn => { db.exec('BEGIN IMMEDIATE'); try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; } };
-const kv = (k, d) => { const r = one('SELECT v FROM kv WHERE k=?', k); return r ? JSON.parse(r.v) : d; }, kvSet = (k, v) => run('INSERT INTO kv VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v', k, JSON.stringify(v));
+const kv = async (k, d) => { const r = (await one('SELECT v FROM kv WHERE k=?', k)); return r ? JSON.parse(r.v) : d; }, kvSet = async (k, v) => (await run('INSERT INTO kv VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v', k, JSON.stringify(v)));
 
 /* ---------- числа, которые видит человек; меняются в админке ---------- */
 const CONF = { start: 300, free: 30, slot: 20, boost: 50, boostDays: 3, project: 50, publish: 50, copy: 10, invite: 50, daily: 5, maxPrice: 1000 };
-const conf = () => ({ ...CONF, ...kv('conf', {}) });
+const conf = async () => ({ ...CONF, ...(await kv('conf', {})) });
 const infoOf = c => ({ start: c.start, maxPrice: c.maxPrice, free: c.free, boostDays: c.boostDays,
   earn: [{ k: 'project', n: c.project, title: 'Первый сохранённый проект' }, { k: 'publish', n: c.publish, title: 'Первая публикация в маркетплейсе' }, { k: 'invite', n: c.invite, title: 'Приглашённый человек сохранил свой первый проект' }, { k: 'copy', n: c.copy, title: 'Кто-то взял вашу работу' }, { k: 'daily', n: c.daily, title: 'Вход раз в день' }],
   spend: [{ k: 'work', n: null, title: 'Платная работа другого автора: баллы получает автор' }, { k: 'boost', n: c.boost, title: `Поднять свою работу в ленте на ${c.boostDays} дн.` }, { k: 'slot', n: c.slot, title: `Место под проект сверх ${c.free} бесплатных` }] });
@@ -53,17 +57,18 @@ const body = (req, max = 2e4) => new Promise((ok, no) => { let n = 0; const ch =
 const ipOf = req => String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',').pop().trim();
 const BUCKET = new Map();
 const limited = (who, key, max, win = 6e5) => { const k = key + '|' + who, now = Date.now(); let b = BUCKET.get(k); if (!b || now - b.t > win) BUCKET.set(k, b = { t: now, n: 0, w: win }); return ++b.n > max; };
-setInterval(() => { const n = Date.now(); for (const [k, b] of BUCKET) if (n - b.t > b.w) BUCKET.delete(k); run('DELETE FROM sessions WHERE at<?', n - 90 * DAY); }, 6e5).unref();
+setInterval(async () => { const n = Date.now(); for (const [k, b] of BUCKET) if (n - b.t > b.w) BUCKET.delete(k); try { await run('DELETE FROM sessions WHERE at<?', n - 90 * DAY); await run('DELETE FROM versions WHERE EXISTS(SELECT 1 FROM projects p WHERE p.uid=versions.uid AND p.id=versions.pid AND p.del=1 AND p.at<?)', n - 30 * DAY); await dropMedia(n); await DB.backup(); } catch (e) { console.error('dom: уборка', e.message); } }, 6e5).unref();
 const guard = (who, key, max, win, msg = 'Слишком часто. Попробуйте чуть позже.') => { if (limited(who, key, max, win)) throw bad(429, msg); };
 const sha = s => crypto.createHash('sha256').update(String(s)).digest('hex');
 const hashPw = async (pw, salt = crypto.randomBytes(16).toString('hex')) => ({ salt, hash: (await scrypt(String(pw), salt, 64)).toString('hex') });
 const checkPw = async (pw, salt, hash) => { const h = (await hashPw(clip(pw, 200), salt || 'x')).hash; return !!hash && crypto.timingSafeEqual(Buffer.from(h, 'hex'), Buffer.from(hash, 'hex')); };
-const newSession = uid => { const t = crypto.randomBytes(24).toString('base64url'); run('INSERT INTO sessions VALUES(?,?,?)', sha(t), uid, Date.now()); return t; };
-const uidOfToken = t => { if (!t) return null; const s = one('SELECT s.uid, s.at FROM sessions s JOIN users u ON u.id=s.uid WHERE s.th=? AND u.blocked=0', sha(t)); return s && Date.now() - s.at < 90 * DAY ? s.uid : null; };
+const newSession = async uid => { const t = crypto.randomBytes(24).toString('base64url'); (await run('INSERT INTO sessions VALUES(?,?,?)', sha(t), uid, Date.now())); return t; };
+const uidOfToken = async t => { if (!t) return null; const s = (await one('SELECT s.uid, s.at FROM sessions s JOIN users u ON u.id=s.uid WHERE s.th=? AND u.blocked=0', sha(t))); return s && Date.now() - s.at < 90 * DAY ? s.uid : null; };
 const tokOf = q => { const h = q.headers.authorization || ''; return h.startsWith('Bearer ') ? h.slice(7) : ''; };
-const userOf = q => { const id = uidOfToken(tokOf(q)); if (!id) return null; const u = one('SELECT * FROM users WHERE id=?', id), n = Date.now(); if (n - (u.seen || 0) > 6e4) { run('UPDATE users SET seen=? WHERE id=?', n, id); run('UPDATE sessions SET at=? WHERE th=?', n, sha(tokOf(q))); } return u; };
+const userOf = async q => { const id = (await uidOfToken(tokOf(q))); if (!id) return null; const u = (await one('SELECT * FROM users WHERE id=?', id)), n = Date.now(); if (n - (u.seen || 0) > 6e4) { (await run('UPDATE users SET seen=? WHERE id=?', n, id)); (await run('UPDATE sessions SET at=? WHERE th=?', n, sha(tokOf(q)))); } return u; };
 /* картинка приходит как dataURL; тип проверяем по первым байтам */
 const image = s => { const m = /^data:image\/(?:jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(typeof s === 'string' && s.length < 560000 ? s : ''); if (!m) return null; const b = Buffer.from(m[1], 'base64'); return mime(b) ? b : null; };
+const need = (v, m) => { if (!v) throw bad(404, m); return v; };
 const mime = b => b[0] === 0xff && b[1] === 0xd8 ? 'image/jpeg' : b.subarray(0, 4).toString('latin1') === '\x89PNG' ? 'image/png' : b.subarray(0, 4).toString('latin1') === 'RIFF' && b.subarray(8, 12).toString('latin1') === 'WEBP' ? 'image/webp' : '';
 /* проект чужого человека открывается в чужом браузере: убираем из строк и ключей всё, из чего собирается разметка */
 const SWAP = { '<': '‹', '>': '›', '"': '″', "'": '’', '`': '’' };
@@ -71,29 +76,28 @@ const clean = (v, d = 0) => { if (d > 60) throw bad(400, 'Слишком сло�
 const intOf = (v, a, b, d = 0) => { if (v == null || v === '') return d; const n = Math.trunc(Number(v)); return Number.isFinite(n) ? Math.max(a, Math.min(b, n)) : d; };
 
 /* ---------- баллы: запись в журнале и баланс меняются вместе ---------- */
-function points(uid, n, kind, ref) { // вызывать внутри tx; повтор с тем же ref ничего не делает
-  if (!n) return false; if (n < 0 && one('SELECT balance b FROM users WHERE id=?', uid).b < -n) throw bad(402, `Не хватает баллов: нужно ${-n}`, { need: -n });
-  if (!run('INSERT OR IGNORE INTO ledger(uid,at,kind,ref,n) VALUES(?,?,?,?,?)', uid, Date.now(), kind, ref, n).changes) return false;
-  run('UPDATE users SET balance=balance+? WHERE id=?', n, uid); return true;
+async function points(uid, n, kind, ref) { // вызывать внутри tx; повтор с тем же ref ничего не делает
+  if (!n) return false; if (n < 0 && (await one('SELECT balance b FROM users WHERE id=?', uid)).b < -n) throw bad(402, `Не хватает баллов: нужно ${-n}`, { need: -n });
+  if (!(await run('INSERT INTO ledger(uid,at,kind,ref,n) VALUES(?,?,?,?,?) ON CONFLICT DO NOTHING', uid, Date.now(), kind, ref, n)).changes) return false;
+  (await run('UPDATE users SET balance=balance+? WHERE id=?', n, uid)); return true;
 }
 const uniq = k => k + ':' + crypto.randomBytes(8).toString('hex');
-const ev = (q, uid, name, val = '') => { try { const vid = clip(q.headers['x-dom-vid'], 40).replace(/[^\w-]/g, ''), sid = clip(q.headers['x-dom-sid'], 40).replace(/[^\w-]/g, ''); if (vid && sid) { run('INSERT INTO t_ev(at,vid,sid,uid,name,path,val) VALUES(?,?,?,?,?,?,?)', Date.now(), vid, sid, uid, name, '', clip(val, 200)); if (uid) run('UPDATE t_hits SET uid=? WHERE vid=? AND uid IS NULL', uid, vid); } } catch (e) { console.error(e.message); } };
+const ev = async (q, uid, name, val = '') => { try { const vid = clip(q.headers['x-dom-vid'], 40).replace(/[^\w-]/g, ''), sid = clip(q.headers['x-dom-sid'], 40).replace(/[^\w-]/g, ''); if (vid && sid) { (await run('INSERT INTO t_ev(at,vid,sid,uid,name,path,val) VALUES(?,?,?,?,?,?,?)', Date.now(), vid, sid, uid, name, '', clip(val, 200))); if (uid) (await run('UPDATE t_hits SET uid=? WHERE vid=? AND uid IS NULL', uid, vid)); } } catch (e) { console.error(e.message); } };
 
 /* ---------- маршруты ---------- */
 const R = [];
 const route = (m, p, fn, o = {}) => R.push({ m, re: new RegExp('^' + p.replace(/:(\w+)/g, '(?<$1>[^/]+)') + '$'), fn, ...o });
 const U = (m, p, fn) => route(m, '/api/dom' + p, fn, { user: 1 }), A = (m, p, fn) => route(m, p, fn, { admin: 1 }), G = (m, p, fn) => route(m, '/api/dom' + p, fn);
 const qs = q => new URL(q.url, 'http://x').searchParams;
-require('./dom-stats')({ db, route, A, json, body, clip, limited, ipOf, uidOfToken });
 
-G('GET', '/health', (q, s) => json(s, 200, { ok: true, v: 1 }));
-G('GET', '/info', (q, s) => json(s, 200, { on: true, ...infoOf(conf()), users: one('SELECT COUNT(*) n FROM users WHERE blocked=0').n, works: one("SELECT COUNT(*) n FROM works WHERE st='on'").n }));
+G('GET', '/health', (q, s) => json(s, 200, { ok: true, base: DB.kind }));
+G('GET', '/info', async (q, s) => json(s, 200, { on: true, ...infoOf((await conf())), users: (await one('SELECT COUNT(*) n FROM users WHERE blocked=0')).n, works: (await one("SELECT COUNT(*) n FROM works WHERE st='on'")).n }));
 
 /* аккаунт */
 const LOGIN = /^[a-z0-9_.]{3,24}$/, TAKEN = ['admin', 'administrator', 'support', 'root', 'moderator', 'domokroy', 'radar', 'ra'];
 const loginOf = v => line(v, 120).toLowerCase().replace(/^@/, '');
 const meOf = u => ({ id: u.id, login: u.login, name: u.name || u.login, email: u.email, bio: u.bio, role: u.role, at: u.at, balance: u.balance, slots: u.slots, word: !!u.whash });
-const daily = u => { const d = new Date(Date.now() + 4 * 36e5).toISOString().slice(0, 10); if (new Date(u.at + 4 * 36e5).toISOString().slice(0, 10) !== d) tx(() => points(u.id, conf().daily, 'daily', 'daily:' + d)); return one('SELECT * FROM users WHERE id=?', u.id); };
+const daily = async u => { const d = new Date(Date.now() + 4 * 36e5).toISOString().slice(0, 10); if (new Date(u.at + 4 * 36e5).toISOString().slice(0, 10) !== d) (await tx(async () => (await points(u.id, (await conf()).daily, 'daily', 'daily:' + d)))); return (await one('SELECT * FROM users WHERE id=?', u.id)); };
 G('POST', '/auth/register', async (q, s) => {
   guard(ipOf(q), 'reg', 8, 36e5, 'Слишком много регистраций с этого адреса. Попробуйте через час.');
   const b = await body(q), login = loginOf(b.login), email = line(b.email, 120).toLowerCase(), pw = String(b.password || '');
@@ -104,139 +108,195 @@ G('POST', '/auth/register', async (q, s) => {
   if (!b.agree) throw bad(400, 'Нужно согласие на хранение данных аккаунта');
   const word = norm(b.word); if (word && word.length < 4) throw bad(400, 'Контрольное слово: не короче 4 букв');
   const h = await hashPw(pw), w = word ? await hashPw(word) : { salt: null, hash: null };
-  const id = tx(() => {
-    if (TAKEN.includes(login) || one('SELECT 1 FROM users WHERE login=?', login)) throw bad(400, 'Такой логин уже занят');
-    if (email && one('SELECT 1 FROM users WHERE email=?', email)) throw bad(400, 'Эта почта уже зарегистрирована');
-    const rf = one('SELECT id FROM users WHERE login=? AND blocked=0', loginOf(b.ref)), n = Date.now();
-    const id = Number(run('INSERT INTO users(at,login,email,name,salt,hash,wsalt,whash,ref,seen) VALUES(?,?,?,?,?,?,?,?,?,?)', n, login, email, line(b.name, 60) || login, h.salt, h.hash, w.salt, w.hash, rf ? rf.id : null, n).lastInsertRowid);
-    points(id, conf().start, 'start', 'start'); return id;
-  });
-  ev(q, id, 'auth:register', login); json(s, 200, { token: newSession(id), user: meOf(one('SELECT * FROM users WHERE id=?', id)) });
+  const id = (await tx(async () => {
+    if (TAKEN.includes(login) || (await one('SELECT 1 FROM users WHERE login=?', login))) throw bad(400, 'Такой логин уже занят');
+    if (email && (await one('SELECT 1 FROM users WHERE email=?', email))) throw bad(400, 'Эта почта уже зарегистрирована');
+    const rf = (await one('SELECT id FROM users WHERE login=? AND blocked=0', loginOf(b.ref))), n = Date.now();
+    const id = (await one('INSERT INTO users(at,login,email,name,salt,hash,wsalt,whash,ref,seen) VALUES(?,?,?,?,?,?,?,?,?,?) RETURNING id', n, login, email, line(b.name, 60) || login, h.salt, h.hash, w.salt, w.hash, rf ? rf.id : null, n)).id;
+    (await points(id, (await conf()).start, 'start', 'start')); return id;
+  }));
+  (await ev(q, id, 'auth:register', login)); json(s, 200, { token: (await newSession(id)), user: meOf((await one('SELECT * FROM users WHERE id=?', id))) });
 });
 const norm = w => line(w, 60).toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ');
 G('POST', '/auth/login', async (q, s) => {
   const b = await body(q), login = loginOf(b.login); guard(ipOf(q), 'login', 20, 6e5, 'Слишком много попыток. Подождите 10 минут.'); guard(login, 'loginu', 10, 6e5, 'Слишком много попыток. Подождите 10 минут.');
-  const u = one("SELECT * FROM users WHERE login=? OR (email<>'' AND email=?)", login, login);
+  const u = (await one("SELECT * FROM users WHERE login=? OR (email<>'' AND email=?)", login, login));
   if (!await checkPw(b.password, u && u.salt, u && u.hash)) throw bad(401, 'Неверный логин или пароль');
-  if (u.blocked) throw bad(403, 'Аккаунт заблокирован'); ev(q, u.id, 'auth:login', u.login); json(s, 200, { token: newSession(u.id), user: meOf(daily(u)) });
+  if (u.blocked) throw bad(403, 'Аккаунт заблокирован'); (await ev(q, u.id, 'auth:login', u.login)); json(s, 200, { token: (await newSession(u.id)), user: meOf((await daily(u))) });
 });
 G('POST', '/auth/recover', async (q, s) => {
   const b = await body(q), login = loginOf(b.login); guard(ipOf(q), 'rec', 6, 36e5, 'Слишком много попыток. Попробуйте через час.'); guard(login, 'recu', 5, 36e5, 'Слишком много попыток. Попробуйте через час.');
-  const u = one("SELECT * FROM users WHERE login=? OR (email<>'' AND email=?)", login, login), ok = await checkPw(norm(b.word), u && u.wsalt, u && u.whash);
+  const u = (await one("SELECT * FROM users WHERE login=? OR (email<>'' AND email=?)", login, login)), ok = await checkPw(norm(b.word), u && u.wsalt, u && u.whash);
   if (!ok) throw bad(400, 'Логин или контрольное слово не подходят'); if (String(b.password || '').length < 8) throw bad(400, 'Новый пароль: не короче 8 символов');
-  const h = await hashPw(clip(b.password, 200)); tx(() => { run('UPDATE users SET salt=?, hash=? WHERE id=?', h.salt, h.hash, u.id); run('DELETE FROM sessions WHERE uid=?', u.id); }); json(s, 200, { ok: true, login: u.login });
+  const h = await hashPw(clip(b.password, 200)); (await tx(async () => { (await run('UPDATE users SET salt=?, hash=? WHERE id=?', h.salt, h.hash, u.id)); (await run('DELETE FROM sessions WHERE uid=?', u.id)); })); json(s, 200, { ok: true, login: u.login });
 });
-G('POST', '/auth/help', async (q, s) => { guard(ipOf(q), 'help', 4, 36e5); const b = await body(q), u = one("SELECT id FROM users WHERE login=? OR (email<>'' AND email=?)", loginOf(b.login), loginOf(b.login)); if (!line(b.contact, 120)) throw bad(400, 'Оставьте контакт для связи'); run("INSERT INTO inbox(at,kind,uid,text,contact) VALUES(?,'access',?,?,?)", Date.now(), u ? u.id : null, line(b.login, 120), line(b.contact, 120)); json(s, 200, { ok: true }); });
-U('POST', '/auth/logout', (q, s) => { run('DELETE FROM sessions WHERE th=?', sha(tokOf(q))); json(s, 200, { ok: true }); });
-U('GET', '/me', (q, s, u) => { u = daily(u); json(s, 200, { ...meOf(u), projects: one('SELECT COUNT(*) n FROM projects WHERE uid=? AND del=0', u.id).n, limit: conf().free + u.slots, invited: one('SELECT COUNT(*) n FROM users WHERE ref=?', u.id).n, followers: one('SELECT COUNT(*) n FROM follows WHERE target=?', u.id).n, log: all('SELECT at,kind,ref,n FROM ledger WHERE uid=? ORDER BY id DESC LIMIT 60', u.id) }); });
+G('POST', '/auth/help', async (q, s) => { guard(ipOf(q), 'help', 4, 36e5); const b = await body(q), u = (await one("SELECT id FROM users WHERE login=? OR (email<>'' AND email=?)", loginOf(b.login), loginOf(b.login))); if (!line(b.contact, 120)) throw bad(400, 'Оставьте контакт для связи'); (await run("INSERT INTO inbox(at,kind,uid,text,contact) VALUES(?,'access',?,?,?)", Date.now(), u ? u.id : null, line(b.login, 120), line(b.contact, 120))); json(s, 200, { ok: true }); });
+U('POST', '/auth/logout', async (q, s) => { (await run('DELETE FROM sessions WHERE th=?', sha(tokOf(q)))); json(s, 200, { ok: true }); });
+U('GET', '/me', async (q, s, u) => { u = (await daily(u)); json(s, 200, { ...meOf(u), projects: (await one('SELECT COUNT(*) n FROM projects WHERE uid=? AND del=0', u.id)).n, limit: (await conf()).free + u.slots, invited: (await one('SELECT COUNT(*) n FROM users WHERE ref=?', u.id)).n, followers: (await one('SELECT COUNT(*) n FROM follows WHERE target=?', u.id)).n, works: (await one("SELECT COUNT(*) n FROM works WHERE uid=? AND st='on'", u.id)).n, copies: (await one('SELECT COUNT(*) n FROM takes t JOIN works w ON w.id=t.wid WHERE w.uid=?', u.id)).n, likes: (await one('SELECT COUNT(*) n FROM likes l JOIN works w ON w.id=l.wid WHERE w.uid=?', u.id)).n, leads: (await one("SELECT COUNT(*) n FROM leads WHERE author=? AND st='new'", u.id)).n, log: (await all('SELECT at,kind,ref,n FROM ledger WHERE uid=? ORDER BY id DESC LIMIT 60', u.id)) }); });
 U('PUT', '/me', async (q, s, u) => {
-  const b = await body(q), email = b.email == null ? u.email : line(b.email, 120).toLowerCase(); if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw bad(400, 'Проверьте почту'); if (email && one('SELECT 1 FROM users WHERE email=? AND id<>?', email, u.id)) throw bad(400, 'Эта почта уже занята');
-  run('UPDATE users SET name=?, bio=?, email=? WHERE id=?', b.name == null ? u.name : line(b.name, 60) || u.login, b.bio == null ? u.bio : line(b.bio, 400), email, u.id); json(s, 200, meOf(one('SELECT * FROM users WHERE id=?', u.id)));
+  const b = await body(q), email = b.email == null ? u.email : line(b.email, 120).toLowerCase(); if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw bad(400, 'Проверьте почту'); if (email && (await one('SELECT 1 FROM users WHERE email=? AND id<>?', email, u.id))) throw bad(400, 'Эта почта уже занята');
+  (await run('UPDATE users SET name=?, bio=?, email=? WHERE id=?', b.name == null ? u.name : line(b.name, 60) || u.login, b.bio == null ? u.bio : line(b.bio, 400), email, u.id)); json(s, 200, meOf((await one('SELECT * FROM users WHERE id=?', u.id))));
 });
 U('POST', '/me/password', async (q, s, u) => {
   guard(u.id, 'pw', 8); const b = await body(q); if (!await checkPw(b.old, u.salt, u.hash)) throw bad(400, 'Нынешний пароль не подходит');
-  if (b.word != null) { const w = norm(b.word); if (w.length < 4) throw bad(400, 'Контрольное слово: не короче 4 букв'); const h = await hashPw(w); run('UPDATE users SET wsalt=?, whash=? WHERE id=?', h.salt, h.hash, u.id); }
-  if (b.password != null) { if (String(b.password).length < 8) throw bad(400, 'Пароль: не короче 8 символов'); const h = await hashPw(clip(b.password, 200)); tx(() => { run('UPDATE users SET salt=?, hash=? WHERE id=?', h.salt, h.hash, u.id); run('DELETE FROM sessions WHERE uid=? AND th<>?', u.id, sha(tokOf(q))); }); }
+  if (b.word != null) { const w = norm(b.word); if (w.length < 4) throw bad(400, 'Контрольное слово: не короче 4 букв'); const h = await hashPw(w); (await run('UPDATE users SET wsalt=?, whash=? WHERE id=?', h.salt, h.hash, u.id)); }
+  if (b.password != null) { if (String(b.password).length < 8) throw bad(400, 'Пароль: не короче 8 символов'); const h = await hashPw(clip(b.password, 200)); (await tx(async () => { (await run('UPDATE users SET salt=?, hash=? WHERE id=?', h.salt, h.hash, u.id)); (await run('DELETE FROM sessions WHERE uid=? AND th<>?', u.id, sha(tokOf(q)))); })); }
   json(s, 200, { ok: true });
 });
-function forget(id) { tx(() => { for (const t of ['sessions', 'projects', 'likes', 'takes', 'comments', 'follows', 'ledger', 'inbox']) run(`DELETE FROM ${t} WHERE uid=?`, id); run('DELETE FROM follows WHERE target=?', id); for (const w of all('SELECT id FROM works WHERE uid=?', id)) dropWork(w.id); run('UPDATE users SET ref=NULL WHERE ref=?', id); run("UPDATE t_hits SET uid=NULL WHERE uid=?", id); run("UPDATE t_ev SET uid=NULL, val=CASE WHEN name LIKE 'auth:%' THEN '' ELSE val END WHERE uid=?", id); run('DELETE FROM users WHERE id=?', id); }); }
-const dropWork = w => { for (const t of ['likes', 'takes', 'comments', 'inbox']) run(`DELETE FROM ${t} WHERE wid=?`, w); run('DELETE FROM works WHERE id=?', w); };
-U('POST', '/me/delete', async (q, s, u) => { guard(u.id, 'pw', 8); const b = await body(q); if (!await checkPw(b.password, u.salt, u.hash)) throw bad(400, 'Пароль не подходит'); if (u.role === 'admin' && one("SELECT COUNT(*) n FROM users WHERE role='admin'").n < 2) throw bad(400, 'Это единственный администратор, удалить нельзя'); forget(u.id); json(s, 200, { ok: true }); });
+async function forget(id) { (await tx(async () => { for (const t of ['sessions', 'projects', 'likes', 'takes', 'comments', 'follows', 'ledger', 'inbox', 'versions', 'docs', 'fun']) (await run(`DELETE FROM ${t} WHERE uid=?`, id)); (await run('DELETE FROM follows WHERE target=?', id)); for (const w of (await all('SELECT id FROM works WHERE uid=?', id))) (await dropWork(w.id)); (await run('UPDATE users SET ref=NULL WHERE ref=?', id)); await run('DELETE FROM leads WHERE author=?', id); await run('UPDATE media SET done=0, at=0 WHERE uid=?', id); (await run("UPDATE t_hits SET uid=NULL WHERE uid=?", id)); (await run("UPDATE t_ev SET uid=NULL, val=CASE WHEN name LIKE 'auth:%' THEN '' ELSE val END WHERE uid=?", id)); (await run('DELETE FROM users WHERE id=?', id)); })); }
+const dropWork = async w => { for (const t of ['likes', 'takes', 'comments', 'inbox']) (await run(`DELETE FROM ${t} WHERE wid=?`, w)); (await run('DELETE FROM works WHERE id=?', w)); };
+U('POST', '/me/delete', async (q, s, u) => { guard(u.id, 'pw', 8); const b = await body(q); if (!await checkPw(b.password, u.salt, u.hash)) throw bad(400, 'Пароль не подходит'); if (u.role === 'admin' && (await one("SELECT COUNT(*) n FROM users WHERE role='admin'")).n < 2) throw bad(400, 'Это единственный администратор, удалить нельзя'); (await forget(u.id)); json(s, 200, { ok: true }); });
 
 /* проекты: одна запись на проект, более старая правка не затирает новую */
 const PID = /^[\w-]{1,48}$/, QUOTA = 60e6;
-U('GET', '/projects', (q, s, u) => json(s, 200, { list: all('SELECT p.id,p.name,p.kind,p.at,p.size,p.cv,w.id wid,w.st wst,w.upd wupd,w.price FROM projects p LEFT JOIN works w ON w.uid=p.uid AND w.pid=p.id WHERE p.uid=? AND p.del=0 ORDER BY p.at DESC', u.id), gone: all('SELECT id,at FROM projects WHERE uid=? AND del=1', u.id), limit: conf().free + u.slots }));
-U('GET', '/projects/:id', async (q, s, u, p) => { const r = one('SELECT id,name,kind,at,data FROM projects WHERE uid=? AND id=? AND del=0', u.id, p.id); if (!r) throw bad(404, 'Проекта нет'); json(s, 200, { ...r, data: JSON.parse(await gunzip(r.data)) }); });
+U('GET', '/projects', async (q, s, u) => json(s, 200, { list: (await all('SELECT p.id,p.name,p.kind,p.at,p.size,p.cv,w.id wid,w.st wst,w.upd wupd,w.price FROM projects p LEFT JOIN works w ON w.uid=p.uid AND w.pid=p.id WHERE p.uid=? AND p.del=0 ORDER BY p.at DESC', u.id)), gone: (await all('SELECT id,at FROM projects WHERE uid=? AND del=1', u.id)), limit: (await conf()).free + u.slots }));
+U('GET', '/projects/:id', async (q, s, u, p) => { const r = (await one('SELECT id,name,kind,at,data FROM projects WHERE uid=? AND id=? AND del=0', u.id, p.id)); if (!r) throw bad(404, 'Проекта нет'); json(s, 200, { ...r, data: JSON.parse(await gunzip(r.data)) }); });
 U('PUT', '/projects/:id', async (q, s, u, p) => {
   guard(u.id, 'save', 600); if (!PID.test(p.id)) throw bad(400, 'Неверный номер проекта'); const b = await body(q, 1.9e6); if (!b.data || typeof b.data !== 'object') throw bad(400, 'В проекте нет данных');
-  const z = await gzip(JSON.stringify(b.data)), cov = image(b.cover), at = intOf(b.at, 0, Date.now() + 6e4, Date.now()) || Date.now(), kind = KINDS.includes(b.kind) ? b.kind : 'house', c = conf();
-  const r = tx(() => {
-    const old = one('SELECT at,del,size FROM projects WHERE uid=? AND id=?', u.id, p.id); if (old && old.at > at) return { ok: true, stale: true, del: !!old.del };
-    const isNew = !old || old.del, use = one('SELECT COUNT(*) n, COALESCE(SUM(size),0) z FROM projects WHERE uid=? AND del=0', u.id), lim = c.free + one('SELECT slots FROM users WHERE id=?', u.id).slots;
+  const z = await gzip(JSON.stringify(b.data)), cov = image(b.cover), at = intOf(b.at, 0, Date.now() + 6e4, Date.now()) || Date.now(), kind = KINDS.includes(b.kind) ? b.kind : 'house', c = (await conf());
+  const r = (await tx(async () => {
+    const old = (await one('SELECT at,del,size FROM projects WHERE uid=? AND id=?', u.id, p.id)); if (old && old.at > at) return { ok: true, stale: true, del: !!old.del };
+    const isNew = !old || old.del, use = (await one('SELECT COUNT(*) n, COALESCE(SUM(size),0) z FROM projects WHERE uid=? AND del=0', u.id)), lim = c.free + (await one('SELECT slots FROM users WHERE id=?', u.id)).slots;
     if (isNew && use.n >= lim) throw bad(402, `В аккаунте занято ${use.n} из ${lim} мест`, { slot: c.slot }); if (use.z - (old && !old.del ? old.size : 0) + z.length > QUOTA) throw bad(413, 'Место в аккаунте закончилось: удалите старые проекты');
-    run('INSERT INTO projects(uid,id,name,kind,at,size,data,cover,cv,del) VALUES(?,?,?,?,?,?,?,?,?,0) ON CONFLICT(uid,id) DO UPDATE SET name=excluded.name,kind=excluded.kind,at=excluded.at,size=excluded.size,data=excluded.data,cover=COALESCE(excluded.cover,cover),cv=COALESCE(excluded.cv,cv),del=0', u.id, p.id, line(b.name, 120) || 'Без названия', kind, at, z.length, z, cov, cov ? Date.now() : null);
-    if (isNew) { points(u.id, c.project, 'project', 'project'); if (u.ref && one('SELECT 1 FROM users WHERE id=?', u.ref)) points(u.ref, c.invite, 'invite', 'invite:' + u.id); } return { ok: true, isNew };
-  });
-  if (r.isNew) ev(q, u.id, 'project:save', kind); json(s, 200, { ...r, balance: one('SELECT balance b FROM users WHERE id=?', u.id).b });
+    if (old && !old.del && old.at !== at) await keep(u.id, p.id, at);
+    (await run('INSERT INTO projects(uid,id,name,kind,at,size,data,cover,cv,del) VALUES(?,?,?,?,?,?,?,?,?,0) ON CONFLICT(uid,id) DO UPDATE SET name=excluded.name,kind=excluded.kind,at=excluded.at,size=excluded.size,data=excluded.data,cover=COALESCE(excluded.cover,projects.cover),cv=COALESCE(excluded.cv,projects.cv),del=0', u.id, p.id, line(b.name, 120) || 'Без названия', kind, at, z.length, z, cov, cov ? Date.now() : null));
+    if (isNew) { (await points(u.id, c.project, 'project', 'project')); if (u.ref && (await one('SELECT 1 FROM users WHERE id=?', u.ref))) (await points(u.ref, c.invite, 'invite', 'invite:' + u.id)); } return { ok: true, isNew };
+  }));
+  if (r.isNew) (await ev(q, u.id, 'project:save', kind)); json(s, 200, { ...r, balance: (await one('SELECT balance b FROM users WHERE id=?', u.id)).b });
 });
-U('DELETE', '/projects/:id', (q, s, u, p) => { run("UPDATE projects SET del=1, at=?, data=NULL, cover=NULL, cv=NULL, size=0 WHERE uid=? AND id=?", Date.now(), u.id, p.id); json(s, 200, { ok: true }); });
-U('POST', '/slot', (q, s, u) => { tx(() => { points(u.id, -conf().slot, 'slot', uniq('slot')); run('UPDATE users SET slots=slots+1 WHERE id=?', u.id); }); json(s, 200, { ok: true, balance: one('SELECT balance b FROM users WHERE id=?', u.id).b }); });
+/* прежние версии: при сохранении не чаще раза в 10 минут, при удалении и возврате всегда */
+async function keep(uid, pid, now, force) { const l = await one('SELECT MAX(at) m FROM versions WHERE uid=? AND pid=?', uid, pid), o = await one('SELECT at,size,data FROM projects WHERE uid=? AND id=? AND del=0', uid, pid); if (!o || (!force && l.m && now - l.m < 6e5) || l.m === o.at) return; await run('INSERT INTO versions(uid,pid,at,size,data) VALUES(?,?,?,?,?)', uid, pid, o.at, o.size, o.data); await run('DELETE FROM versions WHERE uid=? AND pid=? AND id NOT IN (SELECT id FROM versions WHERE uid=? AND pid=? ORDER BY at DESC LIMIT 12)', uid, pid, uid, pid); }
+U('DELETE', '/projects/:id', async (q, s, u, p) => { await tx(async () => { await keep(u.id, p.id, 0, 1); await run('UPDATE projects SET del=1, at=?, data=NULL, size=0 WHERE uid=? AND id=? AND del=0', Date.now(), u.id, p.id); }); json(s, 200, { ok: true }); });
+U('GET', '/projects/:id/versions', async (q, s, u, p) => json(s, 200, { list: await all('SELECT id v, at, size FROM versions WHERE uid=? AND pid=? ORDER BY at DESC', u.id, p.id) }));
+U('POST', '/projects/:id/restore', async (q, s, u, p) => { const b = await body(q), v = need(b.v ? await one('SELECT * FROM versions WHERE uid=? AND pid=? AND id=?', u.id, p.id, intOf(b.v, 0, 1e15)) : await one('SELECT * FROM versions WHERE uid=? AND pid=? ORDER BY at DESC LIMIT 1', u.id, p.id), 'Такой версии нет'), c = await conf();
+  await tx(async () => { const o = need(await one('SELECT del FROM projects WHERE uid=? AND id=?', u.id, p.id), 'Проекта нет'); if (o.del && (await one('SELECT COUNT(*) n FROM projects WHERE uid=? AND del=0', u.id)).n >= c.free + u.slots) throw bad(402, 'В аккаунте нет свободных мест', { slot: c.slot }); await keep(u.id, p.id, 0, 1); await run('UPDATE projects SET data=?, size=?, at=?, del=0 WHERE uid=? AND id=?', v.data, v.size, Date.now(), u.id, p.id); }); json(s, 200, { ok: true }); });
+U('GET', '/trash', async (q, s, u) => json(s, 200, { list: await all('SELECT p.id, p.name, p.kind, p.at FROM projects p WHERE p.uid=? AND p.del=1 AND p.at>? AND EXISTS(SELECT 1 FROM versions v WHERE v.uid=p.uid AND v.pid=p.id) ORDER BY p.at DESC LIMIT 50', u.id, Date.now() - 30 * DAY) }));
+U('POST', '/slot', async (q, s, u) => { (await tx(async () => { (await points(u.id, -(await conf()).slot, 'slot', uniq('slot'))); (await run('UPDATE users SET slots=slots+1 WHERE id=?', u.id)); })); json(s, 200, { ok: true, balance: (await one('SELECT balance b FROM users WHERE id=?', u.id)).b }); });
 const sendImg = (s, b, pub) => { if (!b) throw bad(404, 'Картинки нет'); b = Buffer.from(b); s.writeHead(200, { 'Content-Type': mime(b) || 'application/octet-stream', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'", 'Cross-Origin-Resource-Policy': 'cross-origin', 'Cache-Control': (pub ? 'public' : 'private') + ', max-age=604800' }); s.end(b); };
-U('GET', '/projects/:id/cover', (q, s, u, p) => sendImg(s, one('SELECT cover c FROM projects WHERE uid=? AND id=?', u.id, p.id)?.c, false));
+U('GET', '/projects/:id/cover', async (q, s, u, p) => sendImg(s, (await one('SELECT cover c FROM projects WHERE uid=? AND id=?', u.id, p.id))?.c, false));
 
 /* маркетплейс */
 const WSQL = `SELECT w.id,w.uid,w.pid,w.at,w.upd,w.title,w.descr,w.kind,w.price,w.official,w.st,w.boost,w.views,u.login,u.name,(SELECT COUNT(*) FROM likes l WHERE l.wid=w.id) likes,(SELECT COUNT(*) FROM takes t WHERE t.wid=w.id) copies,(SELECT COUNT(*) FROM comments c WHERE c.wid=w.id) talk FROM works w JOIN users u ON u.id=w.uid AND u.blocked=0`;
-const workOf = (w, me) => ({ id: w.id, title: w.title, descr: w.descr, kind: w.kind, price: w.price, official: !!w.official, at: w.at, likes: w.likes, copies: w.copies, talk: w.talk, boosted: w.boost > Date.now(), cover: `/api/dom/works/${w.id}/cover?v=${w.upd}`, author: { login: w.login, name: w.name || w.login }, ...(me ? { liked: !!one('SELECT 1 FROM likes WHERE uid=? AND wid=?', me.id, w.id), mine: w.uid === me.id, taken: !!one('SELECT 1 FROM takes WHERE uid=? AND wid=?', me.id, w.id) } : {}), ...(me && (me.id === w.uid || me.role === 'admin') ? { st: w.st, views: w.views, pid: w.pid } : {}) });
-G('GET', '/feed', (q, s) => {
-  const p = qs(q), a = [], me = userOf(q); let sql = WSQL + " WHERE w.st='on'";
+const workOf = async (w, me) => ({ id: w.id, title: w.title, descr: w.descr, kind: w.kind, price: w.price, official: !!w.official, at: w.at, likes: w.likes, copies: w.copies, talk: w.talk, boosted: w.boost > Date.now(), cover: `/api/dom/works/${w.id}/cover?v=${w.upd}`, author: { login: w.login, name: w.name || w.login }, ...(me ? { liked: !!(await one('SELECT 1 FROM likes WHERE uid=? AND wid=?', me.id, w.id)), mine: w.uid === me.id, taken: !!(await one('SELECT 1 FROM takes WHERE uid=? AND wid=?', me.id, w.id)) } : {}), ...(me && (me.id === w.uid || me.role === 'admin') ? { st: w.st, views: w.views, pid: w.pid } : {}) });
+G('GET', '/feed', async (q, s) => {
+  const p = qs(q), a = [], me = (await userOf(q)); let sql = 'SELECT * FROM (' + WSQL + " WHERE w.st='on'";
   if (KINDS.includes(p.get('kind'))) { sql += ' AND w.kind=?'; a.push(p.get('kind')); }
   if (p.get('author')) { sql += ' AND u.login=?'; a.push(loginOf(p.get('author'))); }
   if (p.get('official')) sql += ' AND w.official=1'; if (p.get('follow') && me) { sql += ' AND w.uid IN (SELECT target FROM follows WHERE uid=?)'; a.push(me.id); }
-  const top = p.get('sort') === 'top', lim = intOf(p.get('limit'), 1, 60, 24), off = intOf(p.get('offset'), 0, 1e5); sql += top ? ' ORDER BY likes+copies*3 DESC, w.id DESC' : ' ORDER BY (w.boost>?) DESC, w.at DESC, w.id DESC'; if (!top) a.push(Date.now());
+  const top = p.get('sort') === 'top', lim = intOf(p.get('limit'), 1, 60, 24), off = intOf(p.get('offset'), 0, 1e5); sql += ') x' + (top ? ' ORDER BY likes+copies*3 DESC, id DESC' : ' ORDER BY (boost>?) DESC, at DESC, id DESC'); if (!top) a.push(Date.now());
   const f = line(p.get('q'), 60).toLowerCase(); /* LOWER в SQLite не знает кириллицу, поэтому поиск здесь */
-  let L; if (f) L = all(sql + ' LIMIT 3000', ...a).filter(w => (w.title + ' ' + w.descr + ' ' + w.name + ' ' + w.login).toLowerCase().includes(f)).slice(off, off + lim); else L = all(sql + ' LIMIT ? OFFSET ?', ...a, lim, off);
-  json(s, 200, { list: L.map(w => workOf(w, me)), next: L.length === lim ? off + lim : null });
+  let L; if (f) L = (await all(sql + ' LIMIT 3000', ...a)).filter(w => (w.title + ' ' + w.descr + ' ' + w.name + ' ' + w.login).toLowerCase().includes(f)).slice(off, off + lim); else L = (await all(sql + ' LIMIT ? OFFSET ?', ...a, lim, off));
+  json(s, 200, { list: (await Promise.all(L.map(async w => (await workOf(w, me))))), next: L.length === lim ? off + lim : null });
 });
-const work = (id, me) => { const w = one(WSQL + ' WHERE w.id=?', intOf(id, 0, 1e12)); if (!w || (w.st !== 'on' && !(me && (me.id === w.uid || me.role === 'admin' || (w.st === 'off' && one('SELECT 1 FROM takes WHERE uid=? AND wid=?', me.id, w.id)))))) throw bad(404, 'Работы нет или автор её снял'); return w; };
-G('GET', '/works/:id', (q, s, x, p) => { const me = userOf(q), w = work(p.id, me); if (!limited(ipOf(q) + w.id, 'view', 1, 36e5)) run('UPDATE works SET views=views+1 WHERE id=?', w.id); json(s, 200, { ...workOf(w, me), comments: all('SELECT c.id,c.at,c.text,u.login,u.name FROM comments c JOIN users u ON u.id=c.uid AND u.blocked=0 WHERE c.wid=? ORDER BY c.id DESC LIMIT 100', w.id) }); });
-G('GET', '/works/:id/cover', (q, s, x, p) => { const w = one('SELECT cover c, st FROM works WHERE id=?', intOf(p.id, 0, 1e12)); if (w && w.st === 'hidden') throw bad(404, 'Картинки нет'); sendImg(s, w && w.c, true); });
+const work = async (id, me) => { const w = (await one(WSQL + ' WHERE w.id=?', intOf(id, 0, 1e12))); if (!w || (w.st !== 'on' && !(me && (me.id === w.uid || me.role === 'admin' || (w.st === 'off' && (await one('SELECT 1 FROM takes WHERE uid=? AND wid=?', me.id, w.id))))))) throw bad(404, 'Работы нет или автор её снял'); return w; };
+G('GET', '/works/:id', async (q, s, x, p) => { const me = (await userOf(q)), w = (await work(p.id, me)); if (!limited(ipOf(q) + w.id, 'view', 1, 36e5)) (await run('UPDATE works SET views=views+1 WHERE id=?', w.id)); json(s, 200, { ...(await workOf(w, me)), comments: (await all('SELECT c.id,c.at,c.text,u.login,u.name FROM comments c JOIN users u ON u.id=c.uid AND u.blocked=0 WHERE c.wid=? ORDER BY c.id DESC LIMIT 100', w.id)) }); });
+G('GET', '/works/:id/cover', async (q, s, x, p) => { const w = (await one('SELECT cover c, st FROM works WHERE id=?', intOf(p.id, 0, 1e12))); if (w && w.st === 'hidden') throw bad(404, 'Картинки нет'); sendImg(s, w && w.c, true); });
 /* взять работу: бесплатную можно и без аккаунта, платную один раз за баллы */
 G('POST', '/works/:id/take', async (q, s, x, p) => {
-  guard(ipOf(q), 'take', 60); const me = userOf(q), w = work(p.id, me); if (!me && w.price) throw bad(401, 'Чтобы взять платную работу, войдите в аккаунт');
-  if (me && me.id !== w.uid) { const c = conf(); const fresh = tx(() => { if (one('SELECT 1 FROM takes WHERE uid=? AND wid=?', me.id, w.id)) return false; const cur = one('SELECT price,st FROM works WHERE id=?', w.id); if (cur.st !== 'on') throw bad(404, 'Автор снял работу'); if (cur.price !== w.price) throw bad(409, 'Автор изменил цену, обновите страницу'); if (w.price) { points(me.id, -w.price, 'buy', 'buy:' + w.id); points(w.uid, w.price, 'sale', `sale:${w.id}:${me.id}`); } points(w.uid, c.copy, 'copy', `copy:${w.id}:${me.id}`); run('INSERT INTO takes VALUES(?,?,?,?)', me.id, w.id, Date.now(), w.price); return true; }); if (fresh) ev(q, me.id, 'work:take', w.id); } else if (!me) ev(q, null, 'work:take', w.id);
-  json(s, 200, { id: w.id, title: w.title, kind: w.kind, author: w.login, data: JSON.parse(await gunzip(one('SELECT data FROM works WHERE id=?', w.id).data)), balance: me ? one('SELECT balance b FROM users WHERE id=?', me.id).b : null });
+  guard(ipOf(q), 'take', 60); const me = (await userOf(q)), w = (await work(p.id, me)); if (!me && w.price) throw bad(401, 'Чтобы взять платную работу, войдите в аккаунт');
+  if (me && me.id !== w.uid) { const c = (await conf()); const fresh = (await tx(async () => { if ((await one('SELECT 1 FROM takes WHERE uid=? AND wid=?', me.id, w.id))) return false; const cur = (await one('SELECT price,st FROM works WHERE id=?', w.id)); if (cur.st !== 'on') throw bad(404, 'Автор снял работу'); if (cur.price !== w.price) throw bad(409, 'Автор изменил цену, обновите страницу'); if (w.price) { (await points(me.id, -w.price, 'buy', 'buy:' + w.id)); (await points(w.uid, w.price, 'sale', `sale:${w.id}:${me.id}`)); } (await points(w.uid, c.copy, 'copy', `copy:${w.id}:${me.id}`)); (await run('INSERT INTO takes VALUES(?,?,?,?)', me.id, w.id, Date.now(), w.price)); return true; })); if (fresh) (await ev(q, me.id, 'work:take', w.id)); } else if (!me) (await ev(q, null, 'work:take', w.id));
+  json(s, 200, { id: w.id, title: w.title, kind: w.kind, author: w.login, data: JSON.parse(await gunzip((await one('SELECT data FROM works WHERE id=?', w.id)).data)), balance: me ? (await one('SELECT balance b FROM users WHERE id=?', me.id)).b : null });
 });
 async function publish(q, s, u) {
-  guard(u.id, 'pub', 30); const b = await body(q, 1.9e6), c = conf(), pid = String(b.id || ''); if (!PID.test(pid)) throw bad(400, 'Неверный номер проекта');
-  const pr = one('SELECT name,kind,data,cover FROM projects WHERE uid=? AND id=? AND del=0', u.id, pid); let data = b.data; if (!data) { if (!pr) throw bad(404, 'Сначала сохраните проект в аккаунт'); data = JSON.parse(await gunzip(pr.data)); }
+  guard(u.id, 'pub', 30); const b = await body(q, 1.9e6), c = (await conf()), pid = String(b.id || ''); if (!PID.test(pid)) throw bad(400, 'Неверный номер проекта');
+  const pr = (await one('SELECT name,kind,data,cover FROM projects WHERE uid=? AND id=? AND del=0', u.id, pid)); let data = b.data; if (!data) { if (!pr) throw bad(404, 'Сначала сохраните проект в аккаунт'); data = JSON.parse(await gunzip(pr.data)); }
   const cover = image(b.cover) || (pr && pr.cover); if (!cover) throw bad(400, 'Нужна картинка работы', { cover: 1 }); const title = line(b.title, 80) || line(pr && pr.name, 80); if (title.length < 3) throw bad(400, 'Дайте работе название');
   const z = await gzip(JSON.stringify(clean(data))), n = Date.now(), kind = KINDS.includes(b.kind) ? b.kind : pr ? pr.kind : 'house', off = u.role === 'admin' && b.official ? 1 : 0;
-  const id = tx(() => {
-    const old = one('SELECT id,st FROM works WHERE uid=? AND pid=?', u.id, pid); if (old && old.st === 'hidden') throw bad(403, 'Работу скрыл администратор'); const v = [n, title, line(b.descr, 600), kind, intOf(b.price, 0, c.maxPrice), z, cover, off]; let id;
-    if (old) { run("UPDATE works SET upd=?,title=?,descr=?,kind=?,price=?,data=?,cover=?,official=?,st='on' WHERE id=?", ...v, old.id); id = old.id; } else id = Number(run('INSERT INTO works(upd,title,descr,kind,price,data,cover,official,uid,pid,at) VALUES(?,?,?,?,?,?,?,?,?,?,?)', ...v, u.id, pid, n).lastInsertRowid);
-    points(u.id, c.publish, 'publish', 'publish'); return id;
-  });
-  ev(q, u.id, 'work:publish', kind); json(s, 200, { ...workOf(work(id, u), u), balance: one('SELECT balance b FROM users WHERE id=?', u.id).b });
+  const id = (await tx(async () => {
+    const old = (await one('SELECT id,st FROM works WHERE uid=? AND pid=?', u.id, pid)); if (old && old.st === 'hidden') throw bad(403, 'Работу скрыл администратор'); const v = [n, title, line(b.descr, 600), kind, intOf(b.price, 0, c.maxPrice), z, cover, off]; let id;
+    if (old) { (await run("UPDATE works SET upd=?,title=?,descr=?,kind=?,price=?,data=?,cover=?,official=?,st='on' WHERE id=?", ...v, old.id)); id = old.id; } else id = (await one('INSERT INTO works(upd,title,descr,kind,price,data,cover,official,uid,pid,at) VALUES(?,?,?,?,?,?,?,?,?,?,?) RETURNING id', ...v, u.id, pid, n)).id;
+    (await points(u.id, c.publish, 'publish', 'publish')); return id;
+  }));
+  (await ev(q, u.id, 'work:publish', kind)); json(s, 200, { ...(await workOf((await work(id, u)), u)), balance: (await one('SELECT balance b FROM users WHERE id=?', u.id)).b });
 }
 U('POST', '/works', publish);
-const own = (id, u) => { const w = one('SELECT * FROM works WHERE id=? AND uid=?', intOf(id, 0, 1e12), u.id); if (!w) throw bad(404, 'Работы нет'); return w; };
-U('POST', '/works/:id/off', (q, s, u, p) => { const w = own(p.id, u); if (w.st === 'on') run("UPDATE works SET st='off' WHERE id=?", w.id); json(s, 200, { ok: true }); });
-U('POST', '/works/:id/boost', (q, s, u, p) => { const w = own(p.id, u), c = conf(); if (w.st !== 'on') throw bad(400, 'Сначала опубликуйте работу'); tx(() => { points(u.id, -c.boost, 'boost', uniq('boost')); run('UPDATE works SET boost=MAX(boost,?)+? WHERE id=?', Date.now(), c.boostDays * DAY, w.id); }); json(s, 200, { ok: true, balance: one('SELECT balance b FROM users WHERE id=?', u.id).b }); });
-U('POST', '/works/:id/like', (q, s, u, p) => { guard(u.id, 'like', 200); const w = work(p.id, u), on = !run('DELETE FROM likes WHERE uid=? AND wid=?', u.id, w.id).changes; if (on) run('INSERT INTO likes VALUES(?,?,?)', u.id, w.id, Date.now()); json(s, 200, { liked: on, likes: one('SELECT COUNT(*) n FROM likes WHERE wid=?', w.id).n }); });
-U('POST', '/works/:id/comments', async (q, s, u, p) => { guard(u.id, 'say', 20); const w = work(p.id, u), t = line((await body(q)).text, 600); if (t.length < 2) throw bad(400, 'Напишите пару слов'); const id = run('INSERT INTO comments(wid,uid,at,text) VALUES(?,?,?,?)', w.id, u.id, Date.now(), t).lastInsertRowid; json(s, 200, { id: Number(id), at: Date.now(), text: t, login: u.login, name: u.name }); });
-U('DELETE', '/comments/:id', (q, s, u, p) => { const c = one('SELECT c.uid, w.uid wu FROM comments c JOIN works w ON w.id=c.wid WHERE c.id=?', intOf(p.id, 0, 1e12)); if (!c || (c.uid !== u.id && c.wu !== u.id && u.role !== 'admin')) throw bad(404, 'Комментария нет'); run('DELETE FROM comments WHERE id=?', +p.id); json(s, 200, { ok: true }); });
-U('POST', '/works/:id/report', async (q, s, u, p) => { guard(u.id, 'rep', 10, 36e5); const w = work(p.id, u); run("INSERT INTO inbox(at,kind,uid,wid,text) VALUES(?,'report',?,?,?)", Date.now(), u.id, w.id, line((await body(q)).text, 400)); json(s, 200, { ok: true }); });
-G('GET', '/authors/:login', (q, s, x, p) => { const me = userOf(q), u = one('SELECT * FROM users WHERE login=? AND blocked=0', loginOf(decodeURIComponent(p.login))); if (!u) throw bad(404, 'Автора нет'); json(s, 200, { login: u.login, name: u.name, bio: u.bio, at: u.at, works: one("SELECT COUNT(*) n FROM works WHERE uid=? AND st='on'", u.id).n, followers: one('SELECT COUNT(*) n FROM follows WHERE target=?', u.id).n, following: !!(me && one('SELECT 1 FROM follows WHERE uid=? AND target=?', me.id, u.id)), mine: !!me && me.id === u.id }); });
-U('POST', '/authors/:login/follow', (q, s, u, p) => { const t = one('SELECT id FROM users WHERE login=? AND blocked=0', loginOf(decodeURIComponent(p.login))); if (!t || t.id === u.id) throw bad(400, 'На себя подписаться нельзя'); const on = !run('DELETE FROM follows WHERE uid=? AND target=?', u.id, t.id).changes; if (on) run('INSERT INTO follows VALUES(?,?,?)', u.id, t.id, Date.now()); json(s, 200, { following: on }); });
+const own = async (id, u) => { const w = (await one('SELECT * FROM works WHERE id=? AND uid=?', intOf(id, 0, 1e12), u.id)); if (!w) throw bad(404, 'Работы нет'); return w; };
+U('POST', '/works/:id/off', async (q, s, u, p) => { const w = (await own(p.id, u)); if (w.st === 'on') (await run("UPDATE works SET st='off' WHERE id=?", w.id)); json(s, 200, { ok: true }); });
+U('POST', '/works/:id/boost', async (q, s, u, p) => { const w = (await own(p.id, u)), c = (await conf()); if (w.st !== 'on') throw bad(400, 'Сначала опубликуйте работу'); (await tx(async () => { (await points(u.id, -c.boost, 'boost', uniq('boost'))); (await run('UPDATE works SET boost=MAX(boost,?)+? WHERE id=?', Date.now(), c.boostDays * DAY, w.id)); })); json(s, 200, { ok: true, balance: (await one('SELECT balance b FROM users WHERE id=?', u.id)).b }); });
+U('POST', '/works/:id/like', async (q, s, u, p) => { guard(u.id, 'like', 200); const w = (await work(p.id, u)), on = !(await run('DELETE FROM likes WHERE uid=? AND wid=?', u.id, w.id)).changes; if (on) (await run('INSERT INTO likes VALUES(?,?,?)', u.id, w.id, Date.now())); json(s, 200, { liked: on, likes: (await one('SELECT COUNT(*) n FROM likes WHERE wid=?', w.id)).n }); });
+U('POST', '/works/:id/comments', async (q, s, u, p) => { guard(u.id, 'say', 20); const w = (await work(p.id, u)), t = line((await body(q)).text, 600); if (t.length < 2) throw bad(400, 'Напишите пару слов'); const id = (await one('INSERT INTO comments(wid,uid,at,text) VALUES(?,?,?,?) RETURNING id', w.id, u.id, Date.now(), t)).id; json(s, 200, { id, at: Date.now(), text: t, login: u.login, name: u.name }); });
+U('DELETE', '/comments/:id', async (q, s, u, p) => { const c = (await one('SELECT c.uid, w.uid wu FROM comments c JOIN works w ON w.id=c.wid WHERE c.id=?', intOf(p.id, 0, 1e12))); if (!c || (c.uid !== u.id && c.wu !== u.id && u.role !== 'admin')) throw bad(404, 'Комментария нет'); (await run('DELETE FROM comments WHERE id=?', +p.id)); json(s, 200, { ok: true }); });
+U('POST', '/works/:id/report', async (q, s, u, p) => { guard(u.id, 'rep', 10, 36e5); const w = (await work(p.id, u)); (await run("INSERT INTO inbox(at,kind,uid,wid,text) VALUES(?,'report',?,?,?)", Date.now(), u.id, w.id, line((await body(q)).text, 400))); json(s, 200, { ok: true }); });
+G('GET', '/authors/:login', async (q, s, x, p) => { const me = (await userOf(q)), u = (await one('SELECT * FROM users WHERE login=? AND blocked=0', loginOf(decodeURIComponent(p.login)))); if (!u) throw bad(404, 'Автора нет'); json(s, 200, { login: u.login, name: u.name, bio: u.bio, at: u.at, works: (await one("SELECT COUNT(*) n FROM works WHERE uid=? AND st='on'", u.id)).n, followers: (await one('SELECT COUNT(*) n FROM follows WHERE target=?', u.id)).n, following: !!(me && (await one('SELECT 1 FROM follows WHERE uid=? AND target=?', me.id, u.id))), mine: !!me && me.id === u.id }); });
+U('POST', '/authors/:login/follow', async (q, s, u, p) => { const t = (await one('SELECT id FROM users WHERE login=? AND blocked=0', loginOf(decodeURIComponent(p.login)))); if (!t || t.id === u.id) throw bad(400, 'На себя подписаться нельзя'); const on = !(await run('DELETE FROM follows WHERE uid=? AND target=?', u.id, t.id)).changes; if (on) (await run('INSERT INTO follows VALUES(?,?,?)', u.id, t.id, Date.now())); json(s, 200, { following: on }); });
+
+/* данные бесплатной работы для страницы проекта: без входа, копией не считается */
+G('GET', '/works/:id/data', async (q, s, x, p) => { guard(ipOf(q), 'data', 200); const me = await userOf(q), w = await work(p.id, me), o = await workOf(w, me); json(s, 200, { ...o, data: w.price && !(me && me.id === w.uid) ? null : JSON.parse(await gunzip((await one('SELECT data FROM works WHERE id=?', w.id)).data)) }); });
+
+/* заявки покупателей: без входа; видят администратор и автор работы */
+G('POST', '/leads', async (q, s) => {
+  const b = await body(q); if (line(b.site, 10)) return json(s, 200, { ok: true, id: 0 }); guard(ipOf(q), 'lead', 6, 36e5, 'Заявки уже отправлены. Мы свяжемся с вами.'); guard('все', 'leadall', 300, 36e5);
+  const contact = line(b.contact, 120); if (contact.length < 5) throw bad(400, 'Оставьте телефон, телеграм или почту'); let w = null; if (b.work) w = await work(b.work, null);
+  const r = await one('INSERT INTO leads(at,wid,author,item,title,name,contact,text,price,page) VALUES(?,?,?,?,?,?,?,?,?,?) RETURNING id', Date.now(), w ? w.id : null, w ? w.uid : null, line(b.item, 60), line(b.title, 120) || (w ? w.title : ''), line(b.name, 60), contact, line(b.text, 1000), intOf(b.price, 0, 1e12), line(b.page, 200));
+  await ev(q, null, 'lead:send', line(b.item, 60)); json(s, 200, { ok: true, id: r.id });
+});
+U('GET', '/leads', async (q, s, u) => json(s, 200, { list: await all('SELECT * FROM leads WHERE author=? ORDER BY id DESC LIMIT 200', u.id) }));
+U('PATCH', '/leads/:id', async (q, s, u, p) => { const b = await body(q), l = await one('SELECT * FROM leads WHERE id=?', intOf(p.id, 0, 1e15)); if (!l || (l.author !== u.id && u.role !== 'admin')) throw bad(404, 'Заявки нет'); await run('UPDATE leads SET st=?, note=? WHERE id=?', ['new', 'work', 'done', 'off'].includes(b.st) ? b.st : l.st, b.note == null ? l.note : line(b.note, 600), l.id); json(s, 200, { ok: true }); });
+A('GET', '/api/dom/admin/leads', async (q, s) => json(s, 200, { list: await all('SELECT l.*, u.login FROM leads l LEFT JOIN users u ON u.id=l.author ORDER BY l.id DESC LIMIT 500') }));
+
+/* документы режимов: ролики, страницы проектов, вещи, участки */
+const DOCS = ['film', 'page', 'asset', 'yard'], dk = p => { if (!DOCS.includes(p.kind)) throw bad(404, 'Такого раздела нет'); return p.kind; };
+U('GET', '/docs/:kind', async (q, s, u, p) => json(s, 200, { list: (await all('SELECT id,name,at,size,pub,CASE WHEN cover IS NULL THEN 0 ELSE 1 END cov FROM docs WHERE uid=? AND kind=? ORDER BY at DESC', u.id, dk(p))).map(d => ({ ...d, pub: !!d.pub, cov: undefined, cover: d.cov && d.pub ? `/api/dom/open/${p.kind}/${u.login}/${d.id}/cover?v=${d.at}` : null })) }));
+U('GET', '/docs/:kind/:id', async (q, s, u, p) => { const d = need(await one('SELECT id,name,at,pub,data FROM docs WHERE uid=? AND kind=? AND id=?', u.id, dk(p), p.id), 'Документа нет'); json(s, 200, { ...d, pub: !!d.pub, data: JSON.parse(await gunzip(d.data)) }); });
+U('PUT', '/docs/:kind/:id', async (q, s, u, p) => { guard(u.id, 'doc', 600); dk(p); if (!PID.test(p.id)) throw bad(400, 'Неверный номер документа'); const b = await body(q, 1.9e6); if (b.data == null) throw bad(400, 'В документе нет данных'); const z = await gzip(JSON.stringify(b.pub ? clean(b.data) : b.data)), cov = image(b.cover), now = Date.now();
+  await tx(async () => { const t = await one('SELECT COUNT(*) n, COALESCE(SUM(size),0) z FROM docs WHERE uid=? AND NOT (kind=? AND id=?)', u.id, p.kind, p.id); if (t.n >= 300) throw bad(413, 'Документов уже 300, удалите ненужные'); if (t.z + z.length > QUOTA) throw bad(413, 'Место в аккаунте закончилось'); await run('INSERT INTO docs(uid,kind,id,name,at,size,pub,data,cover) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(uid,kind,id) DO UPDATE SET name=excluded.name,at=excluded.at,size=excluded.size,pub=excluded.pub,data=excluded.data,cover=COALESCE(excluded.cover,docs.cover)', u.id, p.kind, p.id, line(b.name, 120), now, z.length, b.pub ? 1 : 0, z, cov); }); json(s, 200, { ok: true, at: now }); });
+U('DELETE', '/docs/:kind/:id', async (q, s, u, p) => { await run('DELETE FROM docs WHERE uid=? AND kind=? AND id=?', u.id, dk(p), p.id); json(s, 200, { ok: true }); });
+const openDoc = async p => need(await one('SELECT d.*, u.login, u.name uname FROM docs d JOIN users u ON u.id=d.uid AND u.blocked=0 WHERE u.login=? AND d.kind=? AND d.id=? AND d.pub=1', loginOf(p.login), dk(p), p.id), 'Страницы нет или автор её закрыл');
+G('GET', '/open/:kind/:login/:id', async (q, s, x, p) => { guard(ipOf(q), 'open', 600); const d = await openDoc(p); json(s, 200, { id: d.id, name: d.name, at: d.at, author: { login: d.login, name: d.uname }, cover: d.cover ? `/api/dom/open/${p.kind}/${d.login}/${d.id}/cover?v=${d.at}` : null, data: clean(JSON.parse(await gunzip(d.data))) }); });
+G('GET', '/open/:kind/:login/:id/cover', async (q, s, x, p) => sendImg(s, (await openDoc(p)).cover, true));
+
+/* ачивки: одна запись на человека, слияние без потерь (формат ветки «Добавить ачивки и таймер сборки») */
+const FK = /^[\w:.-]{1,60}$/, pick = (o, f, n = 500) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k, v]) => FK.test(k) && k !== '__proto__' && f(v)).slice(0, n)), isN = v => typeof v === 'number' && Number.isFinite(v) && v >= 0;
+const both = (a, b, f) => { const o = { ...a }; for (const [k, v] of Object.entries(b)) o[k] = k in o ? f(o[k], v) : v; return o; };
+const normFun = x => { x = x && typeof x === 'object' ? x : {}; return { v: 1, got: pick(x.got, isN), c: pick(x.c, isN), best: pick(x.best, isN), s: Object.fromEntries(Object.entries(pick(x.s, Array.isArray, 60)).map(([k, v]) => [k, [...new Set(v.filter(y => typeof y === 'string' && FK.test(y)))].slice(0, 500)])) }; };
+U('GET', '/fun', async (q, s, u) => { const r = await one('SELECT state FROM fun WHERE uid=?', u.id); json(s, 200, { state: r ? JSON.parse(r.state) : null }); });
+U('PUT', '/fun', async (q, s, u) => { guard(u.id, 'fun', 200); const b = normFun((await body(q, 4e4)).state); const st = await tx(async () => { const r = await one('SELECT state FROM fun WHERE uid=?', u.id), a = normFun(r ? JSON.parse(r.state) : {}), m = { v: 1, got: both(a.got, b.got, Math.min), c: both(a.c, b.c, Math.max), best: both(a.best, b.best, Math.min), s: both(a.s, b.s, (x, y) => [...new Set([...x, ...y])]) }, t = JSON.stringify(m); if (t.length > 65536) throw bad(413, 'Слишком много записей'); await run('INSERT INTO fun(uid,at,state) VALUES(?,?,?) ON CONFLICT(uid) DO UPDATE SET at=excluded.at, state=excluded.state', u.id, Date.now(), t); return m; }); json(s, 200, { state: st }); });
+
+/* файлы роликов и картинок: кусками до 1,8 МБ, лежат на диске рядом с базой */
+const MT = { 'video/mp4': b => b.subarray(4, 8).toString('latin1') === 'ftyp', 'video/webm': b => b.readUInt32BE(0) === 0x1a45dfa3, 'image/jpeg': b => mime(b) === 'image/jpeg', 'image/png': b => mime(b) === 'image/png', 'image/webp': b => mime(b) === 'image/webp', 'model/gltf-binary': b => b.subarray(0, 4).toString('latin1') === 'glTF' }, MMAX = 40e6, MUSER = 200e6, MALL = 3e9;
+const mdir = () => { const d = path.join(DB.dir, 'media'); fs.mkdirSync(d, { recursive: true }); return d; }, mfile = id => path.join(mdir(), id);
+async function dropMedia(now) { for (const m of await all('SELECT id FROM media WHERE done=0 AND at<? LIMIT 200', now - 36e5)) { fs.rmSync(mfile(m.id), { force: true }); await run('DELETE FROM media WHERE id=?', m.id); } }
+const mout = m => ({ id: m.id, url: `/api/dom/media/${m.id}`, type: m.type, size: m.size, name: m.name, at: m.at });
+U('GET', '/media', async (q, s, u) => json(s, 200, { list: (await all('SELECT * FROM media WHERE uid=? AND done=1 ORDER BY at DESC', u.id)).map(mout), used: (await one('SELECT COALESCE(SUM(size),0) n FROM media WHERE uid=?', u.id)).n, max: MUSER }));
+U('POST', '/media', async (q, s, u) => { guard(u.id, 'media', 60); const b = await body(q), size = intOf(b.size, 0, 1e12), type = String(b.type || '').split(';')[0]; if (!Object.hasOwn(MT, type)) throw bad(400, 'Можно MP4, WebM, JPEG, PNG, WebP и GLB'); if (size < 16 || size > MMAX) throw bad(413, 'Файл больше 40 МБ');
+  const f = fs.statfsSync(mdir()); if (f.bavail * f.bsize < 2e9) throw bad(507, 'На сервере заканчивается место, файл не загружен'); const id = crypto.randomBytes(16).toString('hex');
+  await tx(async () => { if ((await one('SELECT COALESCE(SUM(size),0) n FROM media WHERE uid=?', u.id)).n + size > MUSER) throw bad(413, 'Занято 200 МБ файлов, удалите старые'); if ((await one('SELECT COALESCE(SUM(size),0) n FROM media')).n + size > MALL) throw bad(507, 'Хранилище файлов заполнено'); await run('INSERT INTO media(id,uid,at,name,type,size) VALUES(?,?,?,?,?,?)', id, u.id, Date.now(), line(b.name, 120), type, size); }); json(s, 200, { id, chunk: 1.8e6 }); });
+const raw = (q, max) => new Promise((ok, no) => { let n = 0; const c = []; q.on('data', d => { n += d.length; if (n > max) { no(bad(413, 'Слишком большой кусок')); q.pause(); } else c.push(d); }); q.on('error', no); q.on('end', () => ok(Buffer.concat(c))); });
+const BUSY = new Set();
+U('PUT', '/media/:id', async (q, s, u, p) => { const m = need(await one('SELECT * FROM media WHERE id=? AND uid=? AND done=0', p.id, u.id), 'Загрузка не найдена, начните заново'); if (BUSY.has(m.id)) throw bad(409, 'Этот файл уже загружается'); BUSY.add(m.id);
+  try { const off = intOf(qs(q).get('off'), 0, 1e12), b = await raw(q, 1.9e6), cur = (await one('SELECT got FROM media WHERE id=?', m.id)).got; if (off !== cur) return json(s, 200, { got: cur, done: false }); if (!b.length || off + b.length > m.size) throw bad(400, 'Размер файла не сходится'); if (!off && !MT[m.type](b.length >= 16 ? b : Buffer.concat([b, Buffer.alloc(16)]))) throw bad(400, 'Содержимое файла не похоже на ' + m.type); const h = await fs.promises.open(mfile(m.id), off ? 'r+' : 'w'); try { await h.write(b, 0, b.length, off); } finally { await h.close(); } const got = off + b.length, done = got === m.size; await run('UPDATE media SET got=?, done=? WHERE id=?', got, done ? 1 : 0, m.id); json(s, 200, { got, done, ...(done ? mout(m) : {}) }); } finally { BUSY.delete(m.id); } });
+U('DELETE', '/media/:id', async (q, s, u, p) => { const m = need(await one('SELECT id FROM media WHERE id=? AND uid=?', p.id, u.id), 'Файла нет'); await run('DELETE FROM media WHERE id=?', m.id); fs.rmSync(mfile(m.id), { force: true }); json(s, 200, { ok: true }); });
+G('GET', '/media/:id', async (q, s, x, p) => { if (!/^[0-9a-f]{32}$/.test(p.id)) throw bad(404, 'Файла нет'); const m = need(await one('SELECT m.* FROM media m JOIN users u ON u.id=m.uid AND u.blocked=0 WHERE m.id=? AND m.done=1', p.id), 'Файла нет'), r = /^bytes=(\d*)-(\d*)$/.exec(q.headers.range || ''); let a = 0, z = m.size - 1, code = 200; if (r && (r[1] || r[2])) { if (r[1]) { a = +r[1]; if (r[2]) z = Math.min(z, +r[2]); } else a = Math.max(0, m.size - +r[2]); if (a > z) { s.writeHead(416, { 'Content-Range': 'bytes */' + m.size }); return s.end(); } code = 206; }
+  s.writeHead(code, { 'Content-Type': m.type, 'Content-Length': z - a + 1, 'Accept-Ranges': 'bytes', ...(code === 206 ? { 'Content-Range': `bytes ${a}-${z}/${m.size}` } : {}), 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; media-src 'self'", 'Cross-Origin-Resource-Policy': 'cross-origin', 'Cache-Control': 'public, max-age=604800' }); const f = fs.createReadStream(mfile(m.id), { start: a, end: z }); f.on('error', () => s.destroy()); s.on('close', () => f.destroy()); f.pipe(s); });
 
 /* ---------- админка ---------- */
-const D = '/api/dom/admin';
-U('POST', '/admin/claim', async (q, s, u) => { guard(ipOf(q), 'claim', 5, 36e5); const b = await body(q); if (kv('claimed') || !/^[0-9a-f]{64}$/.test(SETUP) || !crypto.timingSafeEqual(Buffer.from(sha(line(b.code, 80))), Buffer.from(SETUP))) throw bad(403, 'Код не подходит или уже использован'); tx(() => { run("UPDATE users SET role='admin' WHERE id=?", u.id); kvSet('claimed', { uid: u.id, at: Date.now() }); }); json(s, 200, meOf(one('SELECT * FROM users WHERE id=?', u.id))); });
-A('GET', D + '/summary', (q, s) => {
-  const n = Date.now(), d = new Date(n + 4 * 36e5); d.setUTCHours(0, 0, 0, 0); const t0 = +d - 4 * 36e5, c = (sql, ...a) => one(sql, ...a).n, days = [];
-  for (let i = 29; i >= 0; i--) { const a = t0 - i * DAY, z = a + DAY; days.push({ at: a, visitors: c('SELECT COUNT(DISTINCT vid) n FROM t_hits WHERE at>=? AND at<?', a, z), users: c('SELECT COUNT(*) n FROM users WHERE at>=? AND at<?', a, z), works: c('SELECT COUNT(*) n FROM works WHERE at>=? AND at<?', a, z) }); }
-  json(s, 200, { online: c('SELECT COUNT(DISTINCT vid) n FROM t_hits WHERE last>=?', n - 3e5), visitorsToday: days[29].visitors, visitors: c('SELECT COUNT(DISTINCT vid) n FROM t_hits'), users: c('SELECT COUNT(*) n FROM users'), usersToday: days[29].users, active7: c('SELECT COUNT(*) n FROM users WHERE seen>=?', n - 7 * DAY), projects: c('SELECT COUNT(*) n FROM projects WHERE del=0'), works: c("SELECT COUNT(*) n FROM works WHERE st='on'"), takes: c('SELECT COUNT(*) n FROM takes'), points: one('SELECT COALESCE(SUM(balance),0) n FROM users').n, inbox: c('SELECT COUNT(*) n FROM inbox WHERE done=0'), days,
-    kinds: KINDS.map(k => ({ k, projects: c('SELECT COUNT(*) n FROM projects WHERE del=0 AND kind=?', k), works: c("SELECT COUNT(*) n FROM works WHERE st='on' AND kind=?", k) })), ledger: all('SELECT kind, COUNT(*) c, SUM(n) n FROM ledger GROUP BY kind ORDER BY ABS(SUM(n)) DESC'), conf: conf() });
+const D = '/api/dom/admin', backupAt = () => { for (const f of [path.join(DB.dir, 'pg.backup'), path.join(DB.dir, 'backup')]) try { return DB.kind === 'postgres' ? fs.statSync(path.join(DB.dir, 'pg.backup')).mtimeMs : Math.max(...fs.readdirSync(path.join(DB.dir, 'backup')).map(x => fs.statSync(path.join(DB.dir, 'backup', x)).mtimeMs)) || null; } catch { return null; } };
+U('POST', '/admin/claim', async (q, s, u) => { guard(ipOf(q), 'claim', 5, 36e5); const b = await body(q); if ((await kv('claimed')) || !/^[0-9a-f]{64}$/.test(SETUP) || !crypto.timingSafeEqual(Buffer.from(sha(line(b.code, 80))), Buffer.from(SETUP))) throw bad(403, 'Код не подходит или уже использован'); (await tx(async () => { (await run("UPDATE users SET role='admin' WHERE id=?", u.id)); (await kvSet('claimed', { uid: u.id, at: Date.now() })); })); json(s, 200, meOf((await one('SELECT * FROM users WHERE id=?', u.id)))); });
+A('GET', D + '/summary', async (q, s) => {
+  const n = Date.now(), d = new Date(n + 4 * 36e5); d.setUTCHours(0, 0, 0, 0); const t0 = +d - 4 * 36e5, c = async (sql, ...a) => (await one(sql, ...a)).n, days = [];
+  for (let i = 29; i >= 0; i--) { const a = t0 - i * DAY, z = a + DAY; days.push({ at: a, visitors: (await c('SELECT COUNT(DISTINCT vid) n FROM t_hits WHERE at>=? AND at<?', a, z)), users: (await c('SELECT COUNT(*) n FROM users WHERE at>=? AND at<?', a, z)), works: (await c('SELECT COUNT(*) n FROM works WHERE at>=? AND at<?', a, z)) }); }
+  json(s, 200, { online: (await c('SELECT COUNT(DISTINCT vid) n FROM t_hits WHERE last>=?', n - 3e5)), visitorsToday: days[29].visitors, visitors: (await c('SELECT COUNT(DISTINCT vid) n FROM t_hits')), users: (await c('SELECT COUNT(*) n FROM users')), usersToday: days[29].users, active7: (await c('SELECT COUNT(*) n FROM users WHERE seen>=?', n - 7 * DAY)), projects: (await c('SELECT COUNT(*) n FROM projects WHERE del=0')), works: (await c("SELECT COUNT(*) n FROM works WHERE st='on'")), takes: (await c('SELECT COUNT(*) n FROM takes')), points: (await one('SELECT COALESCE(SUM(balance),0) n FROM users')).n, inbox: (await c('SELECT COUNT(*) n FROM inbox WHERE done=0')), leads: (await c("SELECT COUNT(*) n FROM leads WHERE st='new'")), base: DB.kind, backup: backupAt(), days,
+    kinds: (await Promise.all(KINDS.map(async k => ({ k, projects: (await c('SELECT COUNT(*) n FROM projects WHERE del=0 AND kind=?', k)), works: (await c("SELECT COUNT(*) n FROM works WHERE st='on' AND kind=?", k)) })))), ledger: (await all('SELECT kind, COUNT(*) c, SUM(n) n FROM ledger GROUP BY kind ORDER BY ABS(SUM(n)) DESC')), conf: (await conf()) });
 });
-A('GET', D + '/users', (q, s) => { const f = line(qs(q).get('q'), 60).toLowerCase(); let L = all(`SELECT u.id,u.at,u.login,u.name,u.email,u.role,u.seen,u.blocked,u.balance,r.login refl,(SELECT COUNT(*) FROM projects p WHERE p.uid=u.id AND p.del=0) projects,(SELECT COUNT(*) FROM works w WHERE w.uid=u.id AND w.st='on') works,(SELECT COUNT(*) FROM users z WHERE z.ref=u.id) invited FROM users u LEFT JOIN users r ON r.id=u.ref ORDER BY u.id DESC LIMIT 5000`); if (f) L = L.filter(u => (u.login + ' ' + u.name + ' ' + u.email).toLowerCase().includes(f)); json(s, 200, { total: L.length, list: L.slice(0, 200) }); });
+A('GET', D + '/users', async (q, s) => { const f = line(qs(q).get('q'), 60).toLowerCase(); let L = (await all(`SELECT u.id,u.at,u.login,u.name,u.email,u.role,u.seen,u.blocked,u.balance,r.login refl,(SELECT COUNT(*) FROM projects p WHERE p.uid=u.id AND p.del=0) projects,(SELECT COUNT(*) FROM works w WHERE w.uid=u.id AND w.st='on') works,(SELECT COUNT(*) FROM users z WHERE z.ref=u.id) invited FROM users u LEFT JOIN users r ON r.id=u.ref ORDER BY u.id DESC LIMIT 5000`)); if (f) L = L.filter(u => (u.login + ' ' + u.name + ' ' + u.email).toLowerCase().includes(f)); json(s, 200, { total: L.length, list: L.slice(0, 200) }); });
 /* человек целиком: откуда пришёл, что делал, с кем связан */
-A('GET', D + '/users/:id', (q, s, a, p) => {
-  const id = intOf(p.id, 0, 1e12), u = one('SELECT u.*, r.login refl FROM users u LEFT JOIN users r ON r.id=u.ref WHERE u.id=?', id); if (!u) throw bad(404, 'Человека нет'); const first = one('SELECT at,path,rhost,ch,src,camp,dev,os,br,tz FROM t_hits WHERE uid=? ORDER BY at LIMIT 1', id);
-  json(s, 200, { ...meOf(u), blocked: u.blocked, seen: u.seen, ref: u.refl, first: first || null, visits: one('SELECT COUNT(DISTINCT sid) n, COALESCE(SUM(dur),0) t FROM t_hits WHERE uid=?', id), devices: all('SELECT dev,os,br,COUNT(DISTINCT sid) n FROM t_hits WHERE uid=? GROUP BY dev,os,br ORDER BY n DESC LIMIT 6', id),
-    trail: [...all("SELECT at,'pv' t,path name,title val,dur FROM t_hits WHERE uid=? ORDER BY id DESC LIMIT 150", id), ...all("SELECT at,'ev' t,name,val,0 dur FROM t_ev WHERE uid=? ORDER BY id DESC LIMIT 150", id)].sort((x, y) => y.at - x.at).slice(0, 200),
-    projects: all('SELECT id,name,kind,at,size FROM projects WHERE uid=? AND del=0 ORDER BY at DESC LIMIT 100', id), works: all(WSQL + ' WHERE w.uid=? ORDER BY w.id DESC', id).map(w => workOf(w, a)), log: all('SELECT at,kind,ref,n FROM ledger WHERE uid=? ORDER BY id DESC LIMIT 100', id),
-    links: { invited: all('SELECT login,at FROM users WHERE ref=? ORDER BY id DESC LIMIT 100', id), took: all('SELECT w.id,w.title,u.login,t.at,t.price FROM takes t JOIN works w ON w.id=t.wid JOIN users u ON u.id=w.uid WHERE t.uid=? ORDER BY t.at DESC LIMIT 100', id), takenBy: all('SELECT w.id,w.title,u.login,t.at,t.price FROM takes t JOIN works w ON w.id=t.wid JOIN users u ON u.id=t.uid WHERE w.uid=? ORDER BY t.at DESC LIMIT 100', id), follows: all('SELECT u.login,f.at FROM follows f JOIN users u ON u.id=f.target WHERE f.uid=?', id), followers: all('SELECT u.login,f.at FROM follows f JOIN users u ON u.id=f.uid WHERE f.target=?', id) } });
+A('GET', D + '/users/:id', async (q, s, a, p) => {
+  const id = intOf(p.id, 0, 1e12), u = (await one('SELECT u.*, r.login refl FROM users u LEFT JOIN users r ON r.id=u.ref WHERE u.id=?', id)); if (!u) throw bad(404, 'Человека нет'); const first = (await one('SELECT at,path,rhost,ch,src,camp,dev,os,br,tz FROM t_hits WHERE uid=? ORDER BY at LIMIT 1', id));
+  json(s, 200, { ...meOf(u), blocked: u.blocked, seen: u.seen, ref: u.refl, first: first || null, visits: (await one('SELECT COUNT(DISTINCT sid) n, COALESCE(SUM(dur),0) t FROM t_hits WHERE uid=?', id)), devices: (await all('SELECT dev,os,br,COUNT(DISTINCT sid) n FROM t_hits WHERE uid=? GROUP BY dev,os,br ORDER BY n DESC LIMIT 6', id)),
+    trail: [...(await all("SELECT at,'pv' t,path name,title val,dur FROM t_hits WHERE uid=? ORDER BY id DESC LIMIT 150", id)), ...(await all("SELECT at,'ev' t,name,val,0 dur FROM t_ev WHERE uid=? ORDER BY id DESC LIMIT 150", id))].sort((x, y) => y.at - x.at).slice(0, 200),
+    projects: (await all('SELECT id,name,kind,at,size FROM projects WHERE uid=? AND del=0 ORDER BY at DESC LIMIT 100', id)), works: (await Promise.all((await all(WSQL + ' WHERE w.uid=? ORDER BY w.id DESC', id)).map(async w => (await workOf(w, a))))), log: (await all('SELECT at,kind,ref,n FROM ledger WHERE uid=? ORDER BY id DESC LIMIT 100', id)),
+    links: { invited: (await all('SELECT login,at FROM users WHERE ref=? ORDER BY id DESC LIMIT 100', id)), took: (await all('SELECT w.id,w.title,u.login,t.at,t.price FROM takes t JOIN works w ON w.id=t.wid JOIN users u ON u.id=w.uid WHERE t.uid=? ORDER BY t.at DESC LIMIT 100', id)), takenBy: (await all('SELECT w.id,w.title,u.login,t.at,t.price FROM takes t JOIN works w ON w.id=t.wid JOIN users u ON u.id=t.uid WHERE w.uid=? ORDER BY t.at DESC LIMIT 100', id)), follows: (await all('SELECT u.login,f.at FROM follows f JOIN users u ON u.id=f.target WHERE f.uid=?', id)), followers: (await all('SELECT u.login,f.at FROM follows f JOIN users u ON u.id=f.uid WHERE f.target=?', id)) } });
 });
-A('PATCH', D + '/users/:id', async (q, s, a, p) => { const b = await body(q), id = intOf(p.id, 0, 1e12), u = one('SELECT * FROM users WHERE id=?', id); if (!u) throw bad(404, 'Человека нет'); if (id === a.id && (b.blocked || b.role)) throw bad(400, 'Себя заблокировать или разжаловать нельзя');
-  tx(() => { if (b.blocked != null) { run('UPDATE users SET blocked=? WHERE id=?', b.blocked ? 1 : 0, id); if (b.blocked) run('DELETE FROM sessions WHERE uid=?', id); } if (['user', 'admin'].includes(b.role)) run('UPDATE users SET role=? WHERE id=?', b.role, id); if (b.points) points(id, intOf(b.points, -1e5, 1e5), 'gift', uniq('gift')); }); json(s, 200, { ok: true }); });
-A('POST', D + '/users/:id/reset', async (q, s, a, p) => { const id = intOf(p.id, 0, 1e12), u = one('SELECT login FROM users WHERE id=?', id); if (!u) throw bad(404, 'Человека нет'); const pw = crypto.randomBytes(8).toString('base64url').replace(/[-_]/g, 'x'), h = await hashPw(pw); tx(() => { run('UPDATE users SET salt=?, hash=? WHERE id=?', h.salt, h.hash, id); run('DELETE FROM sessions WHERE uid=?', id); run("UPDATE inbox SET done=1 WHERE uid=? AND kind='access'", id); }); json(s, 200, { login: u.login, password: pw }); });
-A('GET', D + '/works', (q, s, a) => json(s, 200, { list: all(WSQL + ' ORDER BY w.id DESC LIMIT 500').map(w => workOf(w, a)) }));
-A('PATCH', D + '/works/:id', async (q, s, a, p) => { const b = await body(q), id = intOf(p.id, 0, 1e12); if (!one('SELECT 1 FROM works WHERE id=?', id)) throw bad(404, 'Работы нет'); if (b.official != null) run('UPDATE works SET official=? WHERE id=?', b.official ? 1 : 0, id); if (['on', 'hidden'].includes(b.st)) run('UPDATE works SET st=? WHERE id=?', b.st, id); if (b.boostDays) run('UPDATE works SET boost=MAX(boost,?)+? WHERE id=?', Date.now(), intOf(b.boostDays, 1, 60) * DAY, id); json(s, 200, { ok: true }); });
-A('GET', D + '/inbox', (q, s) => json(s, 200, { list: all('SELECT i.*, u.login, w.title FROM inbox i LEFT JOIN users u ON u.id=i.uid LEFT JOIN works w ON w.id=i.wid ORDER BY i.done, i.id DESC LIMIT 200') }));
-A('POST', D + '/inbox/:id/done', (q, s, a, p) => { run('UPDATE inbox SET done=1 WHERE id=?', +p.id); json(s, 200, { ok: true }); });
-A('PUT', D + '/conf', async (q, s) => { const b = await body(q), c = conf(); for (const k of Object.keys(CONF)) if (b[k] != null) c[k] = intOf(b[k], k === 'free' || k === 'boostDays' ? 1 : 0, 1e5, c[k]); kvSet('conf', c); json(s, 200, c); });
+A('PATCH', D + '/users/:id', async (q, s, a, p) => { const b = await body(q), id = intOf(p.id, 0, 1e12), u = (await one('SELECT * FROM users WHERE id=?', id)); if (!u) throw bad(404, 'Человека нет'); if (id === a.id && (b.blocked || b.role)) throw bad(400, 'Себя заблокировать или разжаловать нельзя');
+  (await tx(async () => { if (b.blocked != null) { (await run('UPDATE users SET blocked=? WHERE id=?', b.blocked ? 1 : 0, id)); if (b.blocked) (await run('DELETE FROM sessions WHERE uid=?', id)); } if (['user', 'admin'].includes(b.role)) (await run('UPDATE users SET role=? WHERE id=?', b.role, id)); if (b.points) (await points(id, intOf(b.points, -1e5, 1e5), 'gift', uniq('gift'))); })); json(s, 200, { ok: true }); });
+A('POST', D + '/users/:id/reset', async (q, s, a, p) => { const id = intOf(p.id, 0, 1e12), u = (await one('SELECT login FROM users WHERE id=?', id)); if (!u) throw bad(404, 'Человека нет'); const pw = crypto.randomBytes(8).toString('base64url').replace(/[-_]/g, 'x'), h = await hashPw(pw); (await tx(async () => { (await run('UPDATE users SET salt=?, hash=? WHERE id=?', h.salt, h.hash, id)); (await run('DELETE FROM sessions WHERE uid=?', id)); (await run("UPDATE inbox SET done=1 WHERE uid=? AND kind='access'", id)); })); json(s, 200, { login: u.login, password: pw }); });
+A('GET', D + '/works', async (q, s, a) => json(s, 200, { list: (await Promise.all((await all(WSQL + ' ORDER BY w.id DESC LIMIT 500')).map(async w => (await workOf(w, a))))) }));
+A('PATCH', D + '/works/:id', async (q, s, a, p) => { const b = await body(q), id = intOf(p.id, 0, 1e12); if (!(await one('SELECT 1 FROM works WHERE id=?', id))) throw bad(404, 'Работы нет'); if (b.official != null) (await run('UPDATE works SET official=? WHERE id=?', b.official ? 1 : 0, id)); if (['on', 'hidden'].includes(b.st)) (await run('UPDATE works SET st=? WHERE id=?', b.st, id)); if (b.boostDays) (await run('UPDATE works SET boost=MAX(boost,?)+? WHERE id=?', Date.now(), intOf(b.boostDays, 1, 60) * DAY, id)); json(s, 200, { ok: true }); });
+A('GET', D + '/inbox', async (q, s) => json(s, 200, { list: (await all('SELECT i.*, u.login, w.title FROM inbox i LEFT JOIN users u ON u.id=i.uid LEFT JOIN works w ON w.id=i.wid ORDER BY i.done, i.id DESC LIMIT 200')) }));
+A('POST', D + '/inbox/:id/done', async (q, s, a, p) => { (await run('UPDATE inbox SET done=1 WHERE id=?', +p.id)); json(s, 200, { ok: true }); });
+A('PUT', D + '/conf', async (q, s) => { const b = await body(q), c = (await conf()); for (const k of Object.keys(CONF)) if (b[k] != null) c[k] = intOf(b[k], k === 'free' || k === 'boostDays' ? 1 : 0, 1e5, c[k]); (await kvSet('conf', c)); json(s, 200, c); });
 /* взаимосвязи: кто кого привёл, кто чьи работы берёт */
-A('GET', D + '/links', (q, s) => { const L = [...all("SELECT r.login a,u.login b,'invite' k,1 n FROM users u JOIN users r ON r.id=u.ref LIMIT 1000"), ...all("SELECT u.login a,o.login b,'take' k,COUNT(*) n FROM takes t JOIN works w ON w.id=t.wid JOIN users u ON u.id=t.uid JOIN users o ON o.id=w.uid GROUP BY u.id,o.id LIMIT 1000"), ...all("SELECT u.login a,o.login b,'follow' k,1 n FROM follows f JOIN users u ON u.id=f.uid JOIN users o ON o.id=f.target LIMIT 1000")]; json(s, 200, { links: L, sources: all("SELECT COALESCE(NULLIF(h.src,''),NULLIF(h.rhost,''),h.ch) k, COUNT(*) users, SUM(EXISTS(SELECT 1 FROM projects p WHERE p.uid=h.uid AND p.del=0)) saved, SUM(EXISTS(SELECT 1 FROM works w WHERE w.uid=h.uid)) published FROM t_hits h WHERE h.uid IS NOT NULL AND h.id=(SELECT MIN(id) FROM t_hits z WHERE z.uid=h.uid) GROUP BY k ORDER BY users DESC") }); });
+A('GET', D + '/links', async (q, s) => { const L = [...(await all("SELECT r.login a,u.login b,'invite' k,1 n FROM users u JOIN users r ON r.id=u.ref LIMIT 1000")), ...(await all("SELECT u.login a,o.login b,'take' k,COUNT(*) n FROM takes t JOIN works w ON w.id=t.wid JOIN users u ON u.id=t.uid JOIN users o ON o.id=w.uid GROUP BY u.id,o.id LIMIT 1000")), ...(await all("SELECT u.login a,o.login b,'follow' k,1 n FROM follows f JOIN users u ON u.id=f.uid JOIN users o ON o.id=f.target LIMIT 1000"))]; json(s, 200, { links: L, sources: (await all("SELECT COALESCE(NULLIF(h.src,''),NULLIF(h.rhost,''),h.ch) k, COUNT(*) users, SUM(CASE WHEN EXISTS(SELECT 1 FROM projects p WHERE p.uid=h.uid AND p.del=0) THEN 1 ELSE 0 END) saved, SUM(CASE WHEN EXISTS(SELECT 1 FROM works w WHERE w.uid=h.uid) THEN 1 ELSE 0 END) published FROM t_hits h WHERE h.uid IS NOT NULL AND h.id=(SELECT MIN(id) FROM t_hits z WHERE z.uid=h.uid) GROUP BY k ORDER BY users DESC")) }); });
 
 /* ---------- сервер ---------- */
 async function handle(req, res) {
@@ -245,10 +305,15 @@ async function handle(req, res) {
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
   try {
     const pth = new URL(req.url, 'http://x').pathname; guard(ipOf(req), 'any', 3000, 6e5);
-    for (const r of R) { if (r.m !== req.method) continue; const m = pth.match(r.re); if (!m) continue; let u = null; if (r.user || r.admin) { u = userOf(req); if (!u) throw bad(401, 'Нужно войти в аккаунт'); if (r.admin && u.role !== 'admin') throw bad(403, 'Это раздел администратора'); } return await r.fn(req, res, u, m.groups || {}); }
+    for (const r of R) { if (r.m !== req.method) continue; const m = pth.match(r.re); if (!m) continue; let u = null; if (r.user || r.admin) { u = (await userOf(req)); if (!u) throw bad(401, 'Нужно войти в аккаунт'); if (r.admin && u.role !== 'admin') throw bad(403, 'Это раздел администратора'); } return await r.fn(req, res, u, m.groups || {}); }
     throw bad(404, 'Такого адреса нет');
-  } catch (e) { if (!e.http) console.error('dom', req.method, req.url.split('?')[0], e); if (!res.headersSent) json(res, e.http || 500, { error: e.http ? e.message : 'Ошибка сервера', ...(e.x || {}) }); else res.end(); }
+  } catch (e) { if (!e.http) console.error('dom', req.method, req.url.split('?')[0], e); if (!res.headersSent) json(res, e.http || 500, { error: e.http ? e.message : 'Ошибка сервера', ...(e.x || {}) }); else res.end(); req.resume(); }
 }
-const srv = http.createServer(handle); srv.requestTimeout = 60000;
-srv.listen(+process.env.DOM_PORT || 0, '127.0.0.1', () => { const port = srv.address().port; if (process.send) process.send({ port }); else console.log(`Дом API: http://127.0.0.1:${port}  база: ${DB_PATH}`); });
+(async () => {
+  const stats = require('./dom-stats'); await DB.open(DB_PATH, SCHEMA + stats.SCHEMA); await stats({ DB, one, rows: all, run, route, A, json, body, clip, limited, ipOf, uidOfToken });
+  DB.backup().catch(e => console.error('dom: копия базы', e.message));
+  const srv = http.createServer(handle); srv.requestTimeout = 120000;
+  srv.listen(+process.env.DOM_PORT || 0, '127.0.0.1', () => { const port = srv.address().port; if (process.send) process.send({ port }); else console.log(`Дом API: http://127.0.0.1:${port}  база: ${DB.kind}`); });
+})().catch(e => { console.error('dom: не запустился:', e.message); process.exit(1); });
+process.on('unhandledRejection', e => console.error('dom: необработано', e));
 if (process.send) process.on('disconnect', () => process.exit(0));
