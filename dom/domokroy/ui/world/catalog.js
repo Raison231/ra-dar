@@ -7,7 +7,7 @@ import { store, listOf } from '../store.js';
 import { toAsset } from '../../engine/assets/format.js';
 import { blockPic } from './voxview.js';
 import { ic } from './icons.js';
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), r2 = v => Math.round(v * 100) / 100, CAT = catalog(), yard = c => Object.values(ITEMS).filter(d => c.includes(d.c)).map(d => ({ y: d.id, n: d.n, pic: `thumbs/yard/${d.id}.webp` }));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), r2 = v => Math.round(v * 100) / 100, CAT = catalog(), yard = c => Object.values(ITEMS).filter(d => c.includes(d.c)).map(d => ({ y: d.id, n: d.n, pic: d.pic || `thumbs/yard/${d.id}.webp` }));
 const SURF = Object.entries(LINES).filter(([, d]) => d.surf), FEN = Object.entries(LINES).filter(([k, d]) => !d.surf && k !== 'led'), WN = { one: 'По одному', wall: 'Стена', floor: 'Площадка', room: 'Комната' };
 export const LAND = { up: 'Поднять', down: 'Опустить', flat: 'Выровнять', clear: 'Убрать деревья', back: 'Вернуть как было' };
 export const DIG = { bunk: 'Бункер', st: 'Спуск', ramp: 'Въезд для машин', tun: 'Тоннель', room: 'Комната', one: 'Копать', fill: 'Засыпать' };

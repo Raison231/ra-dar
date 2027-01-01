@@ -7,7 +7,7 @@ import { plan, stairs, tunnel, bunker, DIRS, DEEP } from '../../engine/world/dig
 import { ROADS, keyOf } from '../../engine/world/objects.js';
 import { ITEMS, LINES, AREAS, isPlant } from '../../engine/yard/catalog.js';
 import { plant } from '../yard/plants.js';
-import { decor } from '../yard/decor.js';
+import { form as decor } from './props.js';
 import { House } from './houses.js';
 import { Gate } from './gates.js';
 import { frame } from './scene.js';

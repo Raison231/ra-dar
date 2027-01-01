@@ -7,7 +7,7 @@ export class Land {
   constructor(meta) { this.p = placeOf(meta.place); this.seed = +meta.seed || 1; this.C = new Map(); this.M = new Map(); this.grid = new Map(); this.v = this.vh = 0; this.trees = new Map(); }
   // mods: [{ id, key, o:1|2|3, b:[x0,z0,x1,z1], f(x,z,h) → h, free? }]. Возвращает изменившиеся прямоугольники
   set(mods) {
-    const nw = new Map(mods.map(m => [m.id, m])), D = []; for (const [id, m] of this.M) if (nw.get(id)?.key !== m.key) D.push(Object.assign(m.b, { f: !!m.f || !!m.surf })); for (const [id, m] of nw) if (this.M.get(id)?.key !== m.key) D.push(Object.assign(m.b, { f: !!m.f || !!m.surf })); if (!D.length) return D;
+    const nw = new Map(mods.map(m => [m.id, m])), D = []; for (const [id, m] of this.M) if (nw.get(id)?.key !== m.key) D.push(Object.assign(m.b, { f: !!m.f || !!m.surf || !!m.paint })); for (const [id, m] of nw) if (this.M.get(id)?.key !== m.key) D.push(Object.assign(m.b, { f: !!m.f || !!m.surf || !!m.paint })); if (!D.length) return D;
     this.M = nw; this.grid.clear(); for (const m of mods) for (let i = Math.floor(m.b[0] / BK); i <= Math.floor(m.b[2] / BK); i++) for (let j = Math.floor(m.b[1] / BK); j <= Math.floor(m.b[3] / BK); j++) { const k = i + ',' + j; (this.grid.get(k) || this.grid.set(k, []).get(k)).push(m); } for (const l of this.grid.values()) l.sort((a, b) => a.o - b.o || a.at - b.at);
     for (const [k, c] of this.C) if (D.some(b => b[2] > c.x - G && b[0] < c.x + CH + G && b[3] > c.z - G && b[1] < c.z + CH + G)) this.C.delete(k); this.v++; if (D.some(b => b.f)) this.vh = this.v; return D;
   }
@@ -19,6 +19,8 @@ export class Land {
   // Занято ли место чем-то построенным: дикая природа туда не сажается
   busy(x, z, r = 0) { if (this.hole?.(x, z, r)) return this; for (const m of this.at(x, z)) if (m.free && m.free(x, z, r)) return m; return null; }
   surf(x, z) { const m = this.at(x, z).filter(q => q.surf && q.in(x, z)).at(-1); if (m) return m.surf; const p = this.p; if (p.water != null && p.col.sand && this.h(x, z) < p.water + 1.2) return 'sand'; return p.surf; }
+  // Насыпной материал: правка с paint(x, z) → [цвет, сила 0..1]. Сначала старые, поверх новые
+  paints(x, z) { let L = null; for (const m of this.at(x, z)) if (m.paint && x >= m.b[0] && x <= m.b[2] && z >= m.b[1] && z <= m.b[3]) { const q = m.paint(x, z); if (q?.[1] > 0) (L ||= []).push(q); } return L; }
   // Дикая природа куска: [{k, x, z, s, r, c}]. Одинакова у всех
   wild(i, j) {
     const k = i + ',' + j; let L = this.trees.get(k); if (!L) { L = []; const ha = CH * CH / 1e4, S = this.seed * 7 + 11; let q = 0; for (const [t, n] of Object.entries(this.p.trees)) { q++; const m = n * ha, c = Math.floor(m + hash(i, j, S + q)); for (let a = 0; a < c; a++) { const x = (i + hash(i * 911 + a, j, S + q * 3)) * CH, z = (j + hash(i, j * 877 + a, S + q * 3 + 1)) * CH, R = Math.hypot(x, z); if (R < this.p.flat * .62 * (.8 + .5 * hash(a, i, S))) continue; L.push({ k: t, x, z, s: hash(a, i + j, S + q), r: hash(a, i - j, S + q) * 6.28, c: hash(a, j, S + q), id: `w:${i},${j},${L.length}` }); } } this.trees.set(k, L); if (this.trees.size > 900) this.trees.delete(this.trees.keys().next().value); }
