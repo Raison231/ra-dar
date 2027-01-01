@@ -8,7 +8,7 @@ export const DOLLS = new Map(); const fin = v => Array.isArray(v) && v.length ==
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 export const ICON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.500 3.500 3 6.500l1.800 4.500 2.700-.8V20.500h9V10.200l2.700.8L21 6.500l-5.500-3a3.500 3.500 0 0 1-7 0z"/></svg>';
 let g = 'look', studio = null;
-const G = [['look', 'Образы'], ['top', 'Верх'], ['outer', 'Куртки и плащи'], ['legs', 'Низ'], ['feet', 'Обувь'], ['head', 'Шапки'], ['back', 'На спину'], ['face', 'Лицо'], ['neck', 'На шею'], ['hands', 'Руки']];
+const G = [['look', 'Образы'], ['top', 'Верх'], ['outer', 'Куртки и плащи'], ['legs', 'Низ'], ['feet', 'Обувь'], ['head', 'Шапки'], ['back', 'На спину'], ['face', 'Лицо'], ['neck', 'На шею'], ['hands', 'Руки'], ['wrist', 'Браслеты']];
 export function setup(X) {
   import('./studio.js').then(m => { studio = m; }).catch(e => console.warn('Одежда', e.message));
   X.kinds.doll = { tidy: o => fin(o.p) && readFit(o.f) ? { ...o, w: whoOf(o.w).id, r: +o.r || 0 } : null, set(S, o) { let M = DOLLS.get(S); if (!M) DOLLS.set(S, M = new Map()); M.set(o.id, o); S.solid = null; }, cut(S, o) { DOLLS.get(S)?.delete(o.id); }, at: (o, x, z) => Math.hypot(x - o.p[0], z - o.p[2]) < .6 ? 1 : 0, boxes: (o, S, box) => box(o, o.p[0], o.p[2], o.r, .24, .2, o.p[1], o.p[1] + whoOf(o.w).h / 1000) };

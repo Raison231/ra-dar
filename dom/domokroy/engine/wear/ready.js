@@ -185,7 +185,17 @@ const T = `Футболка «Батуми»=tee f6f4ee,2f6fc1 t:БАТУМИ
 Варежки=mitt d8402c,f6f4ee p:sn
 Боксёрские перчатки=box d8402c,f6f4ee
 Латные перчатки=gaunt b9c0c4,e0ac38
-Часы=watch 202426,e0ac38`;
+Часы=watch 202426,e0ac38
+Серебряные часы=watch cfd6da,202426
+Золотой браслет=bang e0ac38
+Серебряный браслет=bang cfd6da
+Неоновый браслет=bang 35e0d4 f3
+Радужный браслет=beadb d8402c,f2b92d,2f6fc1
+Жемчужный браслет=beadb f6f4ee,f6f4ee,ea7fa3
+Кожаный напульсник=cuff 5b3a22,e0ac38
+Браслет рокера=spike 202426,cfd6da
+Фитнес-браслет=smart 202426,35e0d4
+Браслет мага=gemb cfd6da,7d5bb5`;
 export const READY = T.split('\n').map(s => { const [n, v] = s.split('='), w = one(v); return { n, w, code: code(w), slot: cutOf(w.k).slot }; });
 const F = [
   ['Хозяин участка', 'хозяин|фермер|дачник', 'shirt d8402c,202426,f6f4ee p:pl|jeans|cowb|straw', ''], ['Строитель', 'строител|прораб', 'tee f2b92d,202426|vest e8772e,f2f27a|cargo 2f4f8f,202426|boots|hard|glove e0ac38', ''], ['Пират', 'пират', 'long f6f4ee,202426 p:st|moto2 4d2e1e,e0ac38,e0ac38|pants 30343c|cowb|tri|patch', ''], ['Рыцарь', 'рыцар', 'sweater 4a4f55,4a4f55|armor m:crown|greave|sabat|gaunt|knight|cape d8402c,f2b92d', ''],
