@@ -53,13 +53,21 @@ async function pull() {
 function push() { const D = window.DOMP; if (!D?.on || !D.user || pt) return; pt = setTimeout(async () => { pt = 0; const j = JSON.stringify(check(S)); if (busy || j === sent || pulled !== D.user?.login) return; busy = 1; try { const r = await D.call('PUT', '/fun', { state: S }); sent = j; if (r?.state) S = merge(S, r.state); } catch { /* повторим при следующей правке */ } busy = 0; }, 10000); }
 addEventListener('domp-auth', pull);
 
-// ---------- поздравление ----------
+// ---------- уведомления сверху, как на телефоне ----------
+// Обёртка нулевой высоты держит место в верхнем слое, сама карточка всегда по высоте текста (кнопка-popover в Safari растягивалась на весь экран)
 const Q = []; let on = null, nt = 0, hush = null;
-function celebrate(l, lv) { if (l.length > 3) { const t = l.reduce((a, b) => b.tier > a.tier ? b : a); Q.push({ a: t, t: `Открыто ачивок: ${l.length}`, s: 'Вы уже столько всего построили. Загляните в коллекцию.', lv }); } else l.forEach((a, i) => Q.push({ a, t: a.t, s: a.say, x: a.xp, lv: i === l.length - 1 ? lv : null })); next(); }
+function celebrate(l, lv) {
+  if (l.length > 3) { const t = l.reduce((a, b) => b.tier > a.tier ? b : a); Q.push({ a: t, t: `Открыто ачивок: ${l.length}`, s: 'Посмотрите, что уже собрано', lv }); } else for (const a of l) Q.push({ a, t: a.t, s: a.say, x: a.xp, go: a.id });
+  if (lv) Q.push({ a: { tier: 4, ico: 'trophy' }, t: `Новый уровень: ${lv.n}`, s: lv.next ? `До следующего ещё ${lv.to - lv.x} опыта` : 'Выше только небо' }); next();
+}
 function next() {
-  if (on || !Q.length) return; if (building()) { clearTimeout(nt); nt = setTimeout(next, 500); return; } const q = Q.shift(), b = on = document.createElement('button'); b.className = 'fun-t' + ($('.fun-b3') ? '' : ' low'); b.type = 'button'; b.innerHTML = `${medal(q.a)}<div role="status"><b>${esc(q.t)}</b><span>${esc(q.s)}</span><small>${[q.x && `Ачивка, +${q.x} опыта`, q.lv && `новый уровень: ${esc(q.lv.n)}`].filter(Boolean).join(', ') || 'Нажмите, чтобы посмотреть'}</small></div>`;
-  document.body.append(b); if (b.showPopover) { b.popover = 'manual'; b.showPopover(); } navigator.vibrate?.(q.lv ? [20, 60, 40] : 18);
-  let gone = 0; const off = hush = () => { if (gone) return; gone = 1; b.classList.add('out'); setTimeout(() => { b.remove(); on = null; next(); }, calm.matches ? 0 : 300); }, t = setTimeout(off, Q.length ? 3800 : 5600); b.onclick = () => { clearTimeout(t); Q.length = 0; off(); open(); };
+  if (on || !Q.length) return; if (building()) { clearTimeout(nt); nt = setTimeout(next, 500); return; } const q = Q.shift(), w = on = document.createElement('div'); w.className = 'fun-n'; w.innerHTML = `<div class="fun-t" role="status" tabindex="0">${medal(q.a, q.off)}<div><b>${esc(q.t)}${q.x ? `<em>+${q.x}</em>` : ''}</b><p>${esc(q.s)}</p></div></div>`;
+  document.body.append(w); if (w.showPopover) { w.popover = 'manual'; w.showPopover(); } if (!q.off) navigator.vibrate?.(18); const c = w.firstChild; let gone = 0, t = 0, s = null;
+  const off = hush = () => { if (gone) return; gone = 1; clearTimeout(t); c.style.transform = ''; c.classList.add('out'); setTimeout(() => { w.remove(); on = null; next(); }, calm.matches ? 0 : 290); }, wait = () => { clearTimeout(t); t = setTimeout(off, Q.length ? 3200 : 4500); }; wait();
+  c.onpointerdown = e => { s = { x: e.clientX, y: e.clientY, m: 0 }; clearTimeout(t); c.setPointerCapture(e.pointerId); };
+  c.onpointermove = e => { if (!s) return; const d = e.clientY - s.y; s.m = Math.max(s.m, Math.hypot(d, e.clientX - s.x)); s.d = d; if (s.m > 4) { c.style.animation = 'none'; c.style.transform = `translateY(${d < 0 ? d : d * .18}px)`; } };
+  c.onpointerup = c.onpointercancel = e => { if (!s) return; const q0 = s; s = null; if (e.type === 'pointerup' && q0.m < 8) { off(); return open(q.go); } if (q0.d < -18) return off(); c.style.transition = 'transform .25s'; c.style.transform = ''; setTimeout(() => c.style.transition = '', 260); wait(); };
+  c.onkeydown = e => { if (e.key === 'Enter') { off(); open(q.go); } if (e.key === 'Escape') { e.stopPropagation(); off(); } };
 }
 
 // ---------- коллекция ----------
