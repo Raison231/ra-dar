@@ -1,38 +1,37 @@
 // Дома мира: сетка из настоящих деталей проекта, двери, мебель вблизи, проходимость по комнатам. Один рецепт строится один раз, сколько бы копий ни стояло.
 import * as T from '../../lib/three.module.min.js';
-import { mesh as tri } from '../../engine/geom.js';
-import { MATS } from '../../engine/catalog.js';
 import { TINTS } from '../view3d.js';
-import { built, keyOf, recipeOf } from '../../engine/world/objects.js';
+import { keyOf, recipeOf } from '../../engine/world/objects.js';
 import { space } from '../../engine/interior/space.js';
 import { furnishAll } from '../../engine/interior/layout.js';
 import { ITEMS as FURN } from '../../engine/interior/catalog.js';
 import { defOf } from '../../engine/interior/place.js';
 import { unpackModel } from '../../engine/model3d.js';
-import { Nav, doorsOf, isDoor, isLeaf, gatesOf } from '../../engine/walk/nav.js';
-import { blocksOf } from '../../engine/walk/blocks.js';
+import { doorsOf, isLeaf } from '../../engine/walk/nav.js';
+import { shellOf, navOf, reviveShell, reviveSpace, reviveNav } from '../../engine/perf/housejob.js';
+import { shellBg, insideBg } from '../perf/fon.js';
 import { objectOf } from '../interior/view.js';
 import { itemMat, world as IW } from '../interior/paint.js';
 import { finish, caps } from './fin.js';
-const S = .001, wait = () => new Promise(r => setTimeout(r)), ease = (d, k) => 1 - Math.exp(-d * k), BODY = { h: 1450, r: 170 };
+const S = .001, wait = () => new Promise(r => setTimeout(r)), ease = (d, k) => 1 - Math.exp(-d * k);
 const mats = {}; const mat = k => mats[k] ||= new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, ...{ x: { roughness: .84 }, me: { roughness: .42, metalness: .5 }, gl: { roughness: .05, transparent: true, opacity: .24, depthWrite: false, envMapIntensity: 1.5, emissive: 0xffb45e, emissiveIntensity: 0 }, rl: { roughness: .05, transparent: true, opacity: .16, depthWrite: false }, wt: { roughness: .08, envMapIntensity: 1.4 }, fl: { emissive: 0xff9a3a, emissiveIntensity: .9 } }[k] });
 export const nightGlass = n => { mat('gl').emissiveIntensity = n * .85; mat('fl').emissiveIntensity = .7 + n * 1.6; };
-const FL = new Set(['water', 'water2', 'water3', 'sand', 'gravel', 'grass2', 'field', 'ash']);
-function geos(parts, c, far) { // детали → сетки по видам материала; far: только крупное
-  const G = {}; for (const p of parts) { if (p.inside || p.sh && p.sh.t === 'flame' || p.layer === 'insul' || p.layer === 'memb' || p.mat === 'turf') continue; if (far && (p.layer === 'inner' || p.layer === 'finish' || p.layer === 'frame' || p.layer === 'floor' || p.layer === 'found' && p.kind === 'bar')) continue; const m = p.mat, k = m === 'glassr' || m === 'polyc' ? 'rl' : m === 'glass' ? 'gl' : m.startsWith('water') ? 'wt' : m.startsWith('flame') || m === 'lamp' || m === 'ulamp' ? 'fl' : ['metal', 'steel', 'hub', 'pile', 'stove'].includes(m) ? 'me' : 'x'; let t; if (p.sh) { const r = Array.isArray(p.sh.r) ? p.sh.r : [p.sh.r, p.sh.r, p.sh.r], b = (p.sh.t === 'cone' ? new T.ConeGeometry(1, p.sh.h, 8).translate(0, p.sh.h / 2, 0).scale(r[0], 1, r[2]).toNonIndexed() : new T.IcosahedronGeometry(1, 1).scale(...r)); b.computeVertexNormals(); t = { pos: Array.from(b.attributes.position.array, (v, i) => v + p.g.o[i % 3]), nor: b.attributes.normal.array }; } else t = tri(p.g); const q = G[k] ||= { p: [], n: [], c: [] }, col = new T.Color(TINTS[p.tint] ?? MATS[m]?.col ?? 0xbbbbbb); if (MATS[m]?.timber && !FL.has(m)) col.offsetHSL(0, 0, ((p.i * 7919) % 97 / 97 - .5) * .08); for (let i = 0; i < t.pos.length; i += 3) { q.p.push((t.pos[i] - c[0]) * S, t.pos[i + 1] * S, (t.pos[i + 2] - c[1]) * S); q.n.push(t.nor[i], t.nor[i + 1], t.nor[i + 2]); q.c.push(col.r, col.g, col.b); } }
-  return Object.entries(G).map(([k, q]) => { const g = new T.BufferGeometry(); for (const [n, a] of [['position', q.p], ['normal', q.n], ['color', q.c]]) g.setAttribute(n, new T.Float32BufferAttribute(a, 3)); g.computeBoundingSphere(); return [k, g]; });
-}
+// Массивы из сборки → сетки по видам материала
+const geos = G => Object.entries(G).map(([k, q]) => { const g = new T.BufferGeometry(); for (const [n, a] of [['position', q.p], ['normal', q.n], ['color', q.c]]) g.setAttribute(n, new T.BufferAttribute(a, 3)); g.computeBoundingSphere(); return [k, g]; });
 const show = (L, sh) => { const g = new T.Group(); for (const [k, q] of L) { const o = new T.Mesh(q, mat(k)); o.castShadow = sh && !['gl', 'rl', 'wt', 'fl'].includes(k); o.receiveShadow = k !== 'gl' && k !== 'rl'; g.add(o); } return g; };
 const LIB = new Map(); // ключ рецепта → { n, p: Promise<model> }
 // Одинаковые стены строим один раз: рецепты, которые отличаются только мебелью и отделкой, делят одну основу
 const BASE = new Map(); export const skOf = P => { const { interior, name, ...q } = P; void interior; void name; return 's:' + JSON.stringify(q); };
 async function model(key, o, net) { const { house } = await recipeOf(o, net), sk = skOf(house); let e = BASE.get(sk); if (!e) { e = { n: 0, p: shell(sk, house) }; BASE.set(sk, e); e.p.catch(() => BASE.delete(sk)); } e.n++; try { const b = await e.p; return { ...b, base: b, sk, house, doors: null, nav: null }; } catch (x) { e.n--; throw x; } }
-async function shell(sk, house) { await wait(); const b = built(sk, house), ops = new Set(b.B.parts.filter(isDoor).map(p => p.op).filter(Boolean)), parts = b.B.parts.filter(p => !isLeaf(p, ops)); await wait(); const near = geos(parts, b.c); let far = near; if (b.B.parts.length > 900) { await wait(); far = geos(parts, b.c, 1); } return { ...b, near, far, ops, parts }; }
-function furn(b) { // своя обстановка или пример
-  const P = b.house, raw = P.interior, M = {}, mod = id => M[id] ??= raw?.models?.[id] ? (() => { try { return unpackModel(raw.models[id]); } catch { return null; } })() : null; let L = [], fin = raw?.fin || null; if (raw && Array.isArray(raw.items)) L = raw.items.filter(i => i && (FURN[i.t] || i.t === 'model' && raw.models?.[i.mid]) && Array.isArray(i.s) && i.s.every(v => v > 0 && v < 2e4)).slice(0, 700); else try { const q = furnishAll(b.S, b.P, { style: 'japandi', seed: 1 }); L = q.items; fin = { ...q.fin, ...fin }; } catch { /* такой дом без мебели */ } return { L, mod, fin };
+// Сборка идёт в фоне (ui/perf/fon.js), страница получает готовые массивы
+async function shell(sk, house) { await wait(); const q = await shellBg({ sk, house, tints: TINTS }); let r; if (q) r = { ...q, b: reviveShell(q.b) }; else { r = shellOf(sk, house, TINTS); await wait(); } const near = geos(r.near), far = r.far ? geos(r.far) : near; return { ...r.b, near, far, ops: r.ops, parts: r.b.B.parts.filter(p => !isLeaf(p, r.ops)), sk }; }
+function furn(b, ex) { // своя обстановка или пример
+  const P = b.house, raw = P.interior, M = {}, mod = id => M[id] ??= raw?.models?.[id] ? (() => { try { return unpackModel(raw.models[id]); } catch { return null; } })() : null; let L = [], fin = raw?.fin || null; if (raw && Array.isArray(raw.items)) L = raw.items.filter(i => i && (FURN[i.t] || i.t === 'model' && raw.models?.[i.mid]) && Array.isArray(i.s) && i.s.every(v => v > 0 && v < 2e4)).slice(0, 700); else try { const q = ex || furnishAll(b.S, b.P, { style: 'japandi', seed: 1 }); L = q.items; fin = { ...q.fin, ...fin }; } catch { /* такой дом без мебели */ } return { L, mod, fin };
 }
 // Внутренности для тех, кто подошёл близко: проходимость, двери, мебель
-async function inside(b) { if (b.in) return b.in; return b.in = (async () => { b.S = b.base.S ||= space(b.B, b.P); await wait(); const F = furn(b); await wait(); const solid = b.B.parts.filter(p => !p.inside).map(p => Array.isArray(p.sh?.r) ? { ...p, sh: { ...p.sh, r: Math.max(p.sh.r[0], p.sh.r[2]) } } : p), nav = new Nav(solid, { doors: gatesOf(b.S), blocks: blocksOf({ mods: b.P.mods }, b.B, b.S, F.L), ground: () => 0 }); nav.climbs(solid, b.S, BODY); b.F = F; b.nav = nav; b.doors = doorsOf(b.B.parts); await wait(); b.fin = finish(b); return b; })().catch(e => { console.error('Дом внутри:', e); b.nav = null; return b; }); }
+async function inside(b) { if (b.in) return b.in; return b.in = (async () => {
+  const raw = b.house.interior, own = raw && Array.isArray(raw.items), F0 = own ? furn(b) : null, q = await insideBg({ sk: b.sk, house: b.house, needS: !b.base.S, items: F0?.L || null });
+  if (!b.base.S) b.base.S = q?.S ? reviveSpace(q.S, b.B.T) : space(b.B, b.P); b.S = b.base.S; await wait(); const F = F0 || furn(b, q?.F); await wait(); const nav = q?.nav ? reviveNav(q.nav) : navOf(b, F.L); b.F = F; b.nav = nav; b.doors = doorsOf(b.B.parts); await wait(); b.fin = finish(b); return b; })().catch(e => { console.error('Дом внутри:', e); b.nav = null; return b; }); }
 const plain = (g, m) => { if (!g.attributes.aA) g.setAttribute('aA', new T.Float32BufferAttribute(new Float32Array(g.attributes.position.count), 1)); const o = new T.Mesh(g, m); o.castShadow = !m.userData.glass; o.receiveShadow = true; return o; }, bx = (w, h, d, x, y, z, m) => plain(new T.BoxGeometry(w, h, d).translate(x, y, z), m);
 const ARM = new T.MeshStandardMaterial({ color: 0x3c4a3a, metalness: .55, roughness: .5 });
 function hang(b) { const G = new T.Group(), L = [], gl = itemMat('glass'), bar = itemMat('blackm'); for (const d of b.doors || []) { if (Math.abs(d.X[1]) > .2) continue; const g = new T.Group(), X = new T.Vector3(...d.X), Z = new T.Vector3(...d.Z), Y = new T.Vector3(0, 1, 0); if (X.clone().cross(Y).dot(Z) < 0) Z.negate(); g.matrixAutoUpdate = false; g.matrix.makeBasis(X, Y, Z).setPosition((d.o[0] - b.c[0]) * S, d.o[1] * S, (d.o[2] - b.c[1]) * S); const w = d.W * S, h = d.H * S, mt = d.mat === 'armd' ? ARM : itemMat(d.mat === 'doorin' ? 'white' : 'walnut'), lv = [], leaf = (W, x0, side) => { const p = new T.Group(); p.position.x = x0; const c = side * W / 2, f = .05; if (d.glass) { p.add(bx(W - f, h - f, .016, c, 0, 0, gl)); for (const a of [-1, 1]) { p.add(bx(W, f, .04, c, a * (h / 2 - f / 2), 0, bar)); p.add(bx(f, h, .04, c + a * (W / 2 - f / 2), 0, 0, bar)); } } else { p.add(bx(W - .006, h - .006, .042, c, 0, 0, mt)); for (const z of [-1, 1]) p.add(bx(.13, .018, .018, side * (W - .11), Math.min(0, .95 - h / 2), z * .05, bar)); } g.add(p); lv.push({ p, side, x0, W }); }; if (d.slide) { leaf(w / 2 + .03, -w / 2, 1); leaf(w / 2 + .03, w / 2, -1); lv[0].p.position.z = .03; lv[1].p.position.z = -.03; } else if (d.two) { leaf(w / 2 - .003, -w / 2, 1); leaf(w / 2 - .003, w / 2, -1); } else leaf(w, -w / 2, 1); G.add(g); L.push({ d, lv, k: 0, dir: 1, X: d.X, Z: [Z.x, Z.z], y0: d.o[1] - d.H / 2 }); } return { G, L }; }

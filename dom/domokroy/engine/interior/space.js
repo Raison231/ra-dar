@@ -53,8 +53,8 @@ export function space(B, P) {
     function opening(p, fy, a, b) { if (!['ДВ', 'ОК', 'СТП'].includes(p.code)) return; const V = solid(p.g).verts, c = V.reduce((s, v) => [s[0] + v[0] / V.length, s[1] + v[2] / V.length], [0, 0]); let d = 0, u = [1, 0]; for (const v of V) for (const w of V) { const q = Math.hypot(v[0] - w[0], v[2] - w[2]); if (q > d) { d = q; u = [(w[0] - v[0]) / q, (w[2] - v[2]) / q]; } } const nm = OPENINGS[p.op?.type], o = { x: c[0], z: c[1], ux: u[0], uz: u[1], w: nm ? p.op.w || nm.w : d, sill: Math.max(0, a - fy), top: b - fy }; if (nm) { const w = B.walls.find(w => w.mod === p.mod && w.side === p.op.wall && (w.floor || 0) === (p.op.floor || 0)); if (w) { o.ux = w.U[0]; o.uz = w.U[2]; } }
       if (p.code === 'ДВ') { if (a < fy + 400 && !doors.some(q => Math.hypot(q.x - o.x, q.z - o.z) < 200)) doors.push(o); if (p.mat === 'win' && b - a > 1500) wins.push({ ...o, door: 1 }); } else if (b < fy + 4000) wins.push(o); }
     // пространственный указатель отрезков
-    const HC = 500, hash = new Map(), put = (s, k) => { const x0 = Math.floor(Math.min(s[0], s[2]) / HC), x1 = Math.floor(Math.max(s[0], s[2]) / HC), z0 = Math.floor(Math.min(s[1], s[3]) / HC), z1 = Math.floor(Math.max(s[1], s[3]) / HC); for (let i = x0; i <= x1; i++) for (let j = z0; j <= z1; j++) { const q = i + ',' + j; let l = hash.get(q); if (!l) hash.set(q, l = []); l.push(k); } }; segs.forEach(put);
-    const near = (a, b, c, d) => { const S = new Set(); for (let i = Math.floor(a / HC); i <= Math.floor(c / HC); i++) for (let j = Math.floor(b / HC); j <= Math.floor(d / HC); j++) { const l = hash.get(i + ',' + j); if (l) for (const k of l) S.add(k); } return S; };
+    const HC = 500, hash = new Map(), hi = v => Math.floor(v / HC), hj = hi, hk = (i, j) => (i + 5e4) * 1e5 + j + 5e4, put = (s, k) => { const x0 = hi(Math.min(s[0], s[2])), x1 = hi(Math.max(s[0], s[2])), z0 = hj(Math.min(s[1], s[3])), z1 = hj(Math.max(s[1], s[3])); for (let i = x0; i <= x1; i++) for (let j = z0; j <= z1; j++) { const q = hk(i, j); let l = hash.get(q); if (!l) hash.set(q, l = []); l.push(k); } }; segs.forEach(put);
+    const mark = new Uint32Array(segs.length); let turn = 0; const near = (a, b, c, d) => { const S = [], x1 = hi(c), z1 = hj(d); if (++turn > 4e9) { mark.fill(0); turn = 1; } for (let i = hi(a); i <= x1; i++) for (let j = hj(b); j <= z1; j++) { const l = hash.get(hk(i, j)); if (l) for (let n = 0; n < l.length; n++) { const k = l[n]; if (mark[k] !== turn) { mark[k] = turn; S.push(k); } } } return S; };
     // стены на высоте 0,95 и 1,3 м закрывают клетки
     const wm = 1 << 3 | 1 << 4; for (const s of segs) if (s[4] & wm) { const L = Math.hypot(s[2] - s[0], s[3] - s[1]), n = Math.ceil(L / 40) || 1; for (let i = 0; i <= n; i++) { const c = cell(s[0] + (s[2] - s[0]) * i / n, s[1] + (s[3] - s[1]) * i / n); if (c >= 0) wall[c] = 1; } }
     // улица заливается от края
@@ -106,7 +106,13 @@ export function reach(LV, x, z, dx, dz, w, a, b, max = 6000) {
   for (const k of LV.near(...B)) { const s = LV.segs[k]; if (!(s[4] & M)) continue; let u0 = (s[0] - x) * px + (s[1] - z) * pz, v0 = (s[0] - x) * dx + (s[1] - z) * dz, u1 = (s[2] - x) * px + (s[3] - z) * pz, v1 = (s[2] - x) * dx + (s[3] - z) * dz; if (u0 > u1) [u0, v0, u1, v1] = [u1, v1, u0, v0]; if (u1 < -h || u0 > h) continue; const at = u => u1 - u0 < 1e-6 ? Math.min(v0, v1) : v0 + (v1 - v0) * (u - u0) / (u1 - u0), c = [at(Math.max(u0, -h)), at(Math.min(u1, h))]; for (const v of c) if (v > -1 && v < best) best = v; } return best;
 }
 // Пересекаются ли два прямоугольника (с зазором)
-export function overlap(p, q, gap = 0) { for (const [m, n] of [[p, q], [q, p]]) { const { X, Z } = axes(m.r), C = corners(n); for (const [A, h] of [[X, m.w / 2], [Z, m.d / 2]]) { const v = C.map(c => (c[0] - m.x) * A[0] + (c[1] - m.z) * A[1]); if (Math.min(...v) > h + gap - 2 || Math.max(...v) < -h - gap + 2) return false; } } return true; }
+export function overlap(p, q, gap = 0) { return !apart(p, q, gap) && !apart(q, p, gap); }
+// Разделяет ли их одна из сторон m. Без массивов: расстановка мебели зовёт это миллионы раз
+function apart(m, n, gap) {
+  const X0 = Math.cos(m.r), Z0 = Math.sin(m.r), X1 = -Z0, c = Math.cos(n.r), s = Math.sin(n.r), w = n.w / 2, d = n.d / 2, hu = m.w / 2 + gap - 2, hv = m.d / 2 + gap - 2, lu = -(m.w / 2) - gap + 2, lv = -(m.d / 2) - gap + 2; let u0 = 1e12, u1 = -1e12, v0 = 1e12, v1 = -1e12;
+  for (let i = 0; i < 4; i++) { const a = i === 1 || i === 2 ? w : -w, b = i > 1 ? d : -d, x = n.x + c * a + s * b - m.x, z = n.z + -s * a + c * b - m.z, u = x * X0 + z * X1, v = x * Z0 + z * X0; if (u < u0) u0 = u; if (u > u1) u1 = u; if (v < v0) v0 = v; if (v > v1) v1 = v; }
+  return u0 > hu || u1 < lu || v0 > hv || v1 < lv;
+}
 export const roomAt = (LV, x, z) => { const c = LV.cell(x, z); return c < 0 ? null : LV.rooms[LV.room[c] - 1] || null; };
 // Высота опоры под точкой: пол комнаты, настил террасы или земля
 export function floorAt(S, LV, x, z) { const r = roomAt(LV, x, z); if (r && !r.out) return r.y; const c = LV.cell(x, z), g = S.T ? S.T.h(x, z) : 0; return c >= 0 && LV.up[c] > g ? LV.up[c] : LV.f ? r?.y ?? LV.Y : g; }
