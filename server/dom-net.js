@@ -21,6 +21,12 @@ CREATE TABLE IF NOT EXISTS members(w TEXT, uid TEXT, name TEXT, role TEXT, at IN
 CREATE INDEX IF NOT EXISTS members_u ON members(uid, at);
 CREATE TABLE IF NOT EXISTS vers(w TEXT, at INTEGER, n INTEGER, data BLOB, PRIMARY KEY(w,at));`);
 if (!db.prepare('PRAGMA table_xinfo(worlds)').all().some(c => c.name === 'pl')) db.exec("ALTER TABLE worlds ADD COLUMN pl TEXT GENERATED ALWAYS AS (json_extract(meta,'$.place')) VIRTUAL");
+for (const [c, t] of [['code', 'TEXT'], ['about', "TEXT DEFAULT ''"], ['mx', 'INTEGER DEFAULT 16']]) if (!db.prepare('PRAGMA table_info(worlds)').all().some(x => x.name === c)) db.exec(`ALTER TABLE worlds ADD COLUMN ${c} ${t}`);
+/* saves: где человек остановился в мире и его вещи; строка '#chat' это переписка мира. hist: история мира */
+db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS worlds_c ON worlds(code);
+CREATE TABLE IF NOT EXISTS saves(w TEXT, uid TEXT, at INTEGER, played INTEGER DEFAULT 0, hid INTEGER DEFAULT 0, data TEXT, PRIMARY KEY(w,uid)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS hist(id INTEGER PRIMARY KEY, w TEXT, at INTEGER, uid TEXT, name TEXT, k TEXT, t TEXT, n INTEGER DEFAULT 1);
+CREATE INDEX IF NOT EXISTS hist_w ON hist(w, id);`);
 const ST = new Map(), st = q => { let s = ST.get(q); if (!s) ST.set(q, s = db.prepare(q)); return s; }, one = (q, ...a) => st(q).get(...a), all = (q, ...a) => st(q).all(...a), run = (q, ...a) => st(q).run(...a);
 const tx = fn => { db.exec('BEGIN IMMEDIATE'); try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; } };
 
@@ -28,6 +34,8 @@ const tx = fn => { db.exec('BEGIN IMMEDIATE'); try { const r = fn(); db.exec('CO
 const bad = (code, msg) => Object.assign(new Error(msg), { http: code });
 const rnd = n => crypto.randomBytes(n).toString('base64url').replace(/[-_]/g, 'x'), sha = s => crypto.createHash('sha256').update(s).digest('hex');
 const line = (s, n) => String(s == null ? '' : s).slice(0, n * 4).toWellFormed().replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069<>"'`]+/g, ' ').replace(/ {2,}/g, ' ').trim().slice(0, n);
+const CC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', newCode = () => { for (;;) { let c = ''; for (let i = 0; i < 6; i++) c += CC[crypto.randomInt(CC.length)]; if (!one('SELECT 1 FROM worlds WHERE code=?', c)) return c; } };
+for (const w of all('SELECT id FROM worlds WHERE code IS NULL')) run('UPDATE worlds SET code=? WHERE id=?', newCode(), w.id);
 const SWAP = { '<': '‹', '>': '›', '"': '″', "'": '’', '`': '’' }, BADK = new Set(['__proto__', 'constructor', 'prototype']);
 /* чужие строки попадут на экран другим людям: те же замены, что в проектах платформы */
 const clean = (v, d = 0) => { if (d > 40) throw bad(400, 'Слишком сложный объект'); if (typeof v === 'string') return v.toWellFormed().replace(/[<>"'`]/g, c => SWAP[c]); if (typeof v === 'number') return Number.isFinite(v) ? v : 0; if (v === null || typeof v === 'boolean') return v; if (Array.isArray(v)) return v.map(x => clean(x, d + 1)); if (v && typeof v === 'object') { const o = {}; for (const k of Object.keys(v)) if (!BADK.has(k)) o[k.replace(/[<>"'`]/g, '')] = clean(v[k], d + 1); return o; } return null; };
@@ -52,7 +60,7 @@ const tokOf = q => { const h = q.headers.authorization || ''; return h.startsWit
 
 /* ---------- права ---------- */
 const RANK = { guest: 1, builder: 2, helper: 3, owner: 4 }, rank = p => RANK[p.role] || 0;
-const worldOf = id => okId(id) ? one('SELECT id,uid,login,uname,name,meta,access,jn,edit,key,at,upd,cv,del FROM worlds WHERE id=? AND del=0', id) : null;
+const worldOf = id => okId(id) ? one('SELECT id,uid,login,uname,name,meta,access,jn,edit,key,at,upd,cv,del,code,about,mx FROM worlds WHERE id=? AND del=0', id) : null;
 function roleIn(w, u, key) {
   if (!u) return ''; if (w.uid === u.uid || u.boss) return 'owner'; const m = one('SELECT role FROM members WHERE w=? AND uid=?', w.id, u.uid); if (m?.role === 'ban') return '';
   if (m && RANK[m.role]) return m.role; if (w.access === 'private' && !m && !(typeof key === 'string' && key.length === w.key.length && crypto.timingSafeEqual(Buffer.from(sha(key)), Buffer.from(sha(w.key))))) return '';
@@ -77,13 +85,13 @@ function roomOf(w) {
   let R = ROOMS.get(w.id); if (R) return R; let size = 0; const objs = new Map();
   for (const r of st('SELECT id,data FROM objs WHERE w=?').iterate(w.id)) { const o = JSON.parse(r.data); delete o.held; objs.set(r.id, o); size += r.data.length; }
   let sum = size; for (const x of ROOMS.values()) sum += x.size; if (sum > LIM.loaded && ROOMS.size) throw bad(503, 'Сейчас открыто слишком много миров. Попробуйте через несколько минут.');
-  R = { id: w.id, w, meta: JSON.parse(w.meta || '{}'), objs, size, P: new Map(), n: Date.now(), ops: [], dirty: new Set(), dmeta: false, rides: new Map(), holds: new Map(), chat: [], ev: [], mv: {}, rv: {}, opq: [], chg: 0, ver: one('SELECT MAX(at) a FROM vers WHERE w=?', w.id).a || 0, free: 0, as: one('SELECT COALESCE(SUM(size),0) n FROM assets WHERE w=?', w.id).n };
+  R = { id: w.id, w, meta: JSON.parse(w.meta || '{}'), objs, size, P: new Map(), n: Date.now(), ops: [], dirty: new Set(), dmeta: false, rides: new Map(), holds: new Map(), chat: JSON.parse(one("SELECT data FROM saves WHERE w=? AND uid='#chat'", w.id)?.data || '[]'), dchat: false, ev: [], mv: {}, rv: {}, opq: [], chg: 0, ver: one('SELECT MAX(at) a FROM vers WHERE w=?', w.id).a || 0, free: 0, as: one('SELECT COALESCE(SUM(size),0) n FROM assets WHERE w=?', w.id).n };
   ROOMS.set(w.id, R); return R;
 }
 const pub = p => ({ id: p.id, uid: p.uid, name: p.name, login: p.login, color: p.color, role: p.role, guest: !!p.guest, away: !!p.away, s: p.s, doing: p.doing });
-const wpub = (w, p) => ({ id: w.id, name: w.name, owner: { uid: w.uid, login: w.login, name: w.uname }, access: w.access, join: w.jn, edit: w.edit, at: w.at, upd: w.upd, cover: w.cv ? `/api/dom/net/cover/${w.id}?v=${w.cv}` : '', ...(p && rank(p) >= 3 ? { key: w.key } : {}) });
+const wpub = (w, p) => ({ id: w.id, name: w.name, owner: { uid: w.uid, login: w.login, name: w.uname }, access: w.access, join: w.jn, edit: w.edit, at: w.at, upd: w.upd, cover: w.cv ? `/api/dom/net/cover/${w.id}?v=${w.cv}` : '', about: w.about || '', max: w.mx || LIM.players, ...(p && rank(p) >= 3 ? { key: w.key, code: w.code } : {}) });
 const seatsOf = r => Object.fromEntries([...r.seats].map(([s, id]) => [s, id]));
-const snap = (R, p) => ({ n: R.n, world: wpub(R.w, p), meta: R.meta, objects: [...R.objs.values()], me: pub(p), players: [...R.P.values()].filter(x => x !== p && !x.gone).map(pub), rides: Object.fromEntries([...R.rides].map(([id, r]) => [id, { seats: seatsOf(r), s: r.s }])), holds: Object.fromEntries([...R.holds].map(([id, h]) => [id, h.p])), chat: R.chat, hz: hz(), p2p: R.w.access !== 'open' });
+const snap = (R, p) => ({ n: R.n, world: wpub(R.w, p), meta: R.meta, objects: [...R.objs.values()], me: pub(p), mine: mineOf(p), players: [...R.P.values()].filter(x => x !== p && !x.gone).map(pub), rides: Object.fromEntries([...R.rides].map(([id, r]) => [id, { seats: seatsOf(r), s: r.s }])), holds: Object.fromEntries([...R.holds].map(([id, h]) => [id, h.p])), chat: R.chat, hz: hz(), p2p: R.w.access !== 'open' });
 const hz = () => { const n = SID.size; return n > 50 ? 3 : n > 30 ? 4 : n > 15 ? 6 : n > 8 ? 10 : 15; };
 const op = (R, ...a) => { const x = [++R.n, ...a]; R.ops.push(x); if (R.ops.length > 600) R.ops.splice(0, 200); R.opq.push(x); R.chg++; R.w.upd = Date.now(); };
 const store = (R, o) => { const t = JSON.stringify(o), old = R.objs.get(o.id); R.size += t.length - (old ? JSON.stringify(old).length : 0); R.objs.set(o.id, o); R.dirty.add(o.id); };
@@ -91,7 +99,33 @@ const erase = (R, id) => { const o = R.objs.get(id); if (!o) return; R.size -= J
 const SYS = new Set(['id', 'by', 'byName', 'at']);
 const poseOk = s => isO(s) && vec(s.p, 3) && (s.r == null || num(s.r)) && (s.q == null || vec(s.q, 4)) && len(s) <= 700;
 
+/* где остановился: место, режим, машина, вещи в руках и то, что положили модули игры (net.keep) */
+const mineOf = p => p.sv ? { ...p.sv, hold: undefined, at: p.sat, time: Math.round(p.played / 60) } : null;
+function keep(p) {
+  const now = Date.now(), R = p.R; p.played += Math.round((now - p.pt) / 1000); p.pt = now; const s = p.s, v = p.sv ||= { f: {} }; if (s) { v.p = s.p; v.r = s.r ?? 0; v.m = line(s.m, 12); v.w = line(s.w, 40); }
+  const r = p.ride && R.rides.get(p.ride); v.ride = null; if (r) for (const [n, x] of r.seats) if (x === p.id) v.ride = { id: p.ride, seat: n }; v.hold = []; for (const [id, o] of R.objs) if (o.held === p.id) v.hold.push(id);
+  try { run('INSERT INTO saves(w,uid,at,played,hid,data) VALUES(?,?,?,?,0,?) ON CONFLICT(w,uid) DO UPDATE SET at=excluded.at, played=excluded.played, hid=0, data=excluded.data', R.id, p.uid, now, p.played, JSON.stringify(v)); p.sat = now; p.dk = false; } catch (e) { console.error('dom-net: место игрока', e.message); }
+}
+/* история мира: одинаковые подряд от одного человека склеиваются */
+function hist(R, p, k, t, glue = 6e5) {
+  try { const L = one('SELECT id,k,t,at FROM hist WHERE w=? AND uid=? ORDER BY id DESC LIMIT 1', R.id, p.uid), now = Date.now(); if (L && L.k === k && L.t === t && now - L.at < glue) run('UPDATE hist SET at=?, n=n+1 WHERE id=?', now, L.id); else run('INSERT INTO hist(w,at,uid,name,k,t) VALUES(?,?,?,?,?,?)', R.id, now, p.uid, p.name, k, t); } catch (e) { console.error('dom-net: история', e.message); }
+}
+const trim = id => run('DELETE FROM hist WHERE w=? AND id NOT IN (SELECT id FROM hist WHERE w=? ORDER BY id DESC LIMIT 500)', id, id);
+const KIND = { house: 'дом', car: 'технику', item: 'предмет', mesh: 'модель', gate: 'ворота' };
+function told(R, p, L) { const a = L.filter(x => x.k !== 'vox'); if (a.length > 3) hist(R, p, 'many', 'ставит много нового'); else for (const o of a) hist(R, p, 'put', 'ставит ' + (o.n ? `«${line(o.n, 60)}»` : KIND[o.k])); if (L.length > a.length) hist(R, p, 'vox', 'строит из блоков'); }
+
+/* играл гостем, потом вошёл в аккаунт: миры, роль, постройки, район и место переходят к аккаунту */
+function adopt(gt, u) {
+  const g = guestOf(gt, ''); if (!g || !u || u.guest) return; const L = all('SELECT w,role FROM members WHERE uid=?', g.uid); if (!L.length) return;
+  for (const m of L) { const w = worldOf(m.w), R = ROOMS.get(m.w); let hit = 0; const fix = o => { let n = null; if (o.by === g.uid) n = { ...o, by: u.uid, byName: u.name }; if (o.own === g.uid) n = { ...(n || o), own: u.uid, ownName: u.name }; if (Array.isArray(o.with) && o.with.includes(g.uid)) n = { ...(n || o), with: o.with.map(x => x === g.uid ? u.uid : x) }; if (n) hit++; return n; };
+    if (R) { for (const o of [...R.objs.values()]) { const n = fix(o); if (n) store(R, n); } if (hit) R.ev.push(['reset']); }
+    tx(() => { if (!R) for (const r of all('SELECT id,data FROM objs WHERE w=? AND instr(data,?)>0', m.w, g.uid)) { const n = fix(JSON.parse(r.data)); if (n) run('UPDATE objs SET data=? WHERE w=? AND id=?', JSON.stringify(n), m.w, r.id); }
+      const c = one('SELECT role FROM members WHERE w=? AND uid=?', m.w, u.uid); if (w && w.uid !== u.uid) { if (!c) run('INSERT INTO members(w,uid,name,role,at) SELECT w,?,?,role,at FROM members WHERE w=? AND uid=?', u.uid, u.name, m.w, g.uid); else if (m.role === 'ban' || (!c.role && m.role)) run('UPDATE members SET role=? WHERE w=? AND uid=?', m.role, m.w, u.uid); } run('DELETE FROM members WHERE w=? AND uid=?', m.w, g.uid);
+      run('UPDATE OR IGNORE saves SET uid=? WHERE w=? AND uid=?', u.uid, m.w, g.uid); run('DELETE FROM saves WHERE w=? AND uid=?', m.w, g.uid); run('UPDATE hist SET uid=?, name=? WHERE w=? AND uid=?', u.uid, u.name, m.w, g.uid); }); }
+}
+
 function save(R) {
+  if (R.dchat) { R.dchat = false; try { run("INSERT INTO saves(w,uid,at,data) VALUES(?,'#chat',?,?) ON CONFLICT(w,uid) DO UPDATE SET at=excluded.at, data=excluded.data", R.id, Date.now(), JSON.stringify(R.chat)); } catch (e) { R.dchat = true; console.error('dom-net: переписка', e.message); } }
   if (!R.dirty.size && !R.dmeta) return; const ids = [...R.dirty]; R.dirty.clear();
   try { tx(() => { for (const id of ids) { const o = R.objs.get(id); if (o) run('INSERT INTO objs VALUES(?,?,?) ON CONFLICT(w,id) DO UPDATE SET data=excluded.data', R.id, id, JSON.stringify(o)); else run('DELETE FROM objs WHERE w=? AND id=?', R.id, id); } run('UPDATE worlds SET meta=?, upd=? WHERE id=?', JSON.stringify(R.meta), R.w.upd || Date.now(), R.id); }); R.dmeta = false; }
   catch (e) { for (const id of ids) R.dirty.add(id); console.error('dom-net: не сохранено', R.id, e.message); }
@@ -108,9 +142,9 @@ function unseat(R, p) {
   if (!r.seats.size) R.rides.delete(id); R.ev.push(['seats', id, seatsOf(r)]);
 }
 function drop(p, why) {
-  if (p.gone) return; p.gone = true; const R = p.R; unseat(R, p); for (const [id, h] of R.holds) if (h.p === p.id) { R.holds.delete(id); R.ev.push(['hold', id, null]); }
+  if (p.gone) return; keep(p); p.gone = true; const R = p.R; unseat(R, p); for (const [id, h] of R.holds) if (h.p === p.id) { R.holds.delete(id); R.ev.push(['hold', id, null]); }
   for (const [id, o] of R.objs) if (o.held === p.id) { const n = { ...o }; delete n.held; store(R, n); op(R, 'patch', id, { held: null }, p.id, 0); } // вещь из рук остаётся там, где была
-  SID.delete(p.sid); R.P.delete(p.id); delete R.mv[p.id]; R.ev.push(['leave', p.id, why || '']); if (p.out) { const o = p.out; p.out = null; if (why) o.write(JSON.stringify({ bye: why }) + '\n'); o.end(); } if (!R.P.size) { R.free = Date.now(); save(R); version(R, 12e4); }
+  SID.delete(p.sid); R.P.delete(p.id); delete R.mv[p.id]; R.ev.push(['leave', p.id, why || '']); if (p.out) { const o = p.out; p.out = null; if (why) o.write(JSON.stringify({ bye: why }) + '\n'); o.end(); } if (!R.P.size) { R.free = Date.now(); save(R); version(R, 12e4); trim(R.id); }
 }
 
 /* запасной путь: если сеть человека копит поток, ответ закрывается после каждой порции и клиент сразу спрашивает снова */
@@ -128,6 +162,7 @@ setInterval(() => {
   const now = Date.now();
   for (const R of ROOMS.values()) {
     for (const p of [...R.P.values()]) { const q = now - Math.max(p.seen, p.out ? now : 0); if (q > 25000) drop(p); else if (!!p.away !== q > 4000) { p.away = q > 4000; R.ev.push(['away', p.id, p.away]); } if (p.out && now - p.ka > 12000) { p.ka = now; p.out.write('\n'); if (p.once) cut(p); } }
+    for (const p of R.P.values()) if (now - p.pt > 20000 || (p.dk && now - p.pt > 3000)) keep(p);
     for (const [id, h] of R.holds) if (now > h.t) { R.holds.delete(id); R.ev.push(['hold', id, null]); }
     save(R); version(R); if (!R.P.size && now - R.free > 60000 && !R.dirty.size) ROOMS.delete(R.id);
   }
@@ -135,12 +170,14 @@ setInterval(() => {
   const mem = process.memoryUsage().rss; if (mem > 190e6 && !closing) { console.error('dom-net: много памяти', mem); stop(1); }
   if (!SID.size && now - lastUse > LIM.idle && !resting) { if (process.send) { resting = true; process.send({ bye: 1 }); } else stop(0); }
 }, 2000);
-function stop(code) { if (closing) return; closing = true; for (const R of ROOMS.values()) { for (const p of [...R.P.values()]) unseat(R, p); save(R); version(R); for (const p of R.P.values()) p.out?.end(); } try { db.close(); } catch {} process.exit(code); }
+function stop(code) { if (closing) return; closing = true; for (const R of ROOMS.values()) { for (const p of [...R.P.values()]) { keep(p); unseat(R, p); } save(R); version(R); for (const p of R.P.values()) p.out?.end(); } try { db.close(); } catch {} process.exit(code); }
 
 /* ---------- раз в сутки: копия базы, чистка корзины; удалённые аккаунты приходят файлом gone.txt от dom-server ---------- */
-const wipe = id => { for (const t of ['objs', 'assets', 'members', 'vers']) run(`DELETE FROM ${t} WHERE w=?`, id); run('DELETE FROM worlds WHERE id=?', id); };
+const wipe = id => { for (const t of ['objs', 'assets', 'members', 'vers', 'saves', 'hist']) run(`DELETE FROM ${t} WHERE w=?`, id); run('DELETE FROM worlds WHERE id=?', id); };
 const shut = (id, why) => { const R = ROOMS.get(id); if (R) { for (const p of [...R.P.values()]) drop(p, why); ROOMS.delete(id); } };
-function gone() { const f = path.join(DIR, 'gone.txt'); let L; try { L = fs.readFileSync(f, 'utf8'); } catch { return; } for (const n of L.split('\n').filter(x => /^\d+$/.test(x))) { const u = 'u' + n; for (const p of [...SID.values()]) if (p.uid === u) drop(p, 'Аккаунт удалён'); for (const w of all('SELECT id FROM worlds WHERE uid=?', u)) { shut(w.id, 'Мир удалён'); tx(() => wipe(w.id)); } run('DELETE FROM members WHERE uid=?', u); } fs.unlinkSync(f); }
+/* построенное в чужих мирах остаётся, но без имени и хозяина */
+const anon = (o, u) => { let n = null; if (o.by === u) n = { ...o, by: '', byName: '' }; if (o.own === u) { n = { ...(n || o) }; for (const k of OWN) delete n[k]; } if (Array.isArray(o.with) && o.with.includes(u)) n = { ...(n || o), ...(o.own === u ? {} : { with: o.with.filter(x => x !== u) }) }; return n; };
+function gone() { const f = path.join(DIR, 'gone.txt'); let L; try { L = fs.readFileSync(f, 'utf8'); } catch { return; } for (const n of L.split('\n').filter(x => /^\d+$/.test(x))) { const u = 'u' + n; for (const p of [...SID.values()]) if (p.uid === u) drop(p, 'Аккаунт удалён'); for (const w of all('SELECT id FROM worlds WHERE uid=?', u)) { shut(w.id, 'Мир удалён'); tx(() => wipe(w.id)); } run('DELETE FROM members WHERE uid=?', u); run('DELETE FROM saves WHERE uid=?', u); run('DELETE FROM hist WHERE uid=?', u); for (const r of all("SELECT w,data FROM saves WHERE uid='#chat' AND instr(data,?)>0", `"${u}"`)) run("UPDATE saves SET data=? WHERE w=? AND uid='#chat'", JSON.stringify(JSON.parse(r.data).filter(m => m.uid !== u)), r.w); for (const R of ROOMS.values()) { R.chat = R.chat.filter(m => m.uid !== u); let hit = 0; for (const o of [...R.objs.values()]) { const n = anon(o, u); if (n) { store(R, n); hit++; } } if (hit) { R.ev.push(['reset']); save(R); } } for (const r of all('SELECT w,id,data FROM objs WHERE instr(data,?)>0', `"${u}"`)) { const n = anon(JSON.parse(r.data), u); if (n) run('UPDATE objs SET data=? WHERE w=? AND id=?', JSON.stringify(n), r.w, r.id); } } fs.unlinkSync(f); }
 function daily() {
   try { gone(); for (const w of all('SELECT id FROM worlds WHERE del>0 AND del<?', Date.now() - 30 * 864e5)) tx(() => wipe(w.id));
     const d = path.join(DIR, 'backup'), f = path.join(d, `net-${new Date().toISOString().slice(0, 10)}.db`); if (fs.existsSync(f)) return; fs.mkdirSync(d, { recursive: true }); const s = fs.statfsSync(d); if (s.bavail * s.bsize < fs.statSync(FILE).size * 3 + 1e9) return console.error('dom-net: для копии мало места');
@@ -154,7 +191,10 @@ const body = async (q, max = 3e5) => { let b = await raw(q, max); if (q.headers[
 const json = async (q, s, o, code = 200) => { let b = Buffer.from(JSON.stringify(o)); const h = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }; if (b.length > 4000 && /gzip/.test(q.headers['accept-encoding'] || '')) { b = await gzip(b); h['Content-Encoding'] = 'gzip'; } h['Content-Length'] = b.length; s.writeHead(code, h); s.end(b); };
 const need = b => { const p = SID.get(b.sid); if (!p) throw bad(410, 'Вы вышли из мира'); p.seen = Date.now(); return p; };
 const listed = (w, me) => ({ ...wpub(w), place: w.pl || '', online: online(w.id), role: me ? roleIn(w, me) : '' });
-const WC = 'id,uid,login,uname,name,access,jn,edit,key,at,upd,cv,del,pl';
+const WC = 'id,uid,login,uname,name,access,jn,edit,key,at,upd,cv,del,pl,code,about,mx';
+const full = (w, u) => { const l = listed(w, u), s = one('SELECT at,played FROM saves WHERE w=? AND uid=?', w.id, u.uid), R = ROOMS.get(w.id); return { ...l, my: s?.at || one('SELECT at FROM members WHERE w=? AND uid=?', w.id, u.uid)?.at || 0, time: Math.round((s?.played || 0) / 60), people: one("SELECT COUNT(*) n FROM members WHERE w=? AND role<>'ban'", w.id).n, n: R ? R.objs.size : one('SELECT COUNT(*) n FROM objs WHERE w=?', w.id).n, who: R && l.role ? [...R.P.values()].filter(p => !p.gone).map(p => p.name) : [], ...(RANK[l.role] >= 3 ? { key: w.key, code: w.code } : {}) }; };
+const RECENT = `SELECT ${WC.split(',').map(x => 'w.' + x).join(',')} FROM members m JOIN worlds w ON w.id=m.w AND w.del=0 LEFT JOIN saves s ON s.w=m.w AND s.uid=m.uid WHERE m.uid=? AND w.uid<>? AND m.role<>'ban' AND COALESCE(s.hid,0)=0 ORDER BY m.at DESC LIMIT 30`;
+const seats = x => Math.max(2, Math.min(LIM.players, Math.round(+x) || LIM.players));
 const ACC = ['private', 'link', 'open'], JN = ['builder', 'guest'], ED = ['all', 'own'];
 
 const H = {
@@ -163,16 +203,23 @@ const H = {
     json(q, s, { me: u ? { uid: u.uid, name: u.name, boss: u.boss } : null, limit: LIM.worlds, mine: u ? all(`SELECT ${WC} FROM worlds WHERE uid=? AND del=0 ORDER BY upd DESC`, u.uid).map(w => ({ ...listed(w, u), key: w.key })) : [],
       recent: u ? all(`SELECT ${WC.split(',').map(x => 'w.' + x).join(',')} FROM members m JOIN worlds w ON w.id=m.w AND w.del=0 WHERE m.uid=? AND w.uid<>? AND m.role<>'ban' ORDER BY m.at DESC LIMIT 20`, u.uid, u.uid).map(w => listed(w, u)) : [],
       open: all(`SELECT ${WC} FROM worlds WHERE access='open' AND del=0 ORDER BY upd DESC LIMIT 60`).map(w => listed(w, u)).sort((a, b) => b.online - a.online) }); },
+  'POST list': async (q, s) => { const b = await body(q), a = await whoOf(tokOf(q)); if (a) adopt(b.gt, a); const u = a || guestOf(b.gt, '');
+    json(q, s, { me: a ? { uid: a.uid, name: a.name, boss: a.boss } : null, limit: LIM.worlds, mine: a ? all(`SELECT ${WC} FROM worlds WHERE uid=? AND del=0 ORDER BY upd DESC`, a.uid).map(w => full(w, a)) : [], recent: u ? all(RECENT, u.uid, u.uid).map(w => full(w, u)) : [],
+      open: all(`SELECT ${WC} FROM worlds WHERE access='open' AND del=0 ORDER BY upd DESC LIMIT 60`).map(w => listed(w, u)).sort((x, y) => y.online - x.online) }); },
+  /* короткий код входа, как адрес сервера */
+  'POST code': async (q, s) => { const b = await body(q); guard('code' + ipOf(q), 60); const c = String(b.code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), w = c.length === 6 && one('SELECT id,key FROM worlds WHERE code=? AND del=0', c); if (!w) throw bad(404, 'Сервера с таким кодом нет. Проверьте буквы и цифры.'); json(q, s, { id: w.id, key: w.key }); },
   /* без входа: что за мир по ссылке, чтобы показать имя до входа */
   'POST peek': async (q, s) => { const b = await body(q), w = worldOf(b.id); guard('peek' + ipOf(q), 120); if (!w) throw bad(404, 'Такого мира нет или его удалили'); const u = await whoOf(tokOf(q)) || guestOf(b.gt, '') || { uid: 'g', guest: true }, r = roleIn(w, u, b.key); if (!r) throw bad(403, 'Мир закрыт. Попросите у хозяина новую ссылку.'); json(q, s, { ...wpub(w), online: online(w.id), role: r }); },
   'POST join': async (q, s) => {
-    const b = await body(q); guard('join' + ipOf(q), 150); const u = await whoOf(tokOf(q)) || guestOf(b.gt, b.name); if (!u) throw bad(401, 'Назовите себя или войдите в аккаунт'); const w0 = worldOf(b.id); if (!w0) throw bad(404, 'Такого мира нет или его удалили');
+    const b = await body(q); guard('join' + ipOf(q), 150); const u = await whoOf(tokOf(q)) || guestOf(b.gt, b.name); if (!u) throw bad(401, 'Назовите себя или войдите в аккаунт'); const g0 = !u.guest && guestOf(b.gt, ''); if (g0) { const o = b.old && SID.get(b.old); if (o && o.uid === g0.uid) drop(o); adopt(b.gt, u); } const w0 = worldOf(b.id); if (!w0) throw bad(404, 'Такого мира нет или его удалили');
     const role = roleIn(w0, u, b.key); if (!role) throw bad(403, 'Мир закрыт. Попросите у хозяина новую ссылку.');
     const R = roomOf(w0), old = b.old && SID.get(b.old); if (old && old.uid === u.uid && old.R === R) drop(old); // вернулся после обрыва
-    if (SID.size >= LIM.total) throw bad(503, 'Сейчас в мирах слишком много людей. Попробуйте через несколько минут.'); if (R.P.size >= LIM.players) throw bad(503, `В этом мире уже ${LIM.players} человек. Подождите, пока кто-то выйдет.`);
+    if (SID.size >= LIM.total) throw bad(503, 'Сейчас в мирах слишком много людей. Попробуйте через несколько минут.'); const mx = Math.min(R.w.mx || LIM.players, LIM.players); if (R.P.size >= mx && !(RANK[role] >= 4 && R.P.size < LIM.players)) throw bad(503, `Все места заняты: ${mx} из ${mx}. Подождите, пока кто-то выйдет.`);
     const used = new Set([...R.P.values()].map(p => p.color)), i0 = parseInt(sha(u.uid).slice(0, 4), 16); let color = COL[i0 % COL.length]; for (let i = 0; used.has(color) && i < COL.length; i++) color = COL[(i0 + i) % COL.length];
-    const p = { id: typeof b.pid === 'string' && /^[A-Za-z0-9]{6,8}$/.test(b.pid) && !R.P.has(b.pid) ? b.pid : rnd(5), sid: rnd(24), R, uid: u.uid, login: u.login, name: u.name, guest: u.guest, boss: u.boss, tok: tokOf(q), role, color, seen: Date.now(), ka: 0, s: null, doing: null, ride: null, out: null, tb: 60, tt: Date.now(), ob: 1500 };
-    R.P.set(p.id, p); SID.set(p.sid, p); run('INSERT INTO members VALUES(?,?,?,?,?) ON CONFLICT(w,uid) DO UPDATE SET name=excluded.name, at=excluded.at', R.id, u.uid, u.name, '', Date.now()); R.ev.push(['join', pub(p)]); await json(q, s, { sid: p.sid, ...snap(R, p) }); },
+    const p = { id: typeof b.pid === 'string' && /^[A-Za-z0-9]{6,8}$/.test(b.pid) && !R.P.has(b.pid) ? b.pid : rnd(5), sid: rnd(24), R, uid: u.uid, login: u.login, name: u.name, guest: u.guest, boss: u.boss, tok: tokOf(q), role, color, seen: Date.now(), ka: 0, s: null, doing: null, ride: null, out: null, tb: 60, tt: Date.now(), ob: 1500, pt: Date.now() };
+    const sv = one('SELECT at,played,data FROM saves WHERE w=? AND uid=?', R.id, u.uid); p.played = sv?.played || 0; p.sat = sv?.at || 0; p.sv = sv?.data ? JSON.parse(sv.data) : null; const met = one('SELECT 1 FROM members WHERE w=? AND uid=?', R.id, u.uid);
+    R.P.set(p.id, p); SID.set(p.sid, p); run('INSERT INTO members VALUES(?,?,?,?,?) ON CONFLICT(w,uid) DO UPDATE SET name=excluded.name, at=excluded.at', R.id, u.uid, u.name, '', Date.now()); run('UPDATE saves SET hid=0 WHERE w=? AND uid=?', R.id, u.uid); if (!b.again) hist(R, p, 'in', met ? 'снова в мире' : 'впервые в мире', 36e5);
+    for (const id of p.sv?.hold || []) { const o = R.objs.get(id); if (o && !o.held && (o.use?.includes?.('held') || (rank(p) > 1 && canEdit(R, p, o)))) { store(R, { ...o, held: p.id }); op(R, 'patch', id, { held: p.id }, p.id, 0); } } R.ev.push(['join', pub(p)]); await json(q, s, { sid: p.sid, ...snap(R, p) }); },
   'POST snap': async (q, s) => { const p = need(await body(q)); guard('snap' + p.id, 30, 60000); await json(q, s, snap(p.R, p)); },
   'POST live': async (q, s) => {
     const b = await body(q), p = need(b), R = p.R; if (p.out) { const o = p.out; p.out = null; o.end(); }
@@ -187,21 +234,24 @@ const H = {
     const h = 'h' + sha(j).slice(0, 24); if (!one('SELECT 1 FROM assets WHERE w=? AND h=?', R.id, h)) { const z = await gzip(j); if (R.as + z.length > LIM.assets) { sweep(R); if (R.as + z.length > LIM.assets) throw bad(413, 'В мире закончилось место для моделей'); } R.as += Number(run('INSERT OR IGNORE INTO assets VALUES(?,?,?,?,?)', R.id, h, z, z.length, Date.now()).changes) * z.length; } json(q, s, { h }); },
   /* управление: свои миры, роли, версии */
   'POST worlds': async (q, s) => {
-    const b = await body(q, 1.9e6), u = await whoOf(tokOf(q)); if (!u) throw bad(401, 'Чтобы создать мир, войдите в аккаунт'); guard('w' + u.uid, 120);
+    const b = await body(q, 1.9e6), u = await whoOf(tokOf(q)); const au = u || guestOf(b.gt, '');
+    if (b.act === 'forget' && au && okId(b.id)) { run('INSERT INTO saves(w,uid,at,hid) VALUES(?,?,0,1) ON CONFLICT(w,uid) DO UPDATE SET hid=1', b.id, au.uid); return json(q, s, { ok: true }); }
+    if (b.act === 'log' && au) { const w = worldOf(b.id); if (!w || !roleIn(w, au, b.key)) throw bad(403, 'Этот мир закрыт'); return json(q, s, { list: all('SELECT id,at,uid,name,k,t,n FROM hist WHERE w=? AND id<? ORDER BY id DESC LIMIT 60', w.id, +b.before || 9e15) }); }
+    if (!u) throw bad(401, 'Чтобы создать мир, войдите в аккаунт'); guard('w' + u.uid, 120);
     if (b.act === 'create' || b.act === 'copy') {
       if (!u.boss && one('SELECT COUNT(*) n FROM worlds WHERE uid=? AND del=0', u.uid).n >= LIM.worlds) throw bad(400, `Можно держать до ${LIM.worlds} миров. Удалите ненужный.`); let src = null, meta = clean(isO(b.meta) ? b.meta : {}), objs = Array.isArray(b.objects) ? b.objects : [];
       if (b.act === 'copy') { src = worldOf(b.id); if (!src || RANK[roleIn(src, u)] < 3 || !roleIn(src, u)) throw bad(403, 'Копировать мир может хозяин или помощник'); const R = ROOMS.get(src.id); if (R) save(R); src = worldOf(b.id); meta = JSON.parse(src.meta); objs = all('SELECT data FROM objs WHERE w=?', src.id).map(r => JSON.parse(r.data)); }
       if (len(meta) > LIM.meta || objs.length > LIM.objs) throw bad(413, 'Слишком большой мир'); const id = rnd(9), now = Date.now(), seen = new Set(); let sum = 0;
-      tx(() => { run('INSERT INTO worlds(id,uid,login,uname,name,meta,access,jn,edit,key,at,upd) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)', id, u.uid, u.login, u.name, line(b.name, 60) || 'Мой мир', JSON.stringify(meta), src?.access || (ACC.includes(b.access) ? b.access : 'link'), src?.jn || (JN.includes(b.join) ? b.join : 'builder'), src?.edit || (ED.includes(b.edit) ? b.edit : 'all'), rnd(9), now, now);
+      tx(() => { run('INSERT INTO worlds(id,uid,login,uname,name,meta,access,jn,edit,key,at,upd,code,about,mx) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', id, u.uid, u.login, u.name, line(b.name, 60) || 'Мой мир', JSON.stringify(meta), src?.access || (ACC.includes(b.access) ? b.access : 'link'), src?.jn || (JN.includes(b.join) ? b.join : 'builder'), src?.edit || (ED.includes(b.edit) ? b.edit : 'all'), rnd(9), now, now, newCode(), line(b.about ?? src?.about, 200), seats(b.max ?? src?.mx));
         for (const x of objs) { if (!isO(x)) continue; const o = { ...clean(x), id: okId(x.id) && !seen.has(x.id) ? x.id : rnd(6), by: u.uid, byName: u.name, at: now }, t = JSON.stringify(o); sum += t.length; if (Buffer.byteLength(t) > (o.id.startsWith('v:') ? LIM.vox : LIM.obj) || sum > LIM.world) throw bad(413, 'Слишком большой мир'); seen.add(o.id); run('INSERT INTO objs VALUES(?,?,?)', id, o.id, t); }
-        if (src) run('INSERT INTO assets SELECT ?,h,data,size,at FROM assets WHERE w=?', id, src.id); }); return json(q, s, { ...listed(worldOf(id), u) });
+        if (src) run('INSERT INTO assets SELECT ?,h,data,size,at FROM assets WHERE w=?', id, src.id); }); return json(q, s, full({ ...worldOf(id), pl: '' }, u));
     }
     const w = worldOf(b.id); if (!w) throw bad(404, 'Такого мира нет'); const role = roleIn(w, u), R = ROOMS.get(w.id); const boss = n => { if ((RANK[role] || 0) < n) throw bad(403, n > 3 ? 'Это может только хозяин мира' : 'Это могут хозяин и помощник'); };
     if (b.act === 'remove') { boss(4); if (R) { save(R); shut(w.id, 'Хозяин удалил мир'); } run('UPDATE worlds SET del=? WHERE id=?', Date.now(), w.id); return json(q, s, { ok: true }); }
-    if (b.act === 'set') { boss(4); const n = { name: b.name != null ? line(b.name, 60) || w.name : w.name, access: ACC.includes(b.access) ? b.access : w.access, jn: JN.includes(b.join) ? b.join : w.jn, edit: ED.includes(b.edit) ? b.edit : w.edit, key: b.newkey ? rnd(9) : w.key };
-      run('UPDATE worlds SET name=?,access=?,jn=?,edit=?,key=? WHERE id=?', n.name, n.access, n.jn, n.edit, n.key, w.id); if (R) { Object.assign(R.w, n); for (const p of R.P.values()) { const r = roleIn(R.w, p); if (r && r !== p.role) { p.role = r; R.ev.push(['role', p.id, r]); } } const { key, ...pubw } = wpub(R.w); R.ev.push(['world', pubw]); } return json(q, s, { ...wpub({ ...w, ...n }), key: n.key }); }
+    if (b.act === 'set') { boss(4); const n = { name: b.name != null ? line(b.name, 60) || w.name : w.name, access: ACC.includes(b.access) ? b.access : w.access, jn: JN.includes(b.join) ? b.join : w.jn, edit: ED.includes(b.edit) ? b.edit : w.edit, key: b.newkey || (b.newcode && w.access === 'private') ? rnd(9) : w.key, code: b.newkey || b.newcode ? newCode() : w.code, about: b.about != null ? line(b.about, 200) : w.about, mx: b.max != null ? seats(b.max) : w.mx };
+      run('UPDATE worlds SET name=?,access=?,jn=?,edit=?,key=?,code=?,about=?,mx=? WHERE id=?', n.name, n.access, n.jn, n.edit, n.key, n.code, n.about, n.mx, w.id); if (R) { Object.assign(R.w, n); for (const p of R.P.values()) { const r = roleIn(R.w, p); if (r && r !== p.role) { p.role = r; R.ev.push(['role', p.id, r]); } } const { key, ...pubw } = wpub(R.w); R.ev.push(['world', pubw]); } return json(q, s, { ...wpub({ ...w, ...n }), key: n.key, code: n.code }); }
     if (b.act === 'cover') { boss(3); const m = /^data:image\/(?:jpeg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(typeof b.cover === 'string' ? b.cover.slice(0, 3e5) : ''); if (!m) throw bad(400, 'Картинка не подошла'); const c = Buffer.from(m[1], 'base64'), cv = Date.now(); if (!(c[0] === 0xff && c[1] === 0xd8) && c.subarray(8, 12).toString('latin1') !== 'WEBP') throw bad(400, 'Картинка не подошла'); run('UPDATE worlds SET cover=?, cv=? WHERE id=?', c, cv, w.id); if (R) R.w.cv = cv; return json(q, s, { ok: true }); }
-    if (b.act === 'members') { boss(3); return json(q, s, { list: all('SELECT uid,name,role,at FROM members WHERE w=? AND uid<>? ORDER BY at DESC LIMIT 200', w.id, w.uid).map(m => ({ ...m, role: m.role || (m.uid[0] === 'g' && w.access === 'open' ? 'guest' : w.jn), online: !!R && [...R.P.values()].some(p => p.uid === m.uid) })) }); }
+    if (b.act === 'members') { boss(3); return json(q, s, { list: all('SELECT m.uid,m.name,m.role,MAX(m.at,COALESCE(s.at,0)) at,COALESCE(s.played,0) played FROM members m LEFT JOIN saves s ON s.w=m.w AND s.uid=m.uid WHERE m.w=? AND m.uid<>? ORDER BY m.at DESC LIMIT 200', w.id, w.uid).map(m => ({ ...m, role: m.role || (m.uid[0] === 'g' && w.access === 'open' ? 'guest' : w.jn), online: !!R && [...R.P.values()].some(p => p.uid === m.uid) })) }); }
     if (b.act === 'role') { boss(3); if (!['helper', 'builder', 'guest', 'ban', ''].includes(b.role) || typeof b.uid !== 'string' || b.uid === w.uid || b.uid === u.uid) throw bad(400, 'Роль не подошла'); const cur = one('SELECT role FROM members WHERE w=? AND uid=?', w.id, b.uid); if (!cur) throw bad(404, 'Этого человека в мире не было'); if (RANK[role] < 4 && (b.role === 'helper' || cur.role === 'helper')) throw bad(403, 'Помощников назначает хозяин мира');
       run('UPDATE members SET role=? WHERE w=? AND uid=?', b.role, w.id, b.uid); if (R) for (const p of [...R.P.values()]) if (p.uid === b.uid && !p.boss) { if (b.role === 'ban') drop(p, 'Хозяин закрыл вам вход в этот мир'); else { p.role = roleIn(R.w, p); R.ev.push(['role', p.id, p.role]); } } return json(q, s, { ok: true }); }
     if (b.act === 'versions') { boss(4); return json(q, s, { list: all('SELECT at,n FROM vers WHERE w=? ORDER BY at DESC', w.id) }); }
@@ -214,28 +264,31 @@ const snapRides = R => Object.fromEntries([...R.rides].map(([id, r]) => [id, { s
 function sweep(R) { const live = JSON.stringify([...R.objs.values(), R.meta]); for (const a of all('SELECT h,size FROM assets WHERE w=? AND at<?', R.id, Date.now() - 864e5)) if (!live.includes(a.h)) { run('DELETE FROM assets WHERE w=? AND h=?', R.id, a.h); R.as -= a.size; } }
 
 function input(p, b) {
-    const R = p.R, now = Date.now(); p.tb = Math.min(80, p.tb + (now - p.tt) / 1000 * 45); p.ob = Math.min(1500, p.ob + (now - p.tt) / 1000 * 100); p.tt = now; if (p.tb < 1) throw bad(429, 'Слишком часто'); p.tb--; const rej = [], res = {};
+    const R = p.R, now = Date.now(); p.tb = Math.min(80, p.tb + (now - p.tt) / 1000 * 45); p.ob = Math.min(1500, p.ob + (now - p.tt) / 1000 * 100); p.tt = now; if (p.tb < 1) throw bad(429, 'Слишком часто'); p.tb--; const rej = [], res = {}, made = []; let kerr;
+    if (isO(b.k)) { const v = p.sv ||= { f: {} }, f = { ...v.f }; for (const x of Object.keys(b.k)) if (/^[\w.-]{1,40}$/.test(x) && !BADK.has(x)) { if (b.k[x] === null) delete f[x]; else f[x] = clean(b.k[x]); } if (len(f) > 16384) kerr = 1; else { v.f = f; p.dk = true; } }
+    for (const l of Array.isArray(b.l) ? b.l.slice(0, 5) : []) { const t = line(l, 120); if (t && !limited('log' + p.uid, 10, 60000)) hist(R, p, 'log', t); }
     const late = (x, o) => o && x.t0 < o.t0 && o.t0 - x.t0 < 3000; if (b.s && poseOk(b.s) && !late(b.s, p.s)) R.mv[p.id] = p.s = clean(b.s);
     if (b.v && p.ride && poseOk(b.v)) { const r = R.rides.get(p.ride); if (r && r.seats.get(0) === p.id && !late(b.v, r.s)) R.rv[p.ride] = r.s = clean(b.v); }
     if (b.d !== undefined) { p.doing = isO(b.d) && len(b.d) < 400 ? clean(b.d) : null; R.ev.push(['doing', p.id, p.doing]); }
     for (const a of Array.isArray(b.a) ? b.a.slice(0, 10) : []) if (Array.isArray(a) && typeof a[0] === 'string' && !limited('act' + p.id, 40, 4000)) { const d = a[1] === undefined ? null : a[1]; if (len(d) <= 1024) R.ev.push(['act', p.id, line(a[0], 30), clean(d), +a[2] || 0]); }
     if (R.w.access !== 'open') for (const g of Array.isArray(b.g) ? b.g.slice(0, 20) : []) { const t = Array.isArray(g) && R.P.get(g[0]); if (!t || t === p || !isO(g[1]) || len(g[1]) > 8000 || limited('sig' + p.id, 600, 60000)) continue; (t.gq ||= []).push([p.id, g[1]]); if (t.gq.length > 120) t.gq.shift(); signal(t); }
-    for (const t of Array.isArray(b.c) ? b.c.slice(0, 3) : []) { const x = line(t, 300); if (x && !limited('chat' + p.uid, 12, 20000)) { const m = { id: p.id, name: p.name, color: p.color, t: x, at: now }; R.chat.push(m); if (R.chat.length > 40) R.chat.shift(); R.ev.push(['chat', m]); } }
-    for (const o of Array.isArray(b.o) ? b.o.slice(0, 1500) : []) { if (!Array.isArray(o)) continue; const why = p.ob-- < 1 ? 'Слишком много изменений сразу' : change(R, p, o); if (why) { const id = typeof o[1] === 'string' ? o[1] : ''; rej.push({ q: +o[3] || 0, id, why, ...(o[0] === 'meta' ? { meta: R.meta } : { obj: R.objs.get(id) || null }) }); } }
+    for (const t of Array.isArray(b.c) ? b.c.slice(0, 3) : []) { const x = line(t, 300); if (x && !limited('chat' + p.uid, 12, 20000)) { const m = { id: p.id, uid: p.uid, name: p.name, color: p.color, t: x, at: now }; R.chat.push(m); if (R.chat.length > 60) R.chat.shift(); R.dchat = true; R.ev.push(['chat', m]); } }
+    for (const o of Array.isArray(b.o) ? b.o.slice(0, 1500) : []) { if (!Array.isArray(o)) continue; const why = p.ob-- < 1 ? 'Слишком много изменений сразу' : change(R, p, o, made); if (why) { const id = typeof o[1] === 'string' ? o[1] : ''; rej.push({ q: +o[3] || 0, id, why, ...(o[0] === 'meta' ? { meta: R.meta } : { obj: R.objs.get(id) || null }) }); } }
     for (const x of Array.isArray(b.x) ? b.x.slice(0, 20) : []) if (Array.isArray(x)) res[String(x[0]).slice(0, 12)] = ask(R, p, x[1], x[2], x[3], now);
-    return { hz: hz(), ...(rej.length ? { rej } : {}), ...(b.x ? { res } : {}) };
+    if (made.length) told(R, p, made);
+    return { hz: hz(), ...(kerr ? { kerr } : {}), ...(rej.length ? { rej } : {}), ...(b.x ? { res } : {}) };
 }
 /* одно изменение мира: [вид, id, данные, номер у отправителя]; возвращает причину отказа или '' */
-function change(R, p, [k, id, d, q]) {
+function change(R, p, [k, id, d, q], made) {
   try {
     q = +q || 0; const now = Date.now();
     if (k === 'meta') { if (rank(p) < 3) return 'Настройки мира меняют хозяин и помощник'; if (!isO(d)) return 'Не подошло'; const f = clean(d), m = { ...R.meta, ...f }; for (const x in m) if (m[x] === null) delete m[x]; if (len(m) > LIM.meta) return 'Слишком много настроек'; R.meta = m; R.dmeta = true; op(R, 'meta', f, p.id, q); return ''; }
     if (!okId(id)) return 'Не подошло'; const o = R.objs.get(id);
     if (k === 'use') { if (!o) return 'Этого предмета уже нет'; if (!isO(d)) return 'Не подошло'; const ok = new Set(Array.isArray(o.use) ? o.use : []), f = {}; for (const x of Object.keys(d)) { if (/^u_[\w-]{1,24}$/.test(x)) { const v = d[x]; if (!(v === null || typeof v === 'boolean' || num(v) || (typeof v === 'string' && v.length <= 60))) return 'Не подошло'; f[x] = clean(v); continue; } if (!ok.has(x) || SYS.has(x) || ['lock', 'use', 'a', 'seats'].includes(x)) return 'Этим пользоваться нельзя'; f[x] = clean(d[x]); } const n = { ...o, ...f }; for (const x in n) if (n[x] === null) delete n[x]; if (len(n) > LIM.obj + 2000) return 'Слишком большой предмет'; store(R, n); op(R, 'patch', id, f, p.id, q); return ''; }
     if (rank(p) < 2) return 'В этом мире вы гость: строить может только приглашённый строитель'; const far = (x, w) => rank(p) < 3 && (w = whose(R, p, id, x)) ? `Здесь район: ${w}. Строить может только хозяин района` : ''; if (o && !canEdit(R, p, o)) return far(o) || 'Это построил другой человек и закрыл от изменений'; const h = R.holds.get(id); if (h && h.p !== p.id && now < h.t) return 'Сейчас это двигает другой игрок';
-    if (k === 'del') { if (!o) return ''; erase(R, id); op(R, 'del', id, p.id, q); return ''; }
+    if (k === 'del') { if (!o) return ''; if (['house', 'car'].includes(o.k)) hist(R, p, 'del', 'убирает ' + (o.n ? `«${line(o.n, 60)}»` : KIND[o.k])); erase(R, id); op(R, 'del', id, p.id, q); return ''; }
     if (!isO(d)) return 'Не подошло'; const f = clean(d); for (const x of SYS) delete f[x]; const cell = id.startsWith('c:'), max = id.startsWith('v:') ? LIM.vox : LIM.obj; if (cell) for (const x of OWN) delete f[x]; if ('lock' in f && o && o.by !== p.uid && rank(p) < 3) return 'Закрыть от изменений может тот, кто построил';
-    if (k === 'put') { const n = { ...f, id, by: o ? o.by : p.uid, byName: o ? o.byName : p.name, at: now }; if (cell && o?.own) for (const x of OWN) if (o[x] != null) n[x] = o[x]; const w = far(n); if (w) return w; if (len(n) > max) return 'Слишком большой предмет'; if (!o && R.objs.size >= LIM.objs) return 'В мире уже слишком много предметов'; if (R.size > LIM.world) return 'В мире закончилось место'; store(R, n); op(R, 'put', n, p.id, q); return ''; }
+    if (k === 'put') { const n = { ...f, id, by: o ? o.by : p.uid, byName: o ? o.byName : p.name, at: now }; if (cell && o?.own) for (const x of OWN) if (o[x] != null) n[x] = o[x]; const w = far(n); if (w) return w; if (len(n) > max) return 'Слишком большой предмет'; if (!o && R.objs.size >= LIM.objs) return 'В мире уже слишком много предметов'; if (R.size > LIM.world) return 'В мире закончилось место'; if (made && (n.k === 'vox' || (!o && KIND[n.k]))) made.push(n); store(R, n); op(R, 'put', n, p.id, q); return ''; }
     if (k === 'patch') { if (!o) return 'Этого предмета уже нет'; const n = { ...o, ...f }; for (const x in n) if (n[x] === null) delete n[x]; const w = far(n); if (w) return w; if (len(n) > max) return 'Слишком большой предмет'; if (R.size > LIM.world && len(f) > 200) return 'В мире закончилось место'; store(R, n); op(R, 'patch', id, f, p.id, q); return ''; }
     return 'Не подошло';
   } catch (e) { if (!e.http) console.error('dom-net: правка', e); return e.http ? e.message : 'Не получилось'; }
@@ -254,7 +307,7 @@ function land(R, p, k, id, a, o) {
   const m = /^c:(-?\d{1,4}),(-?\d{1,4})$/.exec(id); if (!m) return 'Такого участка нет'; if (rank(p) < 2) return 'В этом мире вы гость: строить может только приглашённый строитель'; const boss = rank(p) >= 3; if (limited('land' + p.id, 60, 60000)) return 'Слишком часто'; const set = (n, f) => { store(R, n); if (o) op(R, 'patch', id, f, p.id, 0); else op(R, 'put', n, p.id, 0); return true; };
   if (k === 'claim') {
     if (o?.own === p.uid) return true; if (o?.own) return `Этот участок уже занят: ${o.ownName || 'другой игрок'}`; let n = 0; if (!boss) { const c = `${+m[1]},${+m[2]}`; for (const x of R.objs.values()) { if (x.own === p.uid && ++n >= LIM.cells) return `Можно занять до ${LIM.cells} участков`; if (x.by !== p.uid && !x.id.startsWith('c:') && (x.lock || R.w.edit === 'own') && cellsOf(x.id, x).has(c)) return `Здесь уже построил ${x.byName || 'другой игрок'}`; } }
-    if (!o && R.objs.size >= LIM.objs) return 'В мире уже слишком много предметов'; const f = { own: p.uid, ownName: p.name }; return set(o ? { ...o, ...f } : { id, k: 'cell', ...f, by: p.uid, byName: p.name, at: Date.now() }, f);
+    if (!o && R.objs.size >= LIM.objs) return 'В мире уже слишком много предметов'; hist(R, p, 'claim', 'занимает участок'); const f = { own: p.uid, ownName: p.name }; return set(o ? { ...o, ...f } : { id, k: 'cell', ...f, by: p.uid, byName: p.name, at: Date.now() }, f);
   }
   if (!o?.own) return 'Участок свободен'; if (o.own !== p.uid && !boss) return 'Это может только хозяин района'; const c = { ...o };
   if (k === 'unclaim') { for (const x of OWN) delete c[x]; return set(c, { own: null, ownName: null, with: null }); }

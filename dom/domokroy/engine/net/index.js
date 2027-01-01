@@ -11,24 +11,27 @@ const fail = (m, code) => Object.assign(new Error(m), { code });
 export const guestName = v => v === undefined ? ls.get('dom.net.name') || '' : ls.set('dom.net.name', v);
 
 /* ---------- список миров ---------- */
-const lw = w => ({ id: w.id, name: w.name, local: true, role: 'owner', online: 0, access: 'private', upd: w.upd, cover: w.cover || '', meta: w.meta });
+const lw = w => ({ id: w.id, name: w.name, local: true, role: 'owner', online: 0, access: 'private', upd: w.upd, cover: w.cover || '', meta: w.meta, about: w.about || '', my: w.you?.at || w.upd || 0, time: Math.round((w.played || 0) / 60), n: w.objects?.length || 0, people: 1, who: [] });
 export const worlds = {
   get on() { return on(); },
   async local() { return (await box.all('worlds')).filter(w => w.list !== 0).map(lw).sort((a, b) => b.upd - a.upd); },
-  async list() { const local = await worlds.local(); if (!on()) return { me: null, mine: [], recent: [], open: [], local }; const r = await api('GET', 'worlds'), full = w => ({ ...w, cover: w.cover && P().api + w.cover }); return { ...r, mine: r.mine.map(full), recent: r.recent.map(full), open: r.open.map(full), local }; },
+  async list() { const local = await worlds.local(); if (!on()) return { me: null, mine: [], recent: [], open: [], local }; let r; try { r = await api('POST', 'list', { gt: guest() }); } catch (e) { if ((e.status || e.code) !== 404) throw e; r = await api('GET', 'worlds'); } const full = w => ({ ...w, cover: w.cover && P().api + w.cover }); return { ...r, mine: r.mine.map(full), recent: r.recent.map(full), open: r.open.map(full), local }; },
   /* local: true или нет сервера: мир только в этом браузере */
-  async create({ name, meta = {}, objects = [], local, access, join, edit } = {}) {
-    if (!local && on()) return api('POST', 'worlds', { act: 'create', name, meta, objects, access, join, edit });
-    const id = 'local:' + rid(8); await box.set('worlds', id, { id, name: name || 'Мой мир', meta, objects: objects.map(o => ({ ...o, id: o.id || rid(7), by: 'me' })), upd: Date.now() }); return lw(await box.get('worlds', id));
+  async create({ name, meta = {}, objects = [], local, access, join, edit, about, max } = {}) {
+    if (!local && on()) return api('POST', 'worlds', { act: 'create', name, meta, objects, access, join, edit, about, max });
+    const id = 'local:' + rid(8); await box.set('worlds', id, { id, name: name || 'Мой мир', about: about || '', meta, objects: objects.map(o => ({ ...o, id: o.id || rid(7), by: 'me' })), upd: Date.now() }); return lw(await box.get('worlds', id));
   },
   async remove(id) { if (isLocal(id)) return box.del('worlds', id); return api('POST', 'worlds', { act: 'remove', id }); },
   async copy(id, name) { if (isLocal(id)) { const w = await box.get('worlds', id); return this.create({ ...w, name: name || w.name + ', копия', local: true }); } return api('POST', 'worlds', { act: 'copy', id, name }); },
   peek: (id, key) => api('POST', 'peek', { id, key, gt: guest() }),
   set: (id, f) => api('POST', 'worlds', { ...f, act: 'set', id }), members: id => api('POST', 'worlds', { act: 'members', id }).then(r => r.list), role: (id, uid, role) => api('POST', 'worlds', { act: 'role', id, uid, role }),
+  /* вход по короткому коду: { id, key } */
+  byCode: code => api('POST', 'code', { code }), find: async code => { const r = await api('POST', 'code', { code }); return { ...await worlds.peek(r.id, r.key), key: r.key }; },
+  async log(id, { before } = {}) { if (isLocal(id)) { const L = (await box.get('worlds', id))?.hist || []; return { list: [...L].reverse().filter(x => !before || x.id < before) }; } return api('POST', 'worlds', { act: 'log', id, before, gt: guest() }); }, history: (id, o) => worlds.log(id, o).then(r => r.list), forget: id => api('POST', 'worlds', { act: 'forget', id, gt: guest() }),
   versions: id => api('POST', 'worlds', { act: 'versions', id }).then(r => r.list), restore: (id, at) => api('POST', 'worlds', { act: 'restore', id, at }),
   async cover(id, cover) { if (isLocal(id)) { const w = await box.get('worlds', id); if (w) await box.set('worlds', id, { ...w, cover }); return; } return api('POST', 'worlds', { act: 'cover', id, cover }); },
   /* одиночный мир → общий: вместе с рецептами */
-  async publish(id, opt = {}) { const w = await box.get('worlds', id); if (!w) throw fail('Такого мира нет'); const r = await api('POST', 'worlds', { act: 'create', name: w.name, ...opt, meta: w.meta, objects: w.objects }), n = await join(r.id); try { const t = JSON.stringify(w.objects) + JSON.stringify(w.meta); for (const h of new Set(t.match(/\bh[0-9a-f]{24}\b/g) || [])) { const a = await box.get('assets', h); if (a) await n.asset(a); } } finally { n.close(); } return r; },
+  async publish(id, opt = {}) { const w = await box.get('worlds', id); if (!w) throw fail('Такого мира нет'); const r = await api('POST', 'worlds', { act: 'create', name: w.name, ...opt, meta: w.meta, objects: w.objects }), n = await join(r.id); try { const t = JSON.stringify(w.objects) + JSON.stringify(w.meta); for (const h of new Set(t.match(/\bh[0-9a-f]{24}\b/g) || [])) { const a = await box.get('assets', h); if (a) await n.asset(a); } if (w.you?.f && Object.keys(w.you.f).length) { n.keep(w.you.f); await new Promise(f => setTimeout(f, 600)); } } finally { n.close(); } return r; },
   all: () => api('GET', 'all'),
 };
 export function parseLink(h = location.hash) { const m = /^#?mir-(local(?::[\w-]+)?|[\w-]+)(?:\.([\w-]+))?/.exec(decodeURIComponent(h)); return m ? { id: m[1], key: m[2] || '' } : { id: '', key: '' }; }
@@ -39,7 +42,7 @@ const RANK = { guest: 1, builder: 2, helper: 3, owner: 4 }, SYS = ['id', 'by', '
 const num = x => typeof x === 'number' && Number.isFinite(x), pose = s => s && typeof s === 'object' && Array.isArray(s.p) && s.p.length === 3 && s.p.every(num) && (s.r == null || num(s.r)) && (s.q == null || (Array.isArray(s.q) && s.q.length === 4 && s.q.every(num))) && num(s.t0);
 const fold = (o, [k, , d]) => k === 'put' ? d : k === 'del' ? null : o && merge(o, d), same = (a, b) => { if (!a || !b) return a === b; const A = Object.keys(a).filter(k => a[k] !== undefined && !SYS.includes(k)), B = Object.keys(b).filter(k => b[k] !== undefined && !SYS.includes(k)); return A.length === B.length && A.every(k => a[k] === b[k] || JSON.stringify(a[k]) === JSON.stringify(b[k])); };
 class Net {
-  constructor() { Object.assign(this, { objects: new Map(), players: new Map(), meta: {}, world: {}, me: {}, chat: [], status: 'on', hz: 8, _h: new Map(), _u: [], _seats: new Map(), _rv: new Map(), _hold: new Map(), _ac: new Map(), _g: null, _ride: null }); }
+  constructor() { Object.assign(this, { objects: new Map(), players: new Map(), meta: {}, world: {}, me: {}, chat: [], status: 'on', mine: null, hz: 8, _h: new Map(), _u: [], _seats: new Map(), _rv: new Map(), _hold: new Map(), _ac: new Map(), _g: null, _ride: null }); }
   on(n, f) { let s = this._h.get(n); if (!s) this._h.set(n, s = new Set()); s.add(f); return () => s.delete(f); }
   emit(n, d, x) { for (const f of [...this._h.get(n) || []]) try { f(d, x); } catch (e) { console.error(e); } }
   _status(s, t = '') { if (this.status === s && !t) return; this.status = s; this.emit('status', s, t); }
@@ -75,16 +78,19 @@ class Net {
   _seat(id, s) { if (Object.keys(s).length) this._seats.set(id, s); else this._seats.delete(id); if (s[0] == null) this._rv.delete(id); this.emit('seats', { id, seats: s }); }
   _stop() { const s = this.seatOf(); if (!s) return null; const v = s.seat === 0 && this._ride, o = this.objects.get(s.id); this._ride = null; const n = { ...this.seats(s.id) }; delete n[s.seat]; if (v && o) { const f = { p: v.p }; if (v.r != null) f.r = v.r; if (v.q) f.q = v.q; this._set(s.id, { ...o, ...f }, o, this.me.id); } this._seat(s.id, n); return s; }
   holder(id) { const p = this._hold.get(id); return p == null ? null : p === this.me.id ? this.me : this.players.get(p) || null; }
+  /* своё в этом мире, идёт за аккаунтом: net.keep({ slots: [...] }), читать net.mine?.f.slots */
+  keep(f) { const m = this.mine ||= { f: {} }; m.f = merge(m.f || {}, f); this.emit('mine', m); this._keep(f); }
   act(k, d = null) { this.emit('act', { id: this.me.id, k, d, me: true }); this._act?.(k, d); }
   async getAsset(h) { let p = this._ac.get(h); if (!p) { p = this._get(h); this._ac.set(h, p); p.catch(() => this._ac.delete(h)); if (this._ac.size > 300) this._ac.delete(this._ac.keys().next().value); } return p; }
 }
 
 /* ---------- без сервера ---------- */
 class Local extends Net {
-  constructor(id, w) { super(); this.w = w; this.world = { id, name: w.name, owner: { uid: 'me', login: '', name: 'Я' }, access: 'private', join: 'builder', edit: 'all', local: true }; this.me = { id: 'me', uid: 'me', name: P()?.user?.name || guestName() || 'Я', color: '#2E86AB', role: 'owner', guest: false }; this.meta = w.meta || {}; this._all(w.objects || []); this._bye = () => this._save(); addEventListener('pagehide', this._bye); }
-  _op() { clearTimeout(this.t); this.t = setTimeout(() => this._save(), 800); }
-  async _save() { clearTimeout(this.t); this.t = null; const o = await box.get('worlds', this.world.id); await box.set('worlds', this.world.id, { ...this.w, cover: o?.cover || this.w.cover, id: this.world.id, meta: this.meta, objects: [...this.objects.values()], upd: Date.now() }); }
-  move(s) { this.me.s = merge(this.me.s || {}, s); } at() { return null; } doing(d) { this.me.doing = d; }
+  constructor(id, w) { super(); this.w = w; this.world = { id, name: w.name, owner: { uid: 'me', login: '', name: 'Я' }, access: 'private', join: 'builder', edit: 'all', local: true }; this.me = { id: 'me', uid: 'me', name: P()?.user?.name || guestName() || 'Я', color: '#2E86AB', role: 'owner', guest: false }; this.meta = w.meta || {}; this.mine = w.you ? { ...w.you, time: Math.round((w.played || 0) / 60) } : null; this.pt = now(); this.iv = setInterval(() => { if (this.mv) this._save(); }, 10000); this._all((w.objects || []).map(o => o.held ? { ...o, held: 'me' } : o)); this._bye = () => this._save(); addEventListener('pagehide', this._bye); }
+  _op(k, id, o) { if (k === 'put' && ['house', 'car'].includes(o?.k) && !this._un) this.log(`ставит ${o.n ? `«${o.n}»` : o.k === 'car' ? 'технику' : 'дом'}`); clearTimeout(this.t); this.t = setTimeout(() => this._save(), 800); }
+  _keep() { this._op(); } log(t) { const L = this.w.hist ||= [], a = L.at(-1); if (a && a.t === t && Date.now() - a.at < 6e5) { a.n++; a.at = Date.now(); } else L.push({ id: (a?.id || 0) + 1, at: Date.now(), uid: 'me', name: this.me.name, k: 'log', t, n: 1 }); if (L.length > 200) L.shift(); }
+  async _save() { clearTimeout(this.t); this.t = null; this.mv = false; const s = this.me.s, t = now(); this.w.played = (this.w.played || 0) + Math.round((t - this.pt) / 1000); this.pt = t; this.w.you = { ...(this.mine || { f: {} }), ...(s?.p ? { p: s.p, r: s.r || 0, m: s.m, w: s.w } : {}), ride: this.seatOf(), at: Date.now() }; const o = await box.get('worlds', this.world.id); await box.set('worlds', this.world.id, { ...this.w, cover: o?.cover || this.w.cover, id: this.world.id, meta: this.meta, objects: [...this.objects.values()], upd: Date.now() }); }
+  move(s) { this.me.s = merge(this.me.s || {}, s); this.mv = true; } at() { return null; } doing(d) { this.me.doing = d; }
   say(t) { const m = { id: 'me', name: this.me.name, color: this.me.color, t, at: Date.now() }; this.chat.push(m); this.emit('chat', m); }
   async sit(id, seat = 0) { const o = this.objects.get(id); if (!o || !(seat < (o.seats || 0))) return false; this._stop(); this._seat(id, { [seat]: 'me' }); return true; }
   leave() { if (this._stop()) this._op(); } async hold(id) { return this.objects.has(id); } free() {} link() { return null; }
@@ -92,15 +98,15 @@ class Local extends Net {
   async unclaim(i, j) { const id = `c:${i},${j}`, o = this.objects.get(id); if (!o) return false; const { own, ownName, with: w, ...n } = o; void [own, ownName, w]; this._set(id, n, o, 'me'); this._op(); return true; } async share() { return true; }
   async asset(r) { const c = clean(r), h = await hashOf(JSON.stringify(c)); if (!await box.get('assets', h)) await box.set('assets', h, c); return h; }
   async _get(h) { const a = await box.get('assets', h); if (!a) throw fail('Модели нет'); return a; }
-  close() { if (this.t) this._save(); removeEventListener('pagehide', this._bye); }
+  close() { clearInterval(this.iv); if (this.t || this.mv) this._save(); removeEventListener('pagehide', this._bye); }
 }
 
 /* ---------- с сервером ---------- */
 class Remote extends Net {
   constructor(id, o) { super(); this.id = id; this.o = o; this.q = 0; this.pend = new Map(); this.out = []; this.x = []; this.wait = new Map(); this.A = []; this.C = []; this.T = new Map(); this.last = 0; this.dead = false; this.hc = new Map(); this.sh = new Map(); this.pq = new Map(); this.seen = new Set(); this.G = []; this.fo = []; this.p2p = false; this.ms = 0; this.net2 = new Peers(this, (to, d) => { this.G.push([to, d]); this.pump(); }, (id, m) => this._near(id, m)); this.st2 = setInterval(() => this._stale(), 1000); this._bye = e => { if (e.persisted) return; this.close(); }; addEventListener('pagehide', this._bye); }
   async enter(again) {
-    const r = await api('POST', 'join', { id: this.id, key: this.o.key, name: this.o.name || guestName(), gt: guest(), old: this.sid, pid: this.me.id });
-    this.sid = r.sid; this.me = { ...this.me, ...r.me }; this._load(r); this.chat = r.chat; if (again) { this.x = []; for (const [k, f] of this.wait) f(false); this.wait.clear(); this._resend(); if (this.ld) this.D = this.ld; this.S = this.ls; this.emit('reset'); this.emit('role', this.me); } this.live(); return this;
+    const r = await api('POST', 'join', { id: this.id, key: this.o.key, name: this.o.name || guestName(), gt: guest(), old: this.sid, pid: this.me.id, again: again ? 1 : 0 });
+    this.sid = r.sid; this.me = { ...this.me, ...r.me }; this._load(r); this.chat = r.chat; if (!again) this.mine = r.mine || null; if (again) { this.x = []; for (const [k, f] of this.wait) f(false); this.wait.clear(); this._resend(); if (this.ld) this.D = this.ld; this.S = this.ls; this.emit('reset'); this.emit('role', this.me); } this.live(); return this;
   }
   _load(r) {
     this.sh.clear(); this.p2p = !!r.p2p; this.n = r.n; this.world = { ...r.world, local: false }; this.meta = r.meta; this._all(r.objects); this.hz = r.hz; this._people(r.players); this._rides(r.rides); this._hold = new Map(Object.entries(r.holds || {}));
@@ -174,6 +180,7 @@ class Remote extends Net {
   move(s) { s = this.cur = merge(this.cur || {}, s); if (!s.p) return; this.me.s = s; this.ls = tidy(s); this._flow('wm', this.ls, 'S', 'F'); }
   at(id) { const t = this.T.get(id); return t ? t.at(now(), 1000 / this.hz) : this.players.get(id)?.s || null; }
   doing(d) { const j = JSON.stringify(d); if (j === this.dj) return; this.dj = j; this.me.doing = d; this.D = this.ld = d; this.emit('doing', this.me); this.pump(); }
+  _keep(f) { this.K = { ...this.K, ...f }; this.pump(); } log(t) { (this.L ||= []).push(String(t)); this.pump(); }
   _act(k, d) { const n = ++this.q; this.net2.send({ a: [k, d, n] }); if (this.A.length < 10) this.A.push([k, d, n]); this.pump(); } say(t) { t = String(t).trim().slice(0, 300); if (t) { this.C.push(t); this.pump(); } } _sendV() { this._flow('wv', this._ride, 'V', 'FV'); }
   _ask(k, id, a) { return new Promise(ok => { const r = String(++this.q); this.wait.set(r, ok); this.x.push([r, k, id, a]); this.pump(); }); }
   async sit(id, seat = 0) { if (!this.objects.has(id)) return false; const ok = await this._ask('sit', id, seat); if (ok) { const was = this.seatOf(); if (was && was.id !== id) this._stop(); const s = { ...this.seats(id) }; for (const k in s) if (s[k] === this.me.id) delete s[k]; s[seat] = this.me.id; if (seat !== 0) this._ride = null; this._seat(id, s); } return ok; }
@@ -186,17 +193,17 @@ class Remote extends Net {
   }
   _pose1(b) { const t0 = Math.round(now()); if (this.S) b.s = { ...this.S, t0 }; if (this.V) b.v = { ...this.V, t0 }; this.S = this.V = null; return b; }
   pump() {
-    this._go(); if (this.busy || this.dead || this.ing || this.pt) return; if (!(this.D !== undefined || this.out.length || this.x.length || this.A.length || this.C.length || this.G.length)) return;
+    this._go(); if (this.busy || this.dead || this.ing || this.pt) return; if (!(this.D !== undefined || this.out.length || this.x.length || this.A.length || this.C.length || this.G.length || this.K || this.L)) return;
     const w = this.last + (this.G.length ? 20 : 1000 / this.hz) - now(); if (w > 0) { this.pt = setTimeout(() => { this.pt = 0; this.pump(); }, w); return; } this._send();
   }
   async _send() {
-    this.busy = true; this.last = now(); const out = this.out, x = this.x, D = this.D, A = this.A, C = this.C, G = this.G.splice(0, 20), b = {}; if (G.length) b.g = G; this.out = []; this.x = []; this.A = []; this.C = []; this.D = undefined;
+    this.busy = true; this.last = now(); const out = this.out, x = this.x, D = this.D, A = this.A, C = this.C, G = this.G.splice(0, 20), b = {}, K = this.K, LL = this.L; this.K = this.L = null; if (K) b.k = K; if (LL) b.l = LL; if (G.length) b.g = G; this.out = []; this.x = []; this.A = []; this.C = []; this.D = undefined;
     const LV = this.LV; if (x.length && LV) b.v = { ...LV, t0: Math.round(now()) }; if (out.length) b.o = out.map(o => o[0] === 'put' ? [o[0], o[1], { ...o[2], by: undefined, byName: undefined, at: undefined }, o[3]] : o); if (x.length) b.x = x; if (D !== undefined) b.d = D; if (A.length) b.a = A; if (C.length) b.c = C;
     /* большую правку делим: сервер и nginx берут не больше 2 МБ за раз */
     if (b.o && b.o.length > 300) { this.out = out.slice(300); b.o = b.o.slice(0, 300); }
-    try { const r = await this._post('in', b); this.hz = r.hz || this.hz; if (b.v && this.LV === LV) this.LV = null; for (const e of r.rej || []) this._rej(e); for (const k in r.res || {}) { this.wait.get(k)?.(r.res[k]); this.wait.delete(k); } }
+    try { const r = await this._post('in', b); this.hz = r.hz || this.hz; if (r.kerr) this.emit('deny', { id: '', why: 'Слишком много своих данных в этом мире' }); if (b.v && this.LV === LV) this.LV = null; for (const e of r.rej || []) this._rej(e); for (const k in r.res || {}) { this.wait.get(k)?.(r.res[k]); this.wait.delete(k); } }
     catch (e) { const keep = out.length > 300 && this.out.length ? out.slice(0, 300) : out; if (e.code === 400 || e.code === 413) { this.emit('deny', { id: '', why: e.message }); for (const [r] of x) { this.wait.get(r)?.(false); this.wait.delete(r); } this._fresh(); }
-      else { const newer = new Set(this.out.filter(o => o[0] === 'put' || o[0] === 'del').map(o => o[1])); this.out = [...keep.filter(o => !newer.has(o[1])), ...this.out]; this.x = [...x, ...this.x]; this.C = [...C, ...this.C]; this.G = [...G, ...this.G].slice(-60); if (this.D === undefined) this.D = D; this.busy = false; if (e.code === 410) return this._again(); this.pt = setTimeout(() => { this.pt = 0; this.pump(); }, e.code === 429 ? 1000 : 1500); return; } }
+      else { const newer = new Set(this.out.filter(o => o[0] === 'put' || o[0] === 'del').map(o => o[1])); this.out = [...keep.filter(o => !newer.has(o[1])), ...this.out]; this.x = [...x, ...this.x]; this.C = [...C, ...this.C]; if (K) this.K = { ...K, ...this.K }; if (LL) this.L = [...LL, ...this.L || []]; this.G = [...G, ...this.G].slice(-60); if (this.D === undefined) this.D = D; this.busy = false; if (e.code === 410) return this._again(); this.pt = setTimeout(() => { this.pt = 0; this.pump(); }, e.code === 429 ? 1000 : 1500); return; } }
     this.busy = false; this.pump();
   }
   _rej(e) { if (e.meta) { this.meta = e.meta; this.emit('meta', this.meta, {}); return this.emit('deny', { id: '', why: e.why }); } const pe = this.pend.get(e.id); if (pe && pe.q > e.q) return this.emit('deny', e); this.pend.delete(e.id); this.sh.delete(e.id); const old = this.objects.get(e.id); if (e.obj) this._set(e.id, e.obj, old, e.obj.by); else this._rm(e.id, ''); this.emit('deny', { id: e.id, why: e.why }); }
@@ -208,7 +215,7 @@ class Remote extends Net {
   }
   async _get(h) { let r; try { r = await fetch(`${P().api}/api/dom/net/asset/${this.id}/${h}`); } catch { throw fail('Нет связи с сервером'); } if (!r.ok) throw fail('Модели нет', r.status); return r.json(); }
   _clear() { clearTimeout(this.rt); clearTimeout(this.pt); clearTimeout(this.gt); clearTimeout(this.ft); clearTimeout(this.fgt); clearInterval(this.st2); this.net2.close(); this.run = null; this.ctl?.abort(); removeEventListener('pagehide', this._bye); for (const f of this.wait.values()) f(false); this.wait.clear(); }
-  close() { if (this.dead) return; this.dead = true; try { navigator.sendBeacon(P().api + '/api/dom/net/leave', JSON.stringify({ sid: this.sid, ...(this.out.length ? { o: this.out } : {}), ...(this._ride ? { v: this._ride } : {}) })); } catch { /* сервер сам заметит уход */ } this._clear(); this.status = 'off'; }
+  close() { if (this.dead) return; this.dead = true; try { navigator.sendBeacon(P().api + '/api/dom/net/leave', JSON.stringify({ sid: this.sid, ...(this.out.length ? { o: this.out } : {}), ...(this.K ? { k: this.K } : {}), ...(this.S ? { s: { ...this.S, t0: Math.round(now()) } } : {}), ...(this._ride ? { v: this._ride } : {}) })); } catch { /* сервер сам заметит уход */ } this._clear(); this.status = 'off'; }
 }
 
 /* ---------- вход ---------- */
