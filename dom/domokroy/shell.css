@@ -111,7 +111,7 @@ body{padding-top:env(safe-area-inset-top)}
 header{flex-wrap:nowrap;padding:6px 8px 6px 10px;gap:4px;border-bottom:0}#nav,.apps{display:none!important}
 #mode{flex:0 1 auto;overflow-x:auto;scrollbar-width:none;border-radius:14px}#mode button{flex:none;border-radius:11px;min-height:36px;padding:0 8px!important;font-size:13.5px}
 .proj{flex:1 1 44px;border-radius:14px;min-height:42px;padding:0 9px}#undo,#redo{width:36px;height:42px}
-#bar{display:flex;flex:none;height:calc(var(--bar) + env(safe-area-inset-bottom));padding:4px 6px env(safe-area-inset-bottom);background:var(--sheet);border-top:1px solid var(--line);z-index:4}.kb #bar{display:none}
+#bar{display:flex;flex:none;margin:0;min-width:0;width:100%;height:calc(var(--bar) + env(safe-area-inset-bottom));padding:4px 6px env(safe-area-inset-bottom);background:var(--sheet);border-top:1px solid var(--line);z-index:4}.kb #bar{display:none}
 #bar>*{flex:1 1 0;padding:0;border:0;display:grid;justify-items:center;align-content:center;gap:2px;color:var(--mut);text-decoration:none;border-radius:14px}#bar span{display:grid;place-items:center;width:52px;height:28px;border-radius:14px;transition:background-color .25s,transform .25s var(--ease)}#bar b{font-size:11.5px;font-weight:600;line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#bar [aria-current],#bar .on{color:var(--ink)}#bar [aria-current] span,#bar .on span{background:color-mix(in srgb,var(--red) 22%,transparent);color:var(--red)}#bar :active span{transform:scale(.9)}
 
 .sh.sh.sh{display:flex;flex-direction:column;height:100%;overflow:hidden;background:var(--sheet)}main.sh.sh{height:auto}
@@ -144,3 +144,14 @@ header{flex-wrap:nowrap;padding:6px 8px 6px 10px;gap:4px;border-bottom:0}#nav,.a
 
 /* полоска под строку состояния айфона, цвет ставит ui/tint.js */
 .tip{position:fixed;inset:0 0 auto;height:11px;z-index:400;pointer-events:none}.ios header{padding-top:12px}.ios #sayW.full{padding-top:calc(8px + env(safe-area-inset-top))}
+
+/* лента режимов вверху, телефон */
+#rib{display:none}
+@media(max-width:820px){#mode{display:none}
+#rib{display:block;flex:1 1 0;min-width:0;border-radius:14px;background:var(--soft);overflow:hidden}
+#rib nav{all:unset;position:relative;display:flex;align-items:center;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:3px;--l:#000;--r:#000;-webkit-mask-image:linear-gradient(90deg,var(--l),#000 26px,#000 calc(100% - 26px),var(--r));mask-image:linear-gradient(90deg,var(--l),#000 26px,#000 calc(100% - 26px),var(--r))}#rib nav::-webkit-scrollbar{display:none}#rib.l nav{--l:#0000}#rib.r nav{--r:#0000}
+#rib a{position:relative;flex:none;display:flex;align-items:center;min-height:36px;padding:0 8px;border:0;border-radius:11px;font-size:13.5px;font-weight:600;color:var(--mut);text-decoration:none;white-space:nowrap;transition:color .2s}#rib a::after{content:"";position:absolute;inset:-4px 0}#rib a[aria-current]{color:var(--ink);box-shadow:none;border:0}#rib a:active{color:var(--ink)}
+#rib i{position:absolute;left:0;top:3px;height:36px;border-radius:11px;background:var(--bg);box-shadow:0 1px 3px #0003;transition:transform .34s var(--ease),width .34s var(--ease)}#rib s{flex:none;width:1px;height:16px;margin:0 5px;background:var(--line)}
+header .proj{flex:0 1 auto;max-width:84px}#redo:disabled{display:none}
+}
+@media(max-width:820px) and (prefers-reduced-motion:reduce){#rib i{transition:none}}

@@ -113,7 +113,7 @@ function swipeTab(d) {
 // Общее поле просьбы (ui/say.js): { on(), open({ keys, title, listen }), keysOf(группа) }
 let mic = null; export function registerMic(m) { mic = m; barKey = ''; sync(); }
 // Место в меню «Ещё»: { id, n, group: 'Показать'|'Моё', icon, run()|href, modes? }
-const extra = new Map(); export function registerMenu(q) { if (q?.id && q.n) extra.set(q.id, { group: 'Показать', icon: 'more', ...q }); }
+const extra = new Map(); export function registerMenu(q) { if (q?.id && q.n) extra.set(q.id, { group: 'Показать', icon: 'more', ...q }); } export const menuItem = id => extra.get(id);
 
 // ---------- сворачиваемые настройки ----------
 const shut = new Map(), more = new Map();
@@ -160,11 +160,11 @@ export function openSheet(html, { cls = '', label: name = '', onClose } = {}) {
 
 // ---------- нижнее меню ----------
 const SHOW = new Set(['uchastok', 'syomka', 'proekt']); // показ проекта: отдельная группа в меню
-const BAR = { dom: ['dom', 'konstruktor', 'sborka', 'smeta'], predmet: ['predmet', 'predmet-konstruktor', 'predmet-sborka', 'predmet-scena'], cars: ['cars', 'cars-konstruktor', 'cars-sborka', 'cars-drive'], obust: ['obust', 'obust-stili', 'obust-spisok', 'obust-fajly'] };
+const BAR = { dom: ['dom', 'konstruktor', 'sborka', 'smeta'], predmet: ['predmet', 'predmet-konstruktor', 'predmet-sborka', 'predmet-scena'], cars: ['cars-konstruktor', 'cars-garazh', 'cars', 'cars-sborka', 'cars-drive'], obust: ['obust', 'obust-stili', 'obust-spisok', 'obust-fajly'] };
 const SHORT = { sloi: 'Слои', 'obust-spisok': 'Закупка', 'proekt-nastroyki': 'Цена', 'cars-voda': 'Вода', proekt: 'Страница', referens: 'По картинке', paket: 'Пакет', 'cars-smeta': 'Закупка', 'cars-drive': 'Тест-драйв' };
 const IC = {
   dom: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', konstruktor: 'M4 20l4-1L19 8l-3-3L5 16zM13.500 7.500l3 3', sborka: 'M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9', smeta: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
-  predmet: 'M12 5v14M5 12h14', scena: 'M4 18V9M20 18V9M4 14h16M7 14V6h10v8', cars: 'M4 16v-3l2-5h12l2 5v3zM6.500 19v-3M17.500 19v-3M4 13h16', drive: 'M12 13l4-4M4 17a8 8 0 1 1 16 0', rayon: 'M4 20v-8l4-3 4 3v8M12 20V8l4-4 4 4v12z', referens: 'M4 6h16v13H4zM4 16l5-5 4 4 2-2 5 4M15.500 10h.01', chertezhi: 'M5 3h10l4 4v14H5zM15 3v4h4M8 12h8M8 16h5', raskroy: 'M4 5h16v14H4zM4 11h10M14 5v14M14 14h6', raschety: 'M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6',
+  predmet: 'M12 5v14M5 12h14', scena: 'M4 18V9M20 18V9M4 14h16M7 14V6h10v8', cars: 'M4 16v-3l2-5h12l2 5v3zM6.500 19v-3M17.500 19v-3M4 13h16', garazh: 'M3 20V9l9-5 9 5v11M7 20v-8h10v8M7 16h10', drive: 'M12 13l4-4M4 17a8 8 0 1 1 16 0', rayon: 'M4 20v-8l4-3 4 3v8M12 20V8l4-4 4 4v12z', referens: 'M4 6h16v13H4zM4 16l5-5 4 4 2-2 5 4M15.500 10h.01', chertezhi: 'M5 3h10l4 4v14H5zM15 3v4h4M8 12h8M8 16h5', raskroy: 'M4 5h16v14H4zM4 11h10M14 5v14M14 14h6', raschety: 'M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6',
   paket: 'M4 8l8-4 8 4v9l-8 4-8-4zM12 12v9M4 8l8 4 8-4', fajly: 'M4 6h6l2 2h8v11H4z', detali: 'M12 8.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100', elektrika: 'M13 3L6 13h5l-1 8 8-11h-6z', obust: 'M5 11V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v4M3 11h3v4h12v-4h3v7H3zM6 18v2M18 18v2', stili: 'M12 4a8 8 0 1 0 0 16c2 0 1-2 2-3s6 0 6-5-4-8-8-8zM8 11h.01M12 8h.01M16 11h.01', spisok: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', more: 'M5 12h.01M12 12h.01M19 12h.01',
   mic: 'M12 3.500a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3zM5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3', film: 'M4 6h16v12H4zM8 6v12M16 6v12M4 10h4M4 14h4M16 10h4M16 14h4', page: 'M5 4h14v16H5zM5 9h14M8 13h5M8 16h8', award: 'M12 3a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM8.500 14L7 21l5-2.500L17 21l-1.500-7', box: 'M4 8l8-4 8 4v9l-8 4-8-4zM12 12v9M4 8l8 4 8-4', tree: 'M12 21v-6M12 3l5 7h-3l4 5H6l4-5H7z', sloi: 'M12 4l9 4.500-9 4.500-9-4.500zM3 12.500l9 4.500 9-4.500M3 16.500l9 4.500 9-4.500', seti: 'M12 3s6 6.500 6 11a6 6 0 0 1-12 0c0-4.500 6-11 6-11zM9.500 14.500a2.500 2.500 0 0 0 2.500 2.500', test: 'M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.500 15h9', uchastok: 'M12 21v-6M12 3l5 7h-3l4 5H6l4-5H7z', syomka: 'M4 6h16v12H4zM8 6v12M16 6v12M4 10h4M4 14h4M16 10h4M16 14h4', proekt: 'M5 4h14v16H5zM5 9h14M8 13h5M8 16h8'
 };

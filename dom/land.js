@@ -45,10 +45,10 @@
   addEventListener('scroll', () => { if (!hk) hk = requestAnimationFrame(() => paint()); }, { passive: true });
   addEventListener('pageshow', fresh); addEventListener('resize', () => paint()); document.addEventListener('visibilitychange', fresh); matchMedia('(prefers-color-scheme:dark)').addEventListener('change', fresh);
   if (!window.PAGE) { // Главная
-    const K = { car: ['Багги «Дюна», 314 деталей', 'Багги, разобранный на детали', '#ffc52e', 'cars'], house: ['Барнхаус 60 м², 1182 детали', 'Дом, разобранный на детали', '#8fd0f0', 'house'], item: ['Стул из фанеры, 8 деталей и крепёж', 'Стул, разобранный на детали', '#ff8f6b', 'items'] };
-    const F = { car: new Frames('car', 21), house: new Frames('house', 21), item: new Frames('item', 21), build: new Frames('build', 29) }, H = new Show($('#cv'), $('#ex'), .5);
-    const wave = [[0, 900], [0, 250], [1, 1500], [.55, 900]];
-    const pick = (k, user) => { $('.hero').dataset.k = k; paint(K[k][2]); $$('.pick button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k)); $('#cap').textContent = K[k][0]; $('#cv').setAttribute('aria-label', K[k][1]); tryBtn.href = src[K[k][3]]; const f = F[k]; H.stop(); H.use(f); const run = () => H.f === f && H.go(wave); f.full ? run() : f.load(10, run); if (user) ev('hero:' + k); };
+    const K = { car: ['Багги «Дюна», 314 деталей', 'Багги, который разбирается на детали', '#ffc52e', 'cars'], house: ['Барнхаус 60 м², 1182 детали', 'Дом, который разбирается на детали', '#8fd0f0', 'house'], item: ['Стул из фанеры, 8 деталей и крепёж', 'Стул, который разбирается на детали', '#ff8f6b', 'items'] };
+    const F = { car: new Frames('car', 21), house: new Frames('house', 21), item: new Frames('item', 21), build: new Frames('build', 29) }, H = new Show($('#cv'), $('#ex'), 0);
+    const wave = [[0, 500], [1, 1500], [1, 350], [0, 1300]];
+    const pick = (k, user) => { $('.hero').dataset.k = k; paint(K[k][2]); $$('.pick button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k)); $('#cap').textContent = K[k][0]; $('#cv').setAttribute('aria-label', K[k][1]); tryBtn.href = src[K[k][3]]; const f = F[k]; H.stop(); H.use(f); const run = () => H.f === f && H.go(wave); f.full ? run() : f.load(0, run); if (user) ev('hero:' + k); };
     $$('.pick button').forEach(b => b.onclick = () => pick(b.dataset.k, 1)); pick('car');
 
     // Ход стройки: этап каждого кадра взят из самой модели

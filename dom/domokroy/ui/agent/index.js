@@ -24,7 +24,14 @@ new MutationObserver(hide).observe(document.documentElement, { attributes: true,
 { let w = null; const watch = () => { const e = document.querySelector('#sayW,.lay-say'); if (e && e !== w) { w = e; new MutationObserver(hide).observe(e, { attributes: true, attributeFilter: ['hidden', 'class', 'open'] }); } hide(); }; addEventListener('hashchange', () => setTimeout(watch, 300)); document.addEventListener('click', () => setTimeout(watch, 60), true); setTimeout(watch, 1500); }
 
 // ---------- значок: нажать или перетащить ----------
-function seat() { const p = mem.get('pos', null); if (!p) return; orb.style.left = p.l ? '12px' : 'auto'; orb.style.right = p.l ? 'auto' : '12px'; orb.style.bottom = `max(${phone.matches ? 72 : 16}px,${Math.round(Math.min(.8, p.b) * innerHeight)}px)`; pan.style.setProperty('--ox', p.l ? '10%' : '90%'); }
+function seat() {
+  const p = mem.get('pos', null), px = v => Math.round(v) + 'px';
+  if (phone.matches) for (const e of [pan, bar]) { e.style.left = ''; if (!p) orb.style.cssText = ''; }
+  // На компьютере значок стоит в правом нижнем углу сцены: там нет ни каталога, ни настроек
+  else { const r = [...document.querySelectorAll('canvas')].map(c => c.getBoundingClientRect()).filter(q => q.width > 420 && q.height > 180 && q.bottom > 200 && q.bottom < innerHeight + 40 && q.top >= 0).sort((a, b) => b.width * b.height - a.width * a.height)[0], on = !!r, R = on ? Math.min(r.right, innerWidth) : innerWidth; if (!p) { orb.style.left = px(R - 60); orb.style.right = 'auto'; orb.style.bottom = px(on ? Math.max(16, innerHeight - r.bottom + 14) : 16); } for (const e of [pan, bar]) e.style.left = px(p?.l ? 16 : Math.max(16, R - 406)); }
+  pan.style.setProperty('--ox', p?.l ? '10%' : '90%'); if (!p) return;
+  orb.style.left = p.l ? '12px' : 'auto'; orb.style.right = p.l ? 'auto' : '12px'; orb.style.bottom = `max(${phone.matches ? 72 : 16}px,${Math.round(Math.min(.8, p.b) * innerHeight)}px)`;
+}
 orb.onpointerdown = e => { drag = { x: e.clientX, y: e.clientY, on: 0, r: orb.getBoundingClientRect() }; orb.setPointerCapture(e.pointerId); };
 orb.onpointermove = e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (!drag.on && Math.hypot(dx, dy) < 8) return; drag.on = 1; orb.classList.add('drag'); orb.style.left = Math.max(6, Math.min(innerWidth - 54, drag.r.left + dx)) + 'px'; orb.style.right = 'auto'; orb.style.bottom = Math.max(6, innerHeight - drag.r.bottom - dy) + 'px'; };
 orb.onpointerup = orb.onpointercancel = () => { if (!drag) return; const m = drag.on; drag = m ? { done: 1 } : null; if (!m) return; orb.classList.remove('drag'); const r = orb.getBoundingClientRect(); mem.set('pos', { l: r.left + 24 < innerWidth / 2 ? 1 : 0, b: Math.max(.02, (innerHeight - r.bottom) / innerHeight) }); seat(); setTimeout(() => { drag = null; }, 0); };
@@ -81,6 +88,6 @@ R.addEventListener('click', e => { const b = e.target.closest('button'); if (!b)
 bar.onclick = e => { if (!job && !e.target.closest('button')) { idle(true); openAgent(); } };
 addEventListener('pointerdown', e => { if (open && !job && phone.matches && !e.composedPath().includes(host)) shut(); });
 addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.code === 'KeyJ') { e.preventDefault(); open ? shut() : openAgent(); } });
-$('[data-k=snd]').setAttribute('aria-pressed', loud); $('[data-k=snd]').hidden = !window.speechSynthesis; bar.inert = true; seat(); raise(); if (!mem.get('met', 0)) { mem.set('met', 1); setTimeout(() => orb.classList.add('hi'), 2500); }
+$('[data-k=snd]').setAttribute('aria-pressed', loud); $('[data-k=snd]').hidden = !window.speechSynthesis; bar.inert = true; seat(); { const v = document.querySelector('#view'), again = () => !drag && seat(); v && new ResizeObserver(again).observe(v); addEventListener('resize', again); addEventListener('hashchange', () => { setTimeout(again, 350); setTimeout(again, 1400); }); } raise(); if (!mem.get('met', 0)) { mem.set('met', 1); setTimeout(() => orb.classList.add('hi'), 2500); }
 SAY.registerAgent?.({ ask: (text, ctx) => ctx?.photo || ctx?.scope ? null : planFor(text) });
 window.__agent = { open: openAgent, send, tools: T, get busy() { return !!job; } };
