@@ -257,8 +257,12 @@ require('./ra-dev')({ route, json, body, clip, limited, ipOf, userOf, IB });
 /* кабинет Ра 1.5: главный экран, аналитика разделов, поиск. Подключается последним: читает таблицы всех модулей выше */
 require('./ra-pult')({ db, A, json, body, clip });
 
+/* платформа «Дом» (ra-dar.club/dom/): отдельный процесс со своей базой, здесь только передача адресов /api/dom/ */
+let DOM = null; try { DOM = require('./dom-link')(path.dirname(DB_PATH)); } catch (e) { console.error('dom:', e.message); }
+
 /* ---------- сервер ---------- */
 http.createServer(async (req, res) => {
+  if (DOM && DOM.take(req, res)) return;
   cors(req, res); if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
   const u = new URL(req.url, 'http://x');
   for (const r of R) { if (r.m !== req.method) continue; const m = u.pathname.match(r.re); if (!m) continue;
