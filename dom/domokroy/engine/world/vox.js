@@ -9,16 +9,21 @@ export const SHAPE = {
 };
 // Пологий въезд 1:4 из четырёх кубиков, в каталоге не показываем: его кладёт инструмент «Въезд»
 ['A', 'B', 'D', 'E'].forEach((k, i) => { SHAPE[k] = { n: 'Въезд', r: 1, hid: 1, wedge: [i / 4, (i + 1) / 4], b: [0, 1, 2, 3].map(j => [0, 0, 1 - (j + 1) / 4, 1, i / 4 + (j + 1) / 16, 1 - j / 4]) }; });
-// Выкопано: земли в клетке нет. Блок в выкопанной клетке получает хвост 'u'
-export const AIR = 'aiC0', inDug = c => c === AIR || typeof c === 'string' && c[4] === 'u';
+// EARTH: готовую пустоту засыпали. Выкопано: земли в клетке нет. Блок в выкопанной клетке получает хвост 'u'
+export const AIR = 'aiC0', EARTH = 'eaC0', inDug = c => c === AIR || typeof c === 'string' && c[4] === 'u';
 const turn = (b, r) => { let [x0, y0, z0, x1, y1, z1] = b; for (let i = 0; i < r; i++) [x0, z0, x1, z1] = [z0, 1 - x1, z1, 1 - x0]; return [x0, y0, z0, x1, y1, z1]; }; // поворот против часовой, как rotation.y
 const BX = new Map(); export const boxes = c => { let b = BX.get(c); if (!b) { const s = SHAPE[c[2]] || SHAPE.C, r = +c[3] || 0; b = [...s.b, ...(s.pane ? [s.pane] : [])].map(q => turn(q, r)); BX.set(c, b); } return b; };
 export const code = (m, s = 'C', r = 0) => m + s + (SHAPE[s]?.r ? (r % 4 + 4) % 4 : 0), okCode = c => typeof c === 'string' && !!MAT[c.slice(0, 2)] && !!SHAPE[c[2]];
 export const idOf = (x, y, z) => `v:${x >> 3},${y >> 3},${z >> 3}`, fieldOf = (x, y, z) => String((y & 7) * 64 + (z & 7) * 8 + (x & 7)), cellOf = id => { const [i, j, k] = id.slice(2).split(',').map(Number); return [i * 8, j * 8, k * 8]; };
 export class Vox {
-  constructor() { this.C = new Map(); this.D = new Map(); this.cols = new Set(); this.v = this.dv = 0; }
-  set(o) { const a = new Array(512); let n = 0, m = 0, d = null; for (const k in o) if (/^\d+$/.test(k) && +k < 512) { if (inDug(o[k])) { (d ||= new Uint8Array(512))[+k] = 1; m++; } if (okCode(o[k])) { a[+k] = o[k]; n++; } } this.v++; if (n) this.C.set(o.id, a); else this.C.delete(o.id); this.digs(o.id, d); return n + m; }
-  del(id) { this.v++; this.digs(id, null); return this.C.delete(id); }
+  constructor() { this.C = new Map(); this.D = new Map(); this.P = new Map(); this.B = new Map(); this.W = new Map(); this.cols = new Set(); this.v = this.dv = 0; }
+  set(o) { this.P.set(o.id, o); return this.make(o.id); }
+  // Клетка складывается из готовых пустот (over) и правок игроков поверх них
+  make(id) { const o = { ...this.B.get(id), ...this.P.get(id), id }, a = new Array(512); let n = 0, m = 0, d = null; for (const k in o) if (/^\d+$/.test(k) && +k < 512) { if (inDug(o[k])) { (d ||= new Uint8Array(512))[+k] = 1; m++; } if (okCode(o[k])) { a[+k] = o[k]; n++; } } this.v++; if (n) this.C.set(o.id, a); else this.C.delete(o.id); this.digs(o.id, d); return n + m; }
+  del(id) { this.P.delete(id); if (this.B.has(id)) { this.make(id); return true; } this.v++; this.digs(id, null); return this.C.delete(id); }
+  // Готовые пустоты: who → { air: [[x, y, z]], put: [[x, y, z, код]] } или null. Возвращает изменившиеся куски
+  over(who, q) { const T = new Set(), L = []; for (const [id] of this.W.get(who) || []) T.add(id); if (q) { const M = new Map(), set = (x, y, z, c) => { const id = idOf(x, y, z); (M.get(id) || M.set(id, {}).get(id))[fieldOf(x, y, z)] = c; }; for (const [x, y, z] of q.air || []) set(x, y, z, AIR); for (const [x, y, z, c] of q.put || []) if (okCode(c)) set(x, y, z, c.slice(0, 4) + 'u'); this.W.set(who, M); for (const id of M.keys()) T.add(id); } else this.W.delete(who); for (const id of T) { const b = {}; let n = 0; for (const M of this.W.values()) { const f = M.get(id); if (f) for (const k in f) if (!(k in b) || b[k] !== AIR) { b[k] = f[k]; n++; } } if (n) this.B.set(id, b); else this.B.delete(id); this.make(id); L.push(id); } return L; }
+  base(id, f) { return this.B.get(id)?.[f] ?? null; }
   digs(id, d) { const was = this.D.get(id); if (!d && !was) return; if (d) this.D.set(id, d); else this.D.delete(id); this.dv++; this.cols.clear(); for (const k of this.D.keys()) { const [i, , j] = k.slice(2).split(','); this.cols.add(i + ',' + j); } }
   dug(x, y, z) { return !!this.D.size && !!this.D.get(idOf(x, y, z))?.[(y & 7) * 64 + (z & 7) * 8 + (x & 7)]; }
   get(x, y, z) { return this.C.get(idOf(x, y, z))?.[(y & 7) * 64 + (z & 7) * 8 + (x & 7)] || null; }

@@ -2,7 +2,7 @@
 import * as T from '../../lib/three.module.min.js';
 import { X } from '../../engine/world/ext.js';
 import { landMod, clearMod, lineOf } from '../../engine/world/land.js';
-import { code, idOf, fieldOf, SHAPE, MAT, AIR, inDug } from '../../engine/world/vox.js';
+import { code, idOf, fieldOf, SHAPE, MAT, AIR, EARTH, inDug } from '../../engine/world/vox.js';
 import { plan, stairs, tunnel, bunker, DIRS, DEEP } from '../../engine/world/dig.js';
 import { ROADS, keyOf } from '../../engine/world/objects.js';
 import { ITEMS, LINES, AREAS, isPlant } from '../../engine/yard/catalog.js';
@@ -73,16 +73,17 @@ export class Tools {
   voxDown(h) { if (!h) return; this.va = this.cellAt(h, !this.t.del); this.vd = new Set(); this.voxHover(h); }
   voxUp() { const t = this.t; if (!this.va) return; if (t.f !== 'one' && this.vl) this.fill(this.vl, t.del ? null : this.codeNow()); this.va = null; this.hp && this.hover(this.hp); }
   // c: код, null или правило (x, y, z, что было) → код | null. В выкопанной клетке блок помнит, что земли под ним нет
-  fill(L, c) { if (!this.ok || !L.length) return 0; const M = new Map(), may = this.net.canAt, deny = new Set(); let n = 0; for (const [x, y, z, e] of L) { const zk = (x >> 6) + ',' + (z >> 6); if (may && !deny.has(zk + '+')) { if (deny.has(zk)) continue; if (!this.net.canAt(x + .5, z + .5, 0)) { deny.add(zk); continue; } deny.add(zk + '+'); } const id = idOf(x, y, z), f = fieldOf(x, y, z), was = this.net.objects.get(id)?.[f] ?? null, du = inDug(was), w = typeof c === 'function' ? c(x, y, z, was, e) : c ? c + (du ? 'u' : '') : du ? AIR : null; if (w === was || w === undefined) continue; n++; const q = M.get(id) || M.set(id, {}).get(id); q[f] = w; } if ([...deny].some(k => !k.endsWith('+'))) this.W.toast('Это чужой район. Строить там разрешает его хозяин.'); if (!n) return 0; const a = L[0]; if (c) this.cell([a[0], 0, a[2]]); this.net.batch(() => { for (const [id, f] of M) { const o = this.net.objects.get(id), some = Object.values(f).some(v => v != null); if (!o) { if (some) this.net.put({ id, k: 'vox', p: [0, 0, 0], r: 0, ...f }); } else { const left = Object.keys(o).filter(k => /^\d+$/.test(k) && !(k in f)).length; if (!some && !left) this.net.del(id); else this.net.patch(id, f); } } }); this.W.emit('blocks', L.length, typeof c === 'function' ? AIR : c); return n; }
+  fill(L, c) { if (!this.ok || !L.length) return 0; const M = new Map(), may = this.net.canAt, deny = new Set(); let n = 0; for (const [x, y, z, e] of L) { const zk = (x >> 6) + ',' + (z >> 6); if (may && !deny.has(zk + '+')) { if (deny.has(zk)) continue; if (!this.net.canAt(x + .5, z + .5, 0)) { deny.add(zk); continue; } deny.add(zk + '+'); } const id = idOf(x, y, z), f = fieldOf(x, y, z), bs = this.S.vox.base(id, f), w0 = this.net.objects.get(id)?.[f] ?? bs, was = w0 === EARTH ? null : w0, du = inDug(was), w = typeof c === 'function' ? c(x, y, z, was, e) : c ? c + (du ? 'u' : '') : du ? AIR : null; if (w === was || w === undefined) continue; n++; const q = M.get(id) || M.set(id, {}).get(id); q[f] = w == null && bs ? EARTH : w; } if ([...deny].some(k => !k.endsWith('+'))) this.W.toast('Это чужой район. Строить там разрешает его хозяин.'); if (!n) return 0; const a = L[0]; if (c) this.cell([a[0], 0, a[2]]); this.net.batch(() => { for (const [id, f] of M) { const o = this.net.objects.get(id), some = Object.values(f).some(v => v != null); if (!o) { if (some) this.net.put({ id, k: 'vox', p: [0, 0, 0], r: 0, ...f }); } else { const left = Object.keys(o).filter(k => /^\d+$/.test(k) && !(k in f)).length; if (!some && !left) this.net.del(id); else this.net.patch(id, f); } } }); this.W.emit('blocks', L.length, typeof c === 'function' ? AIR : c); return n; }
   // ---------- раскопки ----------
   get drags() { const t = this.t; return t?.t === 'dig' && this.W.mode === 'god' && (t.f === 'tun' || t.f === 'room'); }
   face() { const t = this.t; return DIRS[t.fix ? t.r || 0 : rotOf(this.W.look())]; }
-  okDig(x, y, z) { const h = this.S.land.h(x + .5, z + .5); return y < Math.max(h - .02, this.topOf(x, z) - .002) && y > h - DEEP; }
+  okDig(x, y, z) { const h = this.S.land.h(x + .5, z + .5); return y < Math.max(h - .02, this.topOf(x, z) - .002) && y > h - (X.depth || DEEP); }
   topOf(x, z) { const L = this.S.land; return Math.max(L.h(x, z), L.h(x + 1, z), L.h(x, z + 1), L.h(x + 1, z + 1)); }
   // Тонкая корка земли над выкопанной клеткой: без неё яма есть, а сверху её не видно
   crust(L) { const o = []; for (const [x, y, z] of L) { const t = this.topOf(x, z) - y - 1; if (t > 0 && (t <= .25 || this.S.land.h(x + .5, z + .5) <= y + 1.02)) o.push([x, y + 1, z]); } return o.length ? L.concat(o) : L; }
   // Вынуть землю из клеток; блоки, поставленные под землёй, вынимаются тоже
-  air(L, soft) { return this.fill(this.crust(L), (x, y, z, was) => was == null ? this.okDig(x, y, z) ? AIR : undefined : was === AIR || !inDug(was) || soft ? undefined : AIR); }
+  // Что добыто, узнают соседи: W.on('mined', [{ c, k }]), k ископаемое, материал снятого блока или null у простой земли, g 'dirt' | 'rock'
+  air(L, soft) { const G = [], n = this.fill(this.crust(L), (x, y, z, was) => { const q = was == null ? this.okDig(x, y, z) ? AIR : undefined : was === AIR || !inDug(was) || soft ? undefined : AIR; if (q) G.push({ c: [x, y, z], k: was ? was.slice(0, 2) : X.ore?.(x, y, z, this.S.land) || null, g: this.S.land.h(x + .5, z + .5) - y > 5 ? 'rock' : 'dirt' }); return q; }); if (G.length) this.W.emit('mined', G); return n; }
   back2(L) { return this.fill(this.crust(L), (x, y, z, was) => inDug(was) ? null : undefined); }
   apply(P) { const M = new Map(); for (const a of this.crust(P.air)) M.set(a.join(), [...a, AIR]); for (const q of P.put) M.set(q.slice(0, 3).join(), [q[0], q[1], q[2], q[3] + 'u']); let n = 0; this.net.batch(() => { n = this.fill([...M.values()], (x, y, z, was, e) => was != null && !inDug(was) ? undefined : e); }); return n; }
   // Ковш n×n×n: лицом к стене проход от пола, сверху яма
