@@ -15,6 +15,7 @@ const SWAY = (k, fl) => `
 ip = instanceMatrix[3].xyz; 
 #endif
 float hh = max(transformed.y, 0.), ph = uTime * 1.35 + ip.x * .31 + ip.z * .23; float g = .55 + .45 * sin(uTime * .37 + ip.x * .05); float b = (sin(ph) * .6 + sin(ph * 2.1 + 1.3) * .3 + .55) * uWind * g * ${k} * hh * (.35 + hh * .06); transformed.x += b; transformed.z += b * .45;${fl ? ` float q = uWind * .03 * min(1., hh); transformed.x += sin(uTime * 5.3 + position.z * 7. + position.y * 5. + ip.x) * q; transformed.y += sin(uTime * 6.1 + position.x * 8. + ip.z) * q * .7;` : ''} }`;
+const ZERO = new T.Matrix4().makeScale(0, 0, 0);
 export class Layer {
   constructor(V) {
     this.V = V; const R = this.root = new T.Group(); R.name = 'yard'; for (const k of ['gItems', 'gLines', 'gAreas', 'gLight', 'gFx', 'gSel']) R.add(this[k] = new T.Group()); this.M = {}; this.key = {}; this.u = { uTime: { value: 0 }, uWind: { value: 0 }, uSnow: { value: 0 }, uWet: { value: 0 }, uLamp: { value: 0 }, uTone: { value: new T.Color(0xffb35c) }, uFog: { value: 0 }, uC: { value: new V3() }, uPx: { value: 800 } };
@@ -76,8 +77,16 @@ wq = (modelMatrix * wq4).xyz;`); s.fragmentShader = s.fragmentShader.replace('#i
       if (d.L) for (const [a, b, e, r] of d.L) { const o = i.r * D, k = a * S * s, l = e * S * s; this.lights.push({ x: x + k * Math.cos(o) + l * Math.sin(o), y: gy + b * S * s, z: z - k * Math.sin(o) + l * Math.cos(o), r: r * Math.sqrt(s), lm: d.lm, up: d.up, fire: d.fire, k: i.k, g: gy }); } if (['fount', 'fountm'].includes(i.k)) this.jets.push([x, gy, z, i.k, s]); }
     for (const p of y.paths) if (LINES[p.k].W) { const l = line(p, 400), h = (p.h || LINES[p.k].h) * S; for (const [x, z] of along(l, 2600, 1300)) this.lights.push({ x: x * S, y: this.top(x, z) * S + (LINES[p.k].gl ? h - .35 : .15), z: z * S, r: LINES[p.k].gl ? 3.6 : 1.5, lm: LINES[p.k].gl ? 420 : 260, soft: 1, g: this.top(x, z) * S }); }
     for (const q of this.tops) if (AREAS[q.a.k].water === 2) this.lights.push({ x: q.a.x * S, y: q.top * S + .3, z: q.a.z * S, r: 4, lm: 700, col: 0x58d0f0, soft: 1, g: q.top * S });
-    for (const [k, l] of M) { const d = ITEMS[k], pl = isPlant(d), G = pl ? plant(k, this.season) : decor(k); for (const [b, g] of Object.entries(G)) { const o = new T.InstancedMesh(g, this.mat(pl && b === 'matte' ? 'bark' : !pl && b.startsWith('leaf:') ? 'leafs:' + b.slice(5) : b), l.length); l.forEach(([q, h], i) => { o.setMatrixAt(i, q); o.setColorAt(i, c.set(h)); }); o.userData.keep = 1; o.frustumCulled = false; o.castShadow = !['glass', 'net', 'fire', 'glow', 'water', 'fall', 'bulb'].includes(b); o.receiveShadow = b !== 'fire'; this.gItems.add(o); } }
-    this.glows();
+    this.pl = []; for (const [k, l] of M) { const d = ITEMS[k], pl = isPlant(d), ps = pl && l.map(([m], i) => { const e = m.elements, s = Math.hypot(e[0], e[2]), q = { i, m, o: [], x: e[12], y: e[13], z: e[14], r: Math.max(...d.w) * s / 2000, h: d.h * e[5] / 1000, low: ['fir', 'bluefir', 'cypress', 'thuja', 'willow', 'bamboo'].includes(k) || d.c === 'bush' }; if (q.r > .4) this.pl.push(q); return q; }), G = pl ? plant(k, this.season) : decor(k); for (const [b, g] of Object.entries(G)) { const o = new T.InstancedMesh(g, this.mat(pl && b === 'matte' ? 'bark' : !pl && b.startsWith('leaf:') ? 'leafs:' + b.slice(5) : b), l.length); l.forEach(([q, h], i) => { o.setMatrixAt(i, q); o.setColorAt(i, c.set(h)); }); if (ps) for (const q of ps) q.o.push(o); o.userData.keep = 1; o.frustumCulled = false; o.castShadow = !['glass', 'net', 'fire', 'glow', 'water', 'fall', 'bulb'].includes(b); o.receiveShadow = b !== 'fire'; this.gItems.add(o); } }
+    this.glows(); this.veil();
+  }
+  // Растение не закрывает кадр: прячем то, внутрь чего попала камера, и то, что стоит вплотную на линии взгляда
+  veil() {
+    const V = this.V, c = V.cam.position, t = V.c.target; if (!this.pl?.length) return; if (!this.ve) V.c.addEventListener('change', this.ve = () => this.on && this.veil()); let ch = 0; const dx = t.x - c.x, dz = t.z - c.z, L = Math.hypot(dx, dz) || 1;
+    for (const p of this.pl) { const x = p.x - c.x, z = p.z - c.z, d = Math.hypot(x, z), in_ = c.y > p.y - .5 && c.y < p.y + p.h + 1, under = p.h > 4 && !p.low && c.y < p.y + Math.min(2.4, p.h * .4); let h = !under && in_ && d < p.r + .8;
+      if (!h && !this.own && !under && d < 14) { const u = (x * dx + z * dz) / L, s = Math.abs(x * dz - z * dx) / L, y = c.y + (t.y - c.y) * u / L; h = u > 0 && u < L - 3 && s < p.r * .75 && y < p.y + p.h && y > p.y + (p.low ? 0 : p.h * .3); }
+      if (h !== !!p.hid) { p.hid = h; ch = 1; for (const o of p.o) { o.setMatrixAt(p.i, h ? ZERO : p.m); o.instanceMatrix.needsUpdate = true; } } }
+    if (ch) V.dirty = 1;
   }
   // Дорожка: лента по земле с опущенными краями, на крутом склоне ступени
   lines() {
