@@ -67,7 +67,7 @@ function roleIn(w, u, key) {
   return u.guest && w.access === 'open' ? 'guest' : w.jn;
 }
 /* районы: участок 64×64 м это объект c:i,j, хозяин в полях own, ownName, with (их пишет только сервер). Те же правила у клиента: engine/net/zones.js */
-const OWN = ['own', 'ownName', 'with'], fl = x => Math.floor(x / 64), fin = x => typeof x === 'number' && Number.isFinite(x);
+const OWN = ['own', 'ownName', 'with', 'sq'], fl = x => Math.floor(x / 64), fin = x => typeof x === 'number' && Number.isFinite(x);
 function cellsOf(id, o) {
   const S = new Set(), ring = (x, z, r) => { r = Math.min(Math.max(0, r), 400); for (let i = fl(x - r); i <= fl(x + r); i++) for (let j = fl(z - r); j <= fl(z + r); j++) S.add(i + ',' + j); }; let m = /^[vd]:(-?\d+),(-?\d+),(-?\d+)$/.exec(id); if (m) return S.add(Math.floor(+m[1] / 8) + ',' + Math.floor(+m[3] / 8)); m = /^c:(-?\d+),(-?\d+)$/.exec(id); if (m) return S.add(+m[1] + ',' + +m[2]); if (!o) return S;
   if (Array.isArray(o.pts)) for (const q of o.pts.slice(0, 400)) { if (Array.isArray(q) && fin(q[0]) && fin(q[1])) ring(q[0], q[1], (fin(o.w) ? o.w : 0) / 2); } else if (Array.isArray(o.p) && fin(o.p[0]) && fin(o.p[2])) ring(o.p[0], o.p[2], fin(o.R) ? o.R : fin(o.w) && fin(o.l) ? Math.max(o.w, o.l) / 2 : Array.isArray(o.size) && fin(o.size[0]) && fin(o.size[2]) ? Math.max(o.size[0], o.size[2]) / 2 * (fin(o.s) ? o.s : 1) : 0); return S;
@@ -116,8 +116,8 @@ function told(R, p, L) { const a = L.filter(x => x.k !== 'vox'); if (a.length > 
 
 /* играл гостем, потом вошёл в аккаунт: миры, роль, постройки, район и место переходят к аккаунту */
 function adopt(gt, u) {
-  const g = guestOf(gt, ''); if (!g || !u || u.guest) return; const L = all('SELECT w,role FROM members WHERE uid=?', g.uid); if (!L.length) return;
-  for (const m of L) { const w = worldOf(m.w), R = ROOMS.get(m.w); let hit = 0; const fix = o => { let n = null; if (o.by === g.uid) n = { ...o, by: u.uid, byName: u.name }; if (o.own === g.uid) n = { ...(n || o), own: u.uid, ownName: u.name }; if (Array.isArray(o.with) && o.with.includes(g.uid)) n = { ...(n || o), with: o.with.map(x => x === g.uid ? u.uid : x) }; if (n) hit++; return n; };
+  const g = guestOf(gt, ''); if (!g || !u || u.guest) return; voice?.adopt(g.uid, u); const L = all('SELECT w,role FROM members WHERE uid=?', g.uid); if (!L.length) return;
+  for (const m of L) { const w = worldOf(m.w), R = ROOMS.get(m.w); let hit = 0; const fix = o => { let n = null; if (o.by === g.uid) n = { ...o, by: u.uid, byName: u.name }; if (o.own === g.uid) n = { ...(n || o), own: u.uid, ownName: u.name }; if (Array.isArray(o.with) && o.with.includes(g.uid)) n = { ...(n || o), with: o.with.map(x => x === g.uid ? u.uid : x) }; if (Array.isArray(o.sq) && o.sq.includes(g.uid)) n = { ...(n || o), sq: o.sq.map(x => x === g.uid ? u.uid : x) }; if (n) hit++; return n; };
     if (R) { for (const o of [...R.objs.values()]) { const n = fix(o); if (n) store(R, n); } if (hit) R.ev.push(['reset']); }
     tx(() => { if (!R) for (const r of all('SELECT id,data FROM objs WHERE w=? AND instr(data,?)>0', m.w, g.uid)) { const n = fix(JSON.parse(r.data)); if (n) run('UPDATE objs SET data=? WHERE w=? AND id=?', JSON.stringify(n), m.w, r.id); }
       const c = one('SELECT role FROM members WHERE w=? AND uid=?', m.w, u.uid); if (w && w.uid !== u.uid) { if (!c) run('INSERT INTO members(w,uid,name,role,at) SELECT w,?,?,role,at FROM members WHERE w=? AND uid=?', u.uid, u.name, m.w, g.uid); else if (m.role === 'ban' || (!c.role && m.role)) run('UPDATE members SET role=? WHERE w=? AND uid=?', m.role, m.w, u.uid); } run('DELETE FROM members WHERE w=? AND uid=?', m.w, g.uid);
@@ -142,7 +142,7 @@ function unseat(R, p) {
   if (!r.seats.size) R.rides.delete(id); R.ev.push(['seats', id, seatsOf(r)]);
 }
 function drop(p, why) {
-  if (p.gone) return; keep(p); p.gone = true; const R = p.R; unseat(R, p); for (const [id, h] of R.holds) if (h.p === p.id) { R.holds.delete(id); R.ev.push(['hold', id, null]); }
+  if (p.gone) return; keep(p); p.gone = true; const R = p.R; try { voice?.drop(p); } catch (e) { console.error('dom-voice', e.message); } unseat(R, p); for (const [id, h] of R.holds) if (h.p === p.id) { R.holds.delete(id); R.ev.push(['hold', id, null]); }
   for (const [id, o] of R.objs) if (o.held === p.id) { const n = { ...o }; delete n.held; store(R, n); op(R, 'patch', id, { held: null }, p.id, 0); } // вещь из рук остаётся там, где была
   SID.delete(p.sid); R.P.delete(p.id); delete R.mv[p.id]; R.ev.push(['leave', p.id, why || '']); if (p.out) { const o = p.out; p.out = null; if (why) o.write(JSON.stringify({ bye: why }) + '\n'); o.end(); } if (!R.P.size) { R.free = Date.now(); save(R); version(R, 12e4); trim(R.id); }
 }
@@ -176,8 +176,8 @@ function stop(code) { if (closing) return; closing = true; for (const R of ROOMS
 const wipe = id => { for (const t of ['objs', 'assets', 'members', 'vers', 'saves', 'hist']) run(`DELETE FROM ${t} WHERE w=?`, id); run('DELETE FROM worlds WHERE id=?', id); };
 const shut = (id, why) => { const R = ROOMS.get(id); if (R) { for (const p of [...R.P.values()]) drop(p, why); ROOMS.delete(id); } };
 /* построенное в чужих мирах остаётся, но без имени и хозяина */
-const anon = (o, u) => { let n = null; if (o.by === u) n = { ...o, by: '', byName: '' }; if (o.own === u) { n = { ...(n || o) }; for (const k of OWN) delete n[k]; } if (Array.isArray(o.with) && o.with.includes(u)) n = { ...(n || o), ...(o.own === u ? {} : { with: o.with.filter(x => x !== u) }) }; return n; };
-function gone() { const f = path.join(DIR, 'gone.txt'); let L; try { L = fs.readFileSync(f, 'utf8'); } catch { return; } for (const n of L.split('\n').filter(x => /^\d+$/.test(x))) { const u = 'u' + n; for (const p of [...SID.values()]) if (p.uid === u) drop(p, 'Аккаунт удалён'); for (const w of all('SELECT id FROM worlds WHERE uid=?', u)) { shut(w.id, 'Мир удалён'); tx(() => wipe(w.id)); } run('DELETE FROM members WHERE uid=?', u); run('DELETE FROM saves WHERE uid=?', u); run('DELETE FROM hist WHERE uid=?', u); for (const r of all("SELECT w,data FROM saves WHERE uid='#chat' AND instr(data,?)>0", `"${u}"`)) run("UPDATE saves SET data=? WHERE w=? AND uid='#chat'", JSON.stringify(JSON.parse(r.data).filter(m => m.uid !== u)), r.w); for (const R of ROOMS.values()) { R.chat = R.chat.filter(m => m.uid !== u); let hit = 0; for (const o of [...R.objs.values()]) { const n = anon(o, u); if (n) { store(R, n); hit++; } } if (hit) { R.ev.push(['reset']); save(R); } } for (const r of all('SELECT w,id,data FROM objs WHERE instr(data,?)>0', `"${u}"`)) { const n = anon(JSON.parse(r.data), u); if (n) run('UPDATE objs SET data=? WHERE w=? AND id=?', JSON.stringify(n), r.w, r.id); } } fs.unlinkSync(f); }
+const anon = (o, u) => { let n = null; if (o.by === u) n = { ...o, by: '', byName: '' }; if (o.own === u) { n = { ...(n || o) }; for (const k of OWN) delete n[k]; } if (Array.isArray(o.with) && o.with.includes(u)) n = { ...(n || o), ...(o.own === u ? {} : { with: o.with.filter(x => x !== u), sq: (o.sq || []).filter(x => x !== u) }) }; return n; };
+function gone() { const f = path.join(DIR, 'gone.txt'); let L; try { L = fs.readFileSync(f, 'utf8'); } catch { return; } for (const n of L.split('\n').filter(x => /^\d+$/.test(x))) { const u = 'u' + n; for (const p of [...SID.values()]) if (p.uid === u) drop(p, 'Аккаунт удалён'); for (const w of all('SELECT id FROM worlds WHERE uid=?', u)) { shut(w.id, 'Мир удалён'); tx(() => wipe(w.id)); } run('DELETE FROM members WHERE uid=?', u); run('DELETE FROM saves WHERE uid=?', u); run('DELETE FROM hist WHERE uid=?', u); voice?.gone(u); for (const r of all("SELECT w,data FROM saves WHERE uid='#chat' AND instr(data,?)>0", `"${u}"`)) run("UPDATE saves SET data=? WHERE w=? AND uid='#chat'", JSON.stringify(JSON.parse(r.data).filter(m => m.uid !== u)), r.w); for (const R of ROOMS.values()) { R.chat = R.chat.filter(m => m.uid !== u); let hit = 0; for (const o of [...R.objs.values()]) { const n = anon(o, u); if (n) { store(R, n); hit++; } } if (hit) { R.ev.push(['reset']); save(R); } } for (const r of all('SELECT w,id,data FROM objs WHERE instr(data,?)>0', `"${u}"`)) { const n = anon(JSON.parse(r.data), u); if (n) run('UPDATE objs SET data=? WHERE w=? AND id=?', JSON.stringify(n), r.w, r.id); } } fs.unlinkSync(f); }
 function daily() {
   try { gone(); for (const w of all('SELECT id FROM worlds WHERE del>0 AND del<?', Date.now() - 30 * 864e5)) tx(() => wipe(w.id));
     const d = path.join(DIR, 'backup'), f = path.join(d, `net-${new Date().toISOString().slice(0, 10)}.db`); if (fs.existsSync(f)) return; fs.mkdirSync(d, { recursive: true }); const s = fs.statfsSync(d); if (s.bavail * s.bsize < fs.statSync(FILE).size * 3 + 1e9) return console.error('dom-net: для копии мало места');
@@ -190,7 +190,7 @@ const raw = (q, max) => new Promise((ok, no) => { let n = 0; const c = []; q.on(
 const body = async (q, max = 3e5) => { let b = await raw(q, max); if (q.headers['content-encoding'] === 'gzip') try { b = await gunzip(b, { maxOutputLength: 5e6 }); } catch { throw bad(400, 'Данные не читаются'); } try { const j = b.length ? JSON.parse(b) : {}; if (!isO(j)) throw 0; return j; } catch { throw bad(400, 'Данные не читаются'); } };
 const json = async (q, s, o, code = 200) => { let b = Buffer.from(JSON.stringify(o)); const h = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }; if (b.length > 4000 && /gzip/.test(q.headers['accept-encoding'] || '')) { b = await gzip(b); h['Content-Encoding'] = 'gzip'; } h['Content-Length'] = b.length; s.writeHead(code, h); s.end(b); };
 const need = b => { const p = SID.get(b.sid); if (!p) throw bad(410, 'Вы вышли из мира'); p.seen = Date.now(); return p; };
-const listed = (w, me) => ({ ...wpub(w), place: w.pl || '', online: online(w.id), role: me ? roleIn(w, me) : '' });
+const listed = (w, me) => ({ ...wpub(w), ...(w.uid === 'sys' ? { sys: 1 } : {}), place: w.pl || '', online: online(w.id), role: me ? roleIn(w, me) : '' });
 const WC = 'id,uid,login,uname,name,access,jn,edit,key,at,upd,cv,del,pl,code,about,mx';
 const full = (w, u) => { const l = listed(w, u), s = one('SELECT at,played FROM saves WHERE w=? AND uid=?', w.id, u.uid), R = ROOMS.get(w.id); return { ...l, my: s?.at || one('SELECT at FROM members WHERE w=? AND uid=?', w.id, u.uid)?.at || 0, time: Math.round((s?.played || 0) / 60), people: one("SELECT COUNT(*) n FROM members WHERE w=? AND role<>'ban'", w.id).n, n: R ? R.objs.size : one('SELECT COUNT(*) n FROM objs WHERE w=?', w.id).n, who: R && l.role ? [...R.P.values()].filter(p => !p.gone).map(p => p.name) : [], ...(RANK[l.role] >= 3 ? { key: w.key, code: w.code } : {}) }; };
 const RECENT = `SELECT ${WC.split(',').map(x => 'w.' + x).join(',')} FROM members m JOIN worlds w ON w.id=m.w AND w.del=0 LEFT JOIN saves s ON s.w=m.w AND s.uid=m.uid WHERE m.uid=? AND w.uid<>? AND m.role<>'ban' AND COALESCE(s.hid,0)=0 ORDER BY m.at DESC LIMIT 30`;
@@ -198,7 +198,7 @@ const seats = x => Math.max(2, Math.min(LIM.players, Math.round(+x) || LIM.playe
 const ACC = ['private', 'link', 'open'], JN = ['builder', 'guest'], ED = ['all', 'own'];
 
 const H = {
-  'GET health': async (q, s) => json(q, s, { ok: true, online: SID.size, rooms: ROOMS.size, hz: hz(), rss: Math.round(process.memoryUsage().rss / 1e6) }),
+  'GET health': async (q, s) => json(q, s, { ok: true, online: SID.size, rooms: ROOMS.size, hz: hz(), rss: Math.round(process.memoryUsage().rss / 1e6), ...voice?.stat() }),
   'GET worlds': async (q, s) => { const u = await whoOf(tokOf(q));
     json(q, s, { me: u ? { uid: u.uid, name: u.name, boss: u.boss } : null, limit: LIM.worlds, mine: u ? all(`SELECT ${WC} FROM worlds WHERE uid=? AND del=0 ORDER BY upd DESC`, u.uid).map(w => ({ ...listed(w, u), key: w.key })) : [],
       recent: u ? all(`SELECT ${WC.split(',').map(x => 'w.' + x).join(',')} FROM members m JOIN worlds w ON w.id=m.w AND w.del=0 WHERE m.uid=? AND w.uid<>? AND m.role<>'ban' ORDER BY m.at DESC LIMIT 20`, u.uid, u.uid).map(w => listed(w, u)) : [],
@@ -304,15 +304,18 @@ function ask(R, p, k, id, a, now) {
 
 /* занять участок, освободить, пустить друга; ответ true или причина словами */
 function land(R, p, k, id, a, o) {
-  const m = /^c:(-?\d{1,4}),(-?\d{1,4})$/.exec(id); if (!m) return 'Такого участка нет'; if (rank(p) < 2) return 'В этом мире вы гость: строить может только приглашённый строитель'; const boss = rank(p) >= 3; if (limited('land' + p.id, 60, 60000)) return 'Слишком часто'; const set = (n, f) => { store(R, n); if (o) op(R, 'patch', id, f, p.id, 0); else op(R, 'put', n, p.id, 0); return true; };
+  const m = /^c:(-?\d{1,4}),(-?\d{1,4})$/.exec(id); if (!m) return 'Такого участка нет'; if (rank(p) < 2) return 'В этом мире вы гость: строить может только приглашённый строитель'; const boss = rank(p) >= 3; if (limited('land' + p.id, 60, 60000)) return 'Слишком часто'; const set = (n, f) => { store(R, n); if (o) op(R, 'patch', id, f, p.id, 0); else op(R, 'put', n, p.id, 0); voice?.land(R, id, k, Array.isArray(a) ? a[0] : ''); return true; };
   if (k === 'claim') {
     if (o?.own === p.uid) return true; if (o?.own) return `Этот участок уже занят: ${o.ownName || 'другой игрок'}`; let n = 0; if (!boss) { const c = `${+m[1]},${+m[2]}`; for (const x of R.objs.values()) { if (x.own === p.uid && ++n >= LIM.cells) return `Можно занять до ${LIM.cells} участков`; if (x.by !== p.uid && !x.id.startsWith('c:') && (x.lock || R.w.edit === 'own') && cellsOf(x.id, x).has(c)) return `Здесь уже построил ${x.byName || 'другой игрок'}`; } }
     if (!o && R.objs.size >= LIM.objs) return 'В мире уже слишком много предметов'; hist(R, p, 'claim', 'занимает участок'); const f = { own: p.uid, ownName: p.name }; return set(o ? { ...o, ...f } : { id, k: 'cell', ...f, by: p.uid, byName: p.name, at: Date.now() }, f);
   }
   if (!o?.own) return 'Участок свободен'; if (o.own !== p.uid && !boss) return 'Это может только хозяин района'; const c = { ...o };
-  if (k === 'unclaim') { for (const x of OWN) delete c[x]; return set(c, { own: null, ownName: null, with: null }); }
-  const u = Array.isArray(a) ? a[0] : '', L = (o.with || []).filter(x => x !== u); if (typeof u !== 'string' || !/^[ug]\w{1,20}$/.test(u)) return 'Такого человека нет'; if (a[1]) L.push(u); if (L.length > 20) return 'Слишком много людей'; c.with = L; return set(c, { with: L });
+  if (k === 'unclaim') { for (const x of OWN) delete c[x]; return set(c, { own: null, ownName: null, with: null, sq: null }); }
+  const u = Array.isArray(a) ? a[0] : '', L = (o.with || []).filter(x => x !== u); if (typeof u !== 'string' || !/^[ug]\w{1,20}$/.test(u)) return 'Такого человека нет'; if (!a[1] && voice?.held(o.own, u)) return 'Ваш сквад строит здесь вместе с вами. Выключить это можно в окне сквада'; if (a[1]) L.push(u); if (L.length > 20) return 'Слишком много людей'; c.with = L; return set(c, { with: L });
 }
+
+/* голос, сквады, передача участков. Без этого файла мир работает как раньше */
+let voice = null; try { const newC = () => { for (;;) { const c = newCode(); if (!one("SELECT 1 FROM sqlite_master WHERE name='squads'") || !one('SELECT 1 FROM squads WHERE code=?', c)) return c; } }; voice = require('./dom-voice.js')({ SID, ROOMS, H, db, run, one, all, tx, bad, line, rnd, num, limited, guard, rank, need, body, json, raw, worldOf, roleIn, op, store, soon, hist, signal, code: newC, ipOf, LIM }); } catch (e) { console.error('dom-voice не загрузился', e.message); }
 
 const srv = http.createServer(async (q, s) => {
   const o = q.headers.origin || ''; s.setHeader('Vary', 'Origin'); if (ORIGINS.includes(o) || (process.env.DOM_DEV && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o))) s.setHeader('Access-Control-Allow-Origin', o);

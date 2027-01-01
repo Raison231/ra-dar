@@ -92,7 +92,7 @@ function menu({ onEnter, onClose, game = null } = {}) {
     catch (e) { if (gone) return; draw(); err(e.message); } finally { busy = false; }
   }
   async function byCode(v) {
-    const q = parseLink('#' + (v.split('#')[1] || '')); if (q.id) { dispatchEvent(new CustomEvent('gm-link', { detail: v })); return enter(q.id, q.key); } const c = v.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length !== 6) return err('В коде шесть букв и цифр латиницей.');
+    const q = parseLink('#' + (v.split('#')[1] || '')); if (q.id) { const sq = /~([A-Za-z0-9]{6})(?![A-Za-z0-9])/.exec(v)?.[1]; if (sq) try { sessionStorage.setItem('vo.sq', sq.toUpperCase()); } catch { /* закрытая память */ } dispatchEvent(new CustomEvent('gm-link', { detail: v })); return enter(q.id, q.key); } const c = v.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length !== 6) return err('В коде шесть букв и цифр латиницей.');
     const b = $('form .go', S); busy = true; b.disabled = true; b.textContent = 'Ищу сервер…'; try { const r = await worlds.byCode(c); enter(r.id, r.key); } catch (e) { if (gone) return; b.disabled = false; b.textContent = 'Войти'; err(e.message); } finally { busy = false; }
   }
   async function share(w, b) {

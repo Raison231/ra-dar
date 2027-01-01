@@ -56,8 +56,8 @@ class Net {
   zones() { return [...this.objects.values()].filter(o => o.own && o.id.startsWith('c:')).map(o => this._zn(o)); }
 
   /* изменения */
-  put(o) { const id = o.id || rid(7), old = this.objects.get(id); if (id.startsWith('c:')) o = { ...o, own: old?.own, ownName: old?.ownName, with: old?.with }; const n = { ...o, id, by: old?.by || this.me.uid, byName: old?.byName || this.me.name, at: Date.now() }; for (const k in n) if (n[k] === undefined) delete n[k]; this._mark(old ? ['put', old] : ['del', id]); this._set(id, n, old, this.me.id); this._op('put', id, n); return id; }
-  patch(id, f) { const old = this.objects.get(id); if (!old) return false; f = { ...f }; for (const k of SYS) delete f[k]; if (id.startsWith('c:')) for (const k of ['own', 'ownName', 'with']) delete f[k]; const back = {}; for (const k in f) { if (f[k] === undefined) f[k] = null; back[k] = old[k] ?? null; } this._mark(['patch', id, back]); this._set(id, merge(old, f), old, this.me.id); this._op('patch', id, f); return true; }
+  put(o) { const id = o.id || rid(7), old = this.objects.get(id); if (id.startsWith('c:')) o = { ...o, own: old?.own, ownName: old?.ownName, with: old?.with, sq: old?.sq }; const n = { ...o, id, by: old?.by || this.me.uid, byName: old?.byName || this.me.name, at: Date.now() }; for (const k in n) if (n[k] === undefined) delete n[k]; this._mark(old ? ['put', old] : ['del', id]); this._set(id, n, old, this.me.id); this._op('put', id, n); return id; }
+  patch(id, f) { const old = this.objects.get(id); if (!old) return false; f = { ...f }; for (const k of SYS) delete f[k]; if (id.startsWith('c:')) for (const k of ['own', 'ownName', 'with', 'sq']) delete f[k]; const back = {}; for (const k in f) { if (f[k] === undefined) f[k] = null; back[k] = old[k] ?? null; } this._mark(['patch', id, back]); this._set(id, merge(old, f), old, this.me.id); this._op('patch', id, f); return true; }
   use(id, f) { const old = this.objects.get(id); if (!old) return false; this._set(id, merge(old, f), old, this.me.id); this._op('use', id, f); return true; }
   del(id) { const old = this.objects.get(id); if (!old) return false; this._mark(['put', old]); this._rm(id, this.me.id); this._op('del', id); return true; }
   setMeta(f) { this.meta = merge(this.meta, f); this.emit('meta', this.meta, f); this._op('meta', '', f); }
@@ -134,7 +134,7 @@ class Remote extends Net {
   async _again() { if (this.dead || this.ing) return; this.ing = true; this.run = null; this.up = false; this._status('lost', 'Связь пропала, возвращаю'); try { await this.enter(true); this.ing = false; this.pump(); } catch (e) { this.ing = false; if ([401, 403, 404].includes(e.status || e.code)) return this._end(e.message); this._retry(() => this._again()); } }
   _end(why) { if (this.dead) return; this.dead = true; this._clear(); this._status('off', why); }
   _in(m) {
-    if (m.bye) return this._end(m.bye); if (m.reset) return this._fresh(); if (m.g) return void this.net2.signalIn(m.g[0], m.g[1]); if (m.pl) { this._people(m.pl); this.up = true; this._status('on'); this.pump(); }
+    if (m.bye) return this._end(m.bye); if (m.reset) return this._fresh(); if (m.g) return void (m.g[0] === '~vo' ? this.emit('voice', m.g[1]) : this.net2.signalIn(m.g[0], m.g[1])); if (m.pl) { this._people(m.pl); this.up = true; this._status('on'); this.pump(); }
     for (const x of m.o || []) { if (x[0] <= this.n) continue; this.n = x[0]; this._apply(x); } if (m.pl) { this._rides(m.rides); this._hold = new Map(Object.entries(m.holds || {})); }
     const t = now(), g = 1000 / this.hz; for (const id in m.m || {}) { const p = this.players.get(id); if (p) { p.s = m.m[id]; this._trk(id).push(p.s, t, g); } } for (const id in m.v || {}) if (this.seats(id)[0] !== this.me.id) this._pose(id, m.v[id]); for (const e of m.e || []) this._ev(e); if (m.n > this.n) this.n = m.n;
   }
@@ -173,6 +173,8 @@ class Remote extends Net {
   }
 
   /* вверх: короткие посылки, одна за другой */
+  /* голос и сквады: ui/voice, договор golos-chat.md */
+  voice(a, d) { return this._post('voice', { a, ...d }); }
   async _post(p, b) { let r; try { r = await fetch(P().api + '/api/dom/net/' + p, { method: 'POST', body: JSON.stringify({ sid: this.sid, ...b }), signal: AbortSignal.timeout(15000) }); } catch { throw fail('Нет связи с сервером', 0); } const j = await r.json().catch(() => ({})); if (!r.ok) throw fail(j.error || 'Сервер не ответил', r.status); return j; }
   _op(k, id, d) { const q = ++this.q, L = this.out.findLast(o => o[1] === id && k !== 'meta' && o[0] !== 'meta'); const pe = this.pend.get(id);
     if (k === 'patch' && L && (L[0] === 'patch' || L[0] === 'put')) { L[2] = L[0] === 'put' ? merge(L[2], d) : { ...L[2], ...d }; L[3] = q; } else if (k === 'use' && L?.[0] === 'use') { L[2] = { ...L[2], ...d }; L[3] = q; } else { if (L && (k === 'put' || k === 'del') && L[0] !== 'use') this.out.splice(this.out.indexOf(L), 1); this.out.push([k, id, d, q]); }
@@ -190,7 +192,7 @@ class Remote extends Net {
   hold(id) { this._hold.set(id, this.me.id); return this._ask('hold', id).then(ok => { if (!ok && this._hold.get(id) === this.me.id) this._hold.delete(id); return ok; }); } free(id) { if (this._hold.get(id) === this.me.id) this._hold.delete(id); this._ask('free', id); }
   /* движение идёт отдельно от правок и не ждёт прошлого ответа: иначе при долгой дороге до сервера шаги становятся редкими */
   _go() {
-    if (this.dead || this.ing || this.gt || !(this.S || this.V)) return; const w = (this.gl || 0) + 1000 / (this.net2.full ? 2 : this.hz) - now(); if (w > 0 || this.fly > 3) { this.gt = setTimeout(() => { this.gt = 0; this._go(); }, Math.max(w, 10)); return; }
+    if (this.dead || this.ing || this.gt || !(this.S || this.V)) return; const w = (this.gl || 0) + 1000 / (this.net2.full ? 2 : this.hz) - now(); if (w > 0 || this.fly > (this.talk ? 1 : 3)) { this.gt = setTimeout(() => { this.gt = 0; this._go(); }, Math.max(w, 10)); return; }
     const T = this.gl = now(); this.fly = (this.fly || 0) + 1; this._post('in', this._pose1({})).then(r => { const d = now() - T; this.ms = this.ms ? this.ms * .8 + d * .2 : d; this.hz = r.hz || this.hz; }, e => { if (e.code === 410) this._again(); }).finally(() => { this.fly--; this._go(); });
   }
   _pose1(b) { const t0 = Math.round(now()); if (this.S) b.s = { ...this.S, t0 }; if (this.V) b.v = { ...this.V, t0 }; this.S = this.V = null; return b; }
