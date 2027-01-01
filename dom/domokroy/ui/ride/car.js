@@ -12,9 +12,9 @@ export class RideCar {
   // Чужая машина: колёса крутим по скорости. s: { v, st, t }
   roll(s, dt) { this.a = (this.a || 0) + (s.v || 0) * dt / .3; const n = this.car.b.parts.filter(p => p.t === 'wheel').length || 4; this.car.pose({ t: s.t || [], steer: s.st || 0, wheel: Array(Math.max(n, 4)).fill(this.a) }); }
   // Посадить фигуру из ui/walk/people.js на место i. null: освободить
-  sit(i, man) { const old = this.men.get(i); if (old && old !== man) { old.g.removeFromParent(); old.g.scale.setScalar(1); old.g.rotation.set(0, 0, 0); this.men.delete(i); } if (!man) return; const s = this.seats[i] || this.seats[0]; this.men.set(i, man); this.g.add(man.g); const cat = man.H < .5; man.g.position.set(s.p[0], s.p[1] - (cat ? .1 : .02), s.p[2] + (cat ? .1 : 0)); man.g.rotation.set(0, 0, 0); man.g.visible = true; for (let k = 0; k < 20; k++) man.pose({ k: cat ? 'sit' : s.k === 'car' ? 'drive' : 'moto' }, 0, .1); }
-  pose(t, dt, st = 0) { for (const [i, m] of this.men) m.pose({ k: m.H < .5 ? 'sit' : (this.seats[i] || this.seats[0]).k === 'car' ? 'drive' : 'moto', st: i ? 0 : st }, t, dt); }
-  eye(i = 0) { const s = this.seats[i] || this.seats[0], m = this.men.get(i), H = m ? m.H : 1.7; return V.set(s.p[0], s.p[1] + (H < .5 ? .15 : H * .395), s.p[2] + (s.k === 'car' ? -.12 : .22)).applyMatrix4(this.g.matrix).clone(); }
+  sit(i, man) { const old = this.men.get(i); if (old && old !== man) { old.g.removeFromParent(); old.g.scale.setScalar(1); old.g.rotation.set(0, 0, 0); this.men.delete(i); } if (!man) return; const s = this.seats[i] || this.seats[0]; this.men.set(i, man); this.g.add(man.g); const cat = man.H < .5; man.g.position.set(s.p[0], s.p[1] - (cat ? .1 : .02), s.p[2] + (cat ? .1 : 0)); man.g.rotation.set(0, s.r || 0, 0); man.g.visible = true; for (let k = 0; k < 20; k++) man.pose({ k: cat ? 'sit' : s.k }, 0, .1); }
+  pose(t, dt, st = 0) { for (const [i, m] of this.men) m.pose({ k: m.H < .5 ? 'sit' : (this.seats[i] || this.seats[0]).k, st: i ? 0 : st }, t, dt); }
+  eye(i = 0) { const s = this.seats[i] || this.seats[0], m = this.men.get(i), H = m ? m.H : 1.7; return V.set(s.p[0], s.p[1] + (H < .5 ? .15 : H * .395), s.p[2] + (s.k === 'moto' ? .22 : s.k === 'sit' ? 0 : -.12)).applyMatrix4(this.g.matrix).clone(); }
   dispose() { for (const i of [...this.men.keys()]) this.sit(i, null); this.car.dispose(); this.g.removeFromParent(); }
 }
 // Камера за техникой. look: { yaw, pit, hold } что повернул палец; ray(from, dir, max) → сколько свободно, м
