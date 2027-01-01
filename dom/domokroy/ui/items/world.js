@@ -67,6 +67,8 @@ export function world(W) {
   async function ask(raw) {
     // Личный помощник (update-2027/pomoshnik.md): просьба по его имени уходит ему
     if (!busy && W.helper?.wants?.(raw)) { input.value = ''; const r = await W.helper.say(raw); say(''); return { name: 'Помощник', ...r }; }
+    // Движения и танцы (update-2027/dvizheniya.md)
+    if (!busy && W.anim?.wants?.(raw)) { input.value = ''; const r = W.anim.say(raw); if (r) { say(esc(r.text || '')); return { name: 'Движения', ...r }; } }
     // Одежду ведёт ui/wear: сразу надевает и кладёт в гардероб
     if (!busy && W.wear?.wants && !/^(поставь|брось|положи)/i.test(String(raw || '').trim()) && W.wear.wants(raw)) { input.value = ''; const r = await W.wear.say(raw); if (r) { say(esc(r.text || '')); return { name: 'Одежда', ...r }; } }
     if (!busy && held?.use.k !== 'magic' && !wantsWonder(raw) && W.gen?.say?.(raw)) { input.value = ''; say(''); return { ok: true, text: 'Выберите вариант.', name: 'Район' }; }

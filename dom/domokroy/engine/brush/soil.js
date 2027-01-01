@@ -1,5 +1,5 @@
 // Мазок кисти: один объект мира k:'soil' меняет высоту и материал земли. Без three.js. Договор: update-2027/kisti.md
-// { k:'soil', t: режим, p, pts: [[x, z, …числа режима]], w: диаметр, hard: 0..0.95, d: сила/высота, sh: материал, x: зерно, at }
+// { k:'soil', t: режим, p, pts: [[x, z, …числа режима]], w: диаметр, hard: 0..0.95, d: сила/высота, sh: материал, x: зерно, z: слой в готовом месте, at }
 import { baseH, sm, mix, cl, hash, noise, fbm } from '../world/places.js';
 const hyp = Math.hypot, GN = 8, r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000;
 const ridge = (x, z) => 1 - Math.abs(noise(x, z)) * 1.7;
@@ -69,7 +69,7 @@ export const known = t => !!MODES[t] || isShape(t);
 // ---------- правки земли ----------
 const mem = new WeakMap();
 export const live = (o, land, n) => groups(o, land, 9e15 + n * 64, 1); // пока ведут: поверх всего
-export function soilMods(o, land) { let c = mem.get(o); if (!c || c.land !== land) mem.set(o, c = { land, L: groups(o, land, (+o.at || 0) + hash(o.pts.length, o.pts[0][0] * 10 | 0, +o.x || 0) * .4, 0) }); return c.L; }
+export function soilMods(o, land) { let c = mem.get(o); if (!c || c.land !== land) mem.set(o, c = { land, L: groups(o, land, (+o.at || 0) + hash(o.pts.length, o.pts[0][0] * 10 | 0, +o.x || 0) * .4 + (+o.z || 0), 0) }); return c.L; }
 const HOLE = { hole: 1, bore: 1, boom: 1 };
 const reach = (o, p, R) => HOLE[o.t] ? (p[3] || R) * 1.6 : o.t === 'pour' ? p[3] / (MATS[o.sh || '']?.slope || .62) * 1.5 + R * .5 : R;
 function groups(o, land, at, lv) { const out = []; if (o.t === 'ramp' || isShape(o.t)) return [group(o, land, o.pts, at, 0, lv)]; for (let i = 0; i < o.pts.length; i += GN) out.push(group(o, land, o.pts.slice(i, i + GN), at + i * .001, i / GN, lv)); return out; }

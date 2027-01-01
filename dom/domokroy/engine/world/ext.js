@@ -17,7 +17,7 @@ export const X = {
   depth: 40,    // глубже этого не копаем, метры от поверхности
   sync: []      // (W) → строка или число: что ещё сравнивать у игроков
 };
-const PRE = ['../../ui/roads/setup.js', '../../ui/gen/setup.js', '../../ui/physics/setup.js', '../../ui/props/setup.js', '../../ui/brush/setup.js', '../../ui/deep/setup.js', '../../ui/wear/setup.js', '../../ui/bag/setup.js']; let once = null;
+const PRE = ['../../ui/roads/setup.js', '../../ui/gen/setup.js', '../../ui/physics/setup.js', '../../ui/props/setup.js', '../../ui/brush/setup.js', '../../ui/deep/setup.js', '../../ui/wear/setup.js', '../../ui/bag/setup.js', '../../ui/mech/setup.js']; let once = null;
 // Вещи внутри одного объекта (лес, россыпь камней): X.kinds.<k>.parts(o, land) → [{ t, p, r, s, c, pin }]. Считаем один раз на рельеф
 const PC = new WeakMap(); export const partsOf = (o, land) => { const f = X.kinds[o.k]?.parts; if (!f) return null; const c = PC.get(o); if (c && c.v === land.vh) return c.L; const L = (f(o, land) || []).map((q, i) => ({ r: 0, ...q, k: 'prop', id: o.id + '/' + (q.i ?? i), of: o.id })); PC.set(o, { v: land.vh, L }); return L; };
 import { MAT } from './vox.js';

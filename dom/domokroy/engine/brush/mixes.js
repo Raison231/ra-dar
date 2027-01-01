@@ -61,3 +61,5 @@ export const SPOTS = [
   { id: 'rocks', n: 'Скалистый берег', R: 26, d: 'Острые скалы, валуны и сосны', make: c => [shapeObj(c.land, 'range', { ...c, k: .8 }), G([[c.x, c.z]], c.R * .8, 'sha', c.seed + 1, { den: 34 }), G(ring(c.x, c.z, c.R * .75, 12), c.R * .16, 'pinew', c.seed + 2, { den: 40 })] },
 ];
 void SHAPES;
+// Слои одного места ложатся одинаково у всех: сервер ставит им одно время, порядок держит z
+for (const s of SPOTS) { const make = s.make; s.make = c => { let n = 0; return make(c).map(o => o.k !== 'soil' || !n++ ? o : { ...o, z: n - 1 }); }; }

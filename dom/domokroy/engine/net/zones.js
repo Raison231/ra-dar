@@ -14,5 +14,5 @@ export function cellsOf(id, o, at, f) {
 export const cellsAt = (x, z, r = 0, at) => { const S = new Set(); ring(x, z, r, S, at); return S; };
 // Сколько клеток по 2 м занято: целый участок 1024
 export const areaOf = o => typeof o?.zf === 'string' && ZF.test(o.zf) ? [...o.zf].reduce((a, c) => a + [0, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 4][parseInt(c, 16)], 0) : 1024;
-// Что правка меняет в куске v:: put заменяет кусок целиком, patch только названные клетки
-export const diff = (id, k, d, cur) => { if (!id.startsWith('v:') || !d) return null; const r = {}; for (const x of Object.keys(k === 'put' ? { ...cur, ...d } : d)) if (/^\d{1,3}$/.test(x) && (d[x] ?? null) !== (cur?.[x] ?? null)) r[x] = 1; return r; };
+// Что правка меняет в куске v:: put заменяет кусок целиком, patch только названные клетки. s<номер> плавность той же клетки (kisti.md)
+export const diff = (id, k, d, cur) => { if (!id.startsWith('v:') || !d) return null; const r = {}; for (const x of Object.keys(k === 'put' ? { ...cur, ...d } : d)) { const m = /^s?(\d{1,3})$/.exec(x); if (m && (d[x] ?? null) !== (cur?.[x] ?? null)) r[m[1]] = 1; } return r; };

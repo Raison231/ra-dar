@@ -2,16 +2,16 @@
 // Основа: вид из GEAR или чудо-прибор w~номер~чудо. Добавка: m-<материал>, t-<вещь> (приделали), s-<вещь> (стреляет ей).
 import { toAsset } from '../assets/format.js';
 import { each } from '../../ui/predmet/core.js';
-import { GEAR } from '../items/gear.js';
+import { KNOW as BY, isNew } from './things.js';
 import { useOf } from '../items/rules.js';
 import { scaleSpec, part, tube } from '../items/shape.js';
 import { wonder } from '../items/wonder.js';
 import { GIVE } from './mats.js';
 export const MAXOPS = 4;
-const BY = new Map(GEAR.map(g => [g.id, g])), cap = s => s[0].toUpperCase() + s.slice(1), low = s => s[0].toLowerCase() + s.slice(1);
+const cap = s => s[0].toUpperCase() + s.slice(1), low = s => s[0].toLowerCase() + s.slice(1);
 const packW = k => k.replace(/\./g, '~'), isW = s => s.startsWith('w~');
 // Вид словаря → рецепт без украшений (то же, что делает engine/items)
-function plain(id) { if (isW(id)) { const a = wonder(id.replace(/~/g, '.')).asset; return { spec: structuredClone(a.data.items[0].spec), g: /(ая|ка|ка)$/.test(a.name) ? 'f' : 'm' }; } const g = BY.get(id); if (!g) return null; const o = g.opt?.('') || {}, spec = { name: g.name?.(o) || g.n, parts: g.parts(o), use: { ...(g.use || { k: 'throw', v: 8 }), id: g.id, grip: g.grip } }; for (const k of ['lay', 'layAx', 'glow', 'glowPart', 'hold', 'big', 'back', 'fx', 'pop', 'tip']) if (g[k] != null && !(k === 'back' && spec.use.back)) spec.use[k === 'back' ? 'worn' : k] = g[k]; return { spec: structuredClone(spec), g: g.g }; }
+function plain(id) { if (isW(id)) { const a = wonder(id.replace(/~/g, '.')).asset; return { spec: structuredClone(a.data.items[0].spec), g: /(ая|ка|ка)$/.test(a.name) ? 'f' : 'm' }; } const g = BY.get(id); if (!g) return null; const o = g.opt?.('') || {}, spec = { name: g.name?.(o) || g.n, parts: g.parts(o), use: { ...(g.use || { k: 'throw', v: 8 }), id: g.as || g.id, grip: g.grip } }; for (const k of ['lay', 'layAx', 'glow', 'glowPart', 'hold', 'big', 'back', 'fx', 'pop', 'tip', 'wall', 'hang']) if (g[k] != null && g[k] !== 0 && !(k === 'back' && spec.use.back)) spec.use[k === 'back' ? 'worn' : k] = g[k]; return { spec: structuredClone(spec), g: g.g }; }
 // Из чего собрать ключ: запись рюкзака или рецепт
 export function baseOf(asset) { const u = useOf(asset); if (u?.key) return String(u.key).startsWith('c.') ? u.key.slice(2) : packW(u.key); return null; }
 
@@ -59,7 +59,7 @@ const strip = (n, g) => n.replace(/^(Деревянн|Игрушечн|Бума�
 // Имя, род и добавки → готовая вещь. get(ссылка) отдаёт рецепт приделанной вещи
 function build(base, ops, get) {
   const { spec } = base, g = 'mfnp'.indexOf(base.g), adj = []; let nm = spec.name.split(', снаряд')[0], tail = '', hyp = '', shot = ''; delete spec.use.key;
-  for (const [o, v] of ops) { if (o === 'm') { if (!enrich(spec, v)) return null; const a = GIVE[v].a[Math.max(0, g)]; if (GIVE[v].paint || GIVE[v].mat) adj.forEach((x, i) => x.solid && adj.splice(i, 1)); adj.push({ t: a, solid: GIVE[v].paint || GIVE[v].mat }); continue; } const b = get(v); if (!b) return null; if (o === 's') { const m = Math.max(...boxOf(b.spec)); delete b.spec.use.key; delete b.spec.use.lay; if (m > 420 && !['strela', 'kopyo'].includes(v)) zoom(b.spec, 420 / m); spec.use.ammo = BY.has(v) ? v : { name: b.spec.name, spec: b.spec }; if (BY.get(v)?.fx) spec.use.fx = BY.get(v).fx; if (b.spec.use.boom) spec.use.boom = b.spec.use.boom; shot = low(b.spec.name); } else { const w = join(spec, b.spec); if (!hyp.includes(w)) hyp += '-' + w; } }
+  for (const [o, v] of ops) { if (o === 'm') { if (!enrich(spec, v)) return null; const a = GIVE[v].a[Math.max(0, g)]; if (GIVE[v].paint || GIVE[v].mat) adj.forEach((x, i) => x.solid && adj.splice(i, 1)); adj.push({ t: a, solid: GIVE[v].paint || GIVE[v].mat }); continue; } const b = get(v); if (!b) return null; if (o === 's') { const m = Math.max(...boxOf(b.spec)); delete b.spec.use.key; delete b.spec.use.lay; if (m > 420 && !['strela', 'kopyo'].includes(v)) zoom(b.spec, 420 / m); spec.use.ammo = BY.has(v) && !isNew(v) ? v : { name: b.spec.name, spec: b.spec }; if (BY.get(v)?.fx) spec.use.fx = BY.get(v).fx; if (b.spec.use.boom) spec.use.boom = b.spec.use.boom; shot = low(b.spec.name); } else { const w = join(spec, b.spec); if (!hyp.includes(w)) hyp += '-' + w; } }
   if (hyp) { const w = nm.split(' '), i = Math.max(0, w.findIndex(x => !/(ый|ий|ой|ая|яя|ое|ее|ые|ие|ся)$/i.test(x))); if (i > 0 || w.length > 1) nm = cap(w.slice(0, i + 1).join(' ')) + hyp + (w.length > i + 1 ? ' ' + w.slice(i + 1).join(' ') : ''); else nm += hyp; }
   if (adj.length) { nm = strip(nm); nm = adj.map((x, i) => i ? low(x.t) : x.t).join(' ') + ' ' + low(nm); } if (shot) tail = ', снаряд: ' + shot; spec.name = (nm + tail).slice(0, 78); spec.parts = spec.parts.map(({ add, ...p }) => (void add, p)); return spec;
 }

@@ -1,26 +1,28 @@
 // Рецепты крафта и свободное соединение. Без страницы. Договор: update-2027/kraft.md
 // Предмет на столе это вид вещи, а сколько её нужно, говорит рецепт. Одному набору может подходить несколько рецептов.
-import { GEAR } from '../items/gear.js';
+import { KNOW as BY } from './things.js';
 import { useOf } from '../items/rules.js';
+import { shortOf } from '../items/about.js';
 import { MAT } from '../world/vox.js';
 import { ORES } from '../deep/ore.js';
 import { MADE, GIVE, giveOf } from './mats.js';
 import { crafted, combine } from './key.js';
+import { wonder, describe, hash } from '../items/wonder.js';
 import { LIST } from './list.js';
-const BY = new Map(GEAR.map(g => [g.id, g])), low = s => s[0].toLowerCase() + s.slice(1);
+const low = s => s[0].toLowerCase() + s.slice(1);
 // Любое подходящее: дерево, камень, зелень
 export const ANY = { W: { n: 'Дерево', of: ['b:lo', 'b:pl', 'g:brevno', 'g:doska2', 'g:palka'], see: 'b:lo', at: 'Срубите дерево топором и подберите бревно' }, S: { n: 'Камень', of: ['b:cb', 'b:st', 'b:ma', 'g:kamen', 'g:valun'], see: 'b:cb', at: 'Копайте глубже 5 метров' } };
-export const GROUPS = [['И', 'Инструменты'], ['О', 'Оружие и снаряды'], ['С', 'Снаряжение, свет и музыка'], ['М', 'Материалы и слитки']];
-const outName = id => id[0] === 'm' ? MADE[id.slice(2)].n : id[0] === 'b' ? MAT[id.slice(2)].n : BY.get(id.slice(2)).n;
+export const GROUPS = [['И', 'Инструменты'], ['О', 'Оружие и снаряды'], ['Ф', 'Факелы и свет'], ['С', 'Снаряжение и музыка'], ['М', 'Материалы и слитки'], ['Н', 'Неожиданное']];
+const outName = id => id[0] === 'm' ? MADE[id.slice(2)].n : id[0] === 'b' ? MAT[id.slice(2)].n : BY.get(id.slice(2))?.n || crafted(id).name;
 // Из чего бывает инструмент: [материал в ключе, что положить]
 const TIER = [['cu', 'm:ci'], ['fe', 'm:fi'], ['st', 'm:si'], ['ag', 'm:gi'], ['au', 'm:zi'], ['ob', 'm:ob'], ['di', 'm:di']];
-export const RECIPES = LIST.map(q => { const { id, g, out, t } = q, r = { id, g, need: q.need, out, n: outName(out.id), ...(q.at ? { at: q.at, sec: q.sec, hand: q.hand } : {}) }; if (t) r.tiers = TIER.map(([m, x]) => { const key = `c.${out.id.slice(2)}.m-${m}`; return { id: id + '-' + m, g, of: id, need: [r.need[0], { id: x, q: 2 }], out: { id: key, q: 1 }, n: nameOf(key), c: GIVE[m].c }; }); return r; });
+export const RECIPES = LIST.map(q => { const { id, g, out, t } = q, r = { id, g, need: q.need, out, n: outName(out.id), ...(q.at ? { at: q.at, sec: q.sec, hand: q.hand } : {}) }; if (q.x) r.x = 1; if (t) r.tiers = TIER.map(([m, x]) => { const key = `c.${out.id.slice(2)}.m-${m}`; return { id: id + '-' + m, g, of: id, need: [r.need[0], { id: x, q: 2 }], out: { id: key, q: 1 }, n: nameOf(key), c: GIVE[m].c }; }); return r; });
 function nameOf(key) { const [, b, o] = key.split('.'), g = BY.get(b), a = GIVE[o.slice(2)].a['mfnp'.indexOf(g.g)]; return a + ' ' + low(g.n.replace(/^Деревянн\S+ /, '')); }
-export const ALL = RECIPES.flatMap(r => [r, ...(r.tiers || [])]), recipe = id => ALL.find(r => r.id === id) || null, makes = id => RECIPES.find(r => r.out.id === id) || null;
+export const ALL = RECIPES.flatMap(r => [r, ...(r.tiers || [])]), recipe = id => ALL.find(r => r.id === id) || null, makes = id => ALL.find(r => r.out.id === id) || null;
 
 // ---------- что лежит в рюкзаке ----------
 // Плитка блока из каталога не кончается, поэтому годится как сколько угодно таких блоков
-const idOf = e => !e ? '' : e.k === 'tool' ? e.t?.t === 'vox' && MAT[e.t.m] ? 'b:' + e.t.m : '' : e.k === 'thing' ? e.g ? 'g:' + e.g : '' : e.id;
+const idOf = e => !e ? '' : e.k === 'tool' ? e.t?.t === 'vox' && MAT[e.t.m] ? 'b:' + e.t.m : '' : e.k === 'thing' ? e.g ? 'g:' + e.g : e.key || '' : e.id;
 export const fits = (e, x) => { const i = idOf(e); return !!i && (ANY[x] ? ANY[x].of.includes(i) : i === x); };
 export const have = (L, x) => L.reduce((a, e) => a + (e && fits(e, x) ? e.k === 'tool' ? 1e6 : e.q : 0), 0), same = (L, e) => L.reduce((a, q) => a + (q?.id === e.id ? q.q : 0), 0);
 export const label = x => ANY[x]?.n || (x[0] === 'm' ? MADE[x.slice(2)]?.n || ORES[x.slice(2)]?.n || (x === 'm:ze' ? 'Земля' : x) : outName(x));
@@ -37,9 +39,19 @@ export function differ(a = {}, b = {}) {
 }
 const text = L => { const s = L.slice(0, 4).join(', '); return s ? s[0].toUpperCase() + s.slice(1) : 'Меняется только вид'; };
 
+// ---------- опыт ----------
+// Кристалл силы и любые две вещи дают чудо-прибор. Одна и та же пара у всех даёт одно и то же, но заранее этого никто не знает
+const FEEL = { light: 'glow', sound: 'song', throw: 'float', shoot: 'rain', dig: 'portal', drill: 'portal', fly: 'hop', glide: 'float', eat: 'size', bounce: 'tramp', spray: 'paint', wind: 'vortex', grow: 'bloom', swing: 'dance', saw: 'morph', hook: 'bridge', pull: 'vortex', bubble: 'float', zoom: 'hop', wave: 'salut', magic: 'morph' }, MIN = { em: 'bloom', am: 'float', di: 'twin', au: 'rain', zi: 'rain', ug: 'glow', gm: 'glow', sl: 'paint', po: 'salut', me: 'dance', ve: 'bridge', li: 'hop', ba: 'vortex', fo: 'morph', ob: 'portal', ze: 'bloom' };
+const feel = (e, a) => e.k === 'thing' ? FEEL[useOf(a)?.k] : e.k === 'mat' ? MIN[e.m] : null;
+async function trial(L, bag, assetOf) { const X = L.filter(e => e.id !== 'm:kr' && e.k !== 'tool'); if (X.length !== 2 || L.length > 3) return null; X.sort((a, b) => a.id < b.id ? -1 : 1); const h = hash(X.map(e => e.id).join('+')).toString(36), F = []; for (const e of X) { const f = feel(e, e.k === 'thing' ? await assetOf(e).catch(() => null) : null); if (f && !F.includes(f)) F.push(f); } const w = wonder(['w', h, ...F].join('.')), need = [...X.map(e => ({ e, q: 1, n: e.n, have: same(bag, e) })), { id: 'm:kr', q: 1, n: label('m:kr'), have: have(bag, 'm:kr') }]; return { id: 'exp', x: 1, mix: 1, mark: 'w' + h, n: w.name, text: describe(w.use.w), need, ok: need.every(q => q.have >= q.q), asset: w.asset, out: { q: 1 } }; }
+// Открыто ли неожиданное: found это { код: 1 }
+export const markOf = r => r.mark || r.id, known = (r, found) => !r.x || !!found?.[markOf(r)];
+export const SECRET = RECIPES.filter(r => r.x);
+
 // ---------- стол ----------
 // table: записи рюкзака, bag: весь рюкзак, assetOf(запись) → рецепт вещи. → { ready, near, why }
-export async function options(table, bag, assetOf) {
+export async function options(table, bag, assetOf) { const o = await mixes(table, bag, assetOf), ex = await trial(table.filter(Boolean), bag, assetOf).catch(() => null); if (ex?.ok) { o.ready.splice(2, 0, ex); o.why = ''; } else if (ex) o.near.unshift(ex); return o; }
+async function mixes(table, bag, assetOf) {
   const L = table.filter(Boolean), out = { ready: [], near: [], why: '' }; if (!L.length) return out; const bad = L.find(e => e.k === 'wear' || e.k === 'tool' && !idOf(e)); if (bad) { out.why = bad.k === 'wear' ? 'Одежду здесь не соединить: её меняют в гардеробе.' : `«${bad.n}» это стройка из каталога, для крафта она не подходит.`; return out; }
   for (const r of ALL) { if (!L.every(e => r.need.some(q => fits(e, q.id)))) continue; const c = check(r, bag), all = r.need.every(q => L.some(e => fits(e, q.id))); (all && c.ok ? out.ready : out.near).push(c); } out.near.sort((a, b) => a.lack - b.lack || (a.of ? 1 : 0) - (b.of ? 1 : 0));
   const T = L.filter(e => e.k === 'thing'), M = L.filter(e => e.k !== 'thing'); if (!T.length) { if (!out.ready.length && !out.near.length) out.why = L.length > 1 ? 'Такого сочетания нет. Уберите что-нибудь или добавьте предмет: его можно улучшить любым материалом.' : 'Добавьте предмет, и материал изменит его.'; return out; }
@@ -50,7 +62,7 @@ export async function options(table, bag, assetOf) {
   for (let i = two.length - 1; i >= 0; i--) { if (two[0] === two[1] && i) continue; tryIt(i, 0); if (two.length > 1 && useOf(A.get(two[i]))?.k === 'shoot') tryIt(i, 1); } if (out.full && !out.ready.length) out.why = 'Эта вещь уже улучшена до предела: больше четырёх добавок не держится.'; return out;
 }
 // Что дают рецепт и чем он хорош: для книги
-export const about = r => { if (!r.of) { const u = r.out.id[0] === 'g' ? BY.get(r.out.id.slice(2)).use : null; return u && CAN[u.k] ? CAN[u.k][0].toUpperCase() + CAN[u.k].slice(1) : ''; } const a = crafted('c.' + r.out.id.split('.')[1]).use; return text(differ(a, crafted(r.out.id).use)); };
+export const about = r => { if (!r.of) { const g = r.out.id[0] === 'g' || r.out.id[0] === 'c' ? BY.get(r.out.id.slice(2)) : null; return g ? g.d || shortOf(g.use, g.as && g.as !== 'strela' ? '-' : g.id) : ''; } const a = crafted('c.' + r.out.id.split('.')[1]).use; return text(differ(a, crafted(r.out.id).use)); };
 // «сделай железную кирку» → рецепт. null: о другом
 const nrm = s => String(s).toLowerCase().replace(/ё/g, 'е').replace(/[^а-я ]/g, ' ').split(/\s+/).filter(w => w.length > 2).map(w => w.slice(0, Math.max(4, w.length - 2)));
 export function find(t) { const W = nrm(String(t).replace(/^(сделай|скрафти|создай|выплави|собери|смастери)\S*/i, '')); let b = null, bs = 0; for (const r of ALL) { const K = nrm(r.n), hit = K.filter(k => W.some(w => w.startsWith(k) || k.startsWith(w))).length; const nn = nrm(r.n.split(/[\s-]+/).find(x => !/(ый|ий|ой|ая|ое|ые|ие)$/.test(x)) || r.n)[0]; if (!hit || nn && !W.some(w => w.startsWith(nn) || nn.startsWith(w))) continue; const s = hit * 10 - K.length; if (s > bs) { bs = s; b = r; } } return b; }
