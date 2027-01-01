@@ -3,9 +3,10 @@ import { BASE, ENG, TUBE, STEEL, FIL, CUR, TYRE } from './catalog.js';
 import { GR } from './parts.js';
 import * as G from './geo.js';
 import { pack } from './modules.js';
+import { LINK } from './sensors.js';
 export const MADE = { tube: 'Режем и гнём', plate: 'Лазер', weld: 'Сварка', print: '3D-печать', panel: '3D-печать', lam: 'Стеклопластик', turn: 'Токарь', buy: 'Купить', donor: 'С донора' };
 export const donorPrice = { vaz2108: 900, vw: 2500, smart: 1300, civic: 3000, subaru: 2600, leaf: 6500, busa: 3600, cb500: 1200, scooter: 500, atv: 1100, yfz: 2800, wave: 4500, wave18: 11000 };
-const carD = /^(Ступица|Тормозной диск|Суппорт|Полуось|Рулевая рейка|Радиатор|Топл|Бак|Педальный|Рычаг переключения|Аккумулятор|Батарея|Инвертор|Поворотный кулак|Стойка ступицы|Подушка мотора|Блок предохранителей|Приборы|Стартер|Генератор|Катушк|Провод высоковольтный|Блок управления двигателем|Реле стартера|Замок зажигания|Звуковой сигнал|Кнопка сигнала|Датчик (?!хода)|Дроссельный узел|Насос топливный|Термостат|Расширительный бачок|Впускной патрубок|Интеркулер|Бачок тормозной)/, bikeD = /^(Перо вилки|Траверса|Шток|Ось передняя|Тормозной диск|Суппорт|Радиатор|Приборка|Фара|Руль Ø22|Глушитель|Выпускной|Ступица|Поворотный кулак|Ось цельная|Водомёт|Вал водомёта|Трос поворота|Выпуск с водяным|Бак 50|Приборы|Аккумулятор|Звезда ведущая|Стартер|Катушк|Провод высоковольтный|Реле-регулятор|Блок управления|Реле стартера|Замок зажигания|Звуковой сигнал|Кнопка сигнала|Датчик (?!хода)|Карбюратор|Дроссельный узел|Термостат|Расширительный бачок|Впускной патрубок|Машинка переднего|Педаль и цилиндр|Тормозной шланг|Трос |Блок предохранителей|Указатель поворота)/;
+const carD = /^(Ступица|Тормозной диск|Суппорт|Полуось|Рулевая рейка|Радиатор|Топл|Бак|Педальный|Рычаг переключения|Аккумулятор|Батарея|Инвертор|Поворотный кулак|Стойка ступицы|Подушка мотора|Блок предохранителей|Приборы|Стартер|Генератор|Катушк|Коммутатор|Провод высоковольтный|Блок управления двигателем|Реле стартера|Замок зажигания|Звуковой сигнал|Кнопка сигнала|Датчик (?!хода)|Дроссельный узел|Насос топливный|Термостат|Расширительный бачок|Впускной патрубок|Интеркулер|Бачок тормозной)/, bikeD = /^(Перо вилки|Траверса|Шток|Ось передняя|Тормозной диск|Суппорт|Радиатор|Приборка|Фара|Руль Ø22|Глушитель|Выпускной|Ступица|Поворотный кулак|Ось цельная|Водомёт|Вал водомёта|Трос поворота|Выпуск с водяным|Бак 50|Приборы|Аккумулятор|Звезда ведущая|Стартер|Катушк|Коммутатор|Провод высоковольтный|Реле-регулятор|Блок управления|Реле стартера|Замок зажигания|Звуковой сигнал|Кнопка сигнала|Датчик (?!хода)|Карбюратор|Дроссельный узел|Термостат|Расширительный бачок|Впускной патрубок|Машинка переднего|Педаль и цилиндр|Тормозной шланг|Трос |Блок предохранителей|Указатель поворота)/;
 export const isDonor = (c, p) => c.base !== 'none' && c.parted !== 1 && p.k !== 'tube' && (p.engine || (['vaz2108', 'vw', 'smart', 'civic', 'subaru', 'leaf'].includes(c.base) ? carD : bikeD).test(p.n));
 const bare = s => s.replace(/ [ЛП]$/, '');
 export function bom(b, raw) {
@@ -28,50 +29,61 @@ export function nest(b, W = 2500, H = 1250, gap = 8) {
   for (const [k, l] of Object.entries(M)) { const [mat, t] = k.split('|'), it = l.map(({ r, f }) => { const x = f.loops[0].map(p => p[0]), y = f.loops[0].map(p => p[1]), x0 = Math.min(...x), y0 = Math.min(...y), w = Math.max(...x) - x0, h = Math.max(...y) - y0, rot = h > w && h <= W || h > H; const L = f.loops.map(q => q.map(([a, c]) => rot ? [c - y0, w - (a - x0)] : [a - x0, c - y0])); return { mark: r.mark, w: rot ? h : w, h: rot ? w : h, L }; }).sort((a, b) => b.h - a.h || b.w - a.w), S = []; for (const p of it) { let ok = 0; for (const s of S) { for (const sh of s.sh) if (sh.x + p.w + gap <= W && p.h <= sh.h) { s.p.push({ ...p, x: sh.x, y: sh.y }); sh.x += p.w + gap; ok = 1; break; } if (ok) break; if (s.y + p.h + gap <= H) { s.sh.push({ x: gap + p.w + gap, y: s.y, h: p.h }); s.p.push({ ...p, x: gap, y: s.y }); s.y += p.h + gap; ok = 1; break; } } if (!ok) S.push({ sh: [{ x: gap * 2 + p.w, y: gap, h: p.h }], y: gap * 2 + p.h, p: [{ ...p, x: gap, y: gap }] }); } S.forEach((s, i) => out.push({ mat, t: +t, i: i + 1, W, H, p: s.p, used: s.y })); } return out;
 }
 // ---------- электрика ----------
-export function wiring(b) {
-  const { c } = b, E = ENG[c.eng], ev = E.ev, jet = c.type[0] === 'j', bike = ['moto', 'trike', 'quad'].includes(c.type), W = [], add = (n, a, z, mm, f, col) => W.push({ n, a, z, mm, f, col });
-  add('Питание 12 В', 'Аккумулятор +', 'Блок предохранителей', bike ? 6 : 16, bike ? 30 : 80, 'красный'); add('Масса', 'Аккумулятор −', jet ? 'Общая шина массы' : 'Рама, точка у мотора', bike ? 6 : 16, 0, 'чёрный');
-  if (!ev) { add('Стартер', 'Аккумулятор +', 'Втягивающее реле', bike ? 10 : 25, 0, 'красный'); add('Зажигание', 'Предохранитель F1', 'Замок, затем катушка или блок мотора', bike ? 1.5 : 2.5, 15, 'красно-синий'); add('Топливный насос', 'Реле K1', 'Насос в баке', 1.5, 10, 'розовый'); if (E.cool === 'water' && !jet) add('Вентилятор радиатора', 'Реле K2', 'Мотор вентилятора', 2.5, 20, 'красно-чёрный'); add('Датчик температуры', 'Блок цилиндров', 'MIGI Dash, вход T1', .5, 0, 'зелёный'); add('Датчик давления масла', 'Блок цилиндров', 'MIGI Dash, вход D2', .5, 0, 'серый'); add('Генератор, зарядка', 'Генератор', 'Аккумулятор +', bike ? 4 : 10, bike ? 20 : 60, 'коричневый'); }
-  else { add('Силовая линия батареи', 'Батарея +', 'Контактор, контроллер мотора', E.kw > 40 ? 70 : 35, E.kw > 40 ? 350 : 200, 'оранжевый'); add('Фазы мотора, 3 шт.', 'Контроллер', 'Мотор', E.kw > 40 ? 70 : 35, 0, 'оранжевый'); add('Преобразователь 12 В', 'Батарея', 'Аккумулятор 12 В', 4, 20, 'красный'); add('Аварийный выключатель', 'Кнопка-грибок', 'Катушка контактора', 1, 3, 'жёлтый'); add('Педаль или ручка газа', 'Датчик Холла', 'Контроллер', .5, 0, 'бело-зелёный'); }
-  if (jet) { add('Чека безопасности', 'Выключатель на руле', 'Зажигание', 1, 0, 'жёлтый'); add('Трюмная помпа', 'Предохранитель F6', 'Помпа с поплавком, мимо замка', 1.5, 7.5, 'коричнево-белый'); add('Ходовые огни', 'Предохранитель F4', 'Красный, зелёный и белый огни', .75, 5, 'серый'); }
-  else { add('Ближний и дальний свет', 'Реле K3', 'Фары', 1.5, 15, 'бело-синий'); add('Габариты и стоп', 'Предохранитель F4', 'Задние фонари, датчик на педали', bike ? .75 : 1.5, 7.5, 'бело-красный'); add('Поворотники', 'Реле поворотов', 'Четыре указателя', .75, 7.5, 'сине-жёлтый'); add('Сигнал', 'Предохранитель F5', 'Кнопка на руле, сигнал', 1, 10, 'зелёно-чёрный'); }
-  if (c.winch) add('Лебёдка', 'Аккумулятор +', 'Контактор лебёдки', 16, 100, 'красный'); add('Питание MIGI Dash', 'Предохранитель F3', 'Преобразователь 12 → 5 В', .5, 2, 'оранжевый'); if (!jet) add('Датчик скорости', 'Датчик Холла у ступицы', 'MIGI Dash, вход D4', .35, 0, 'бело-жёлтый'); return W;
-}
-export const DASH = [['ESP32 DevKit', 'мозг панели, Wi-Fi и Bluetooth', 'ESP32 DevKit V1', 1, 7], ['MCP2515 + TJA1050', 'чтение шины CAN донора или контроллера', 'MCP2515 CAN модуль', 1, 3], ['Преобразователь LM2596', '12 → 5 В', 'LM2596 модуль', 1, 2], ['Реле 4 канала, 5 В', 'вентилятор, насос, свет, запас', 'модуль реле 4 канала 5В', 1, 5], ['DS18B20 в гильзе', 'температура мотора', 'DS18B20 водонепроницаемый', 1, 2], ['Датчик Холла A3144', 'скорость по магниту на ступице', 'A3144 датчик холла', 1, 1], ['MPU6050', 'крен и предупреждение об опрокидывании', 'MPU6050 модуль', 1, 2], ['Дисплей TFT 2,8″ ILI9341', 'экран панели', 'ILI9341 2.8 TFT', 1, 9], ['Резисторы 100 и 22 кОм', 'делитель напряжения аккумулятора', 'набор резисторов', 1, 2]];
-export const PINS = [['D4', 'датчик Холла, скорость', 'подтяжка 10 кОм к 3,3 В'], ['D5', 'температура DS18B20', 'подтяжка 4,7 кОм'], ['D34', 'напряжение 12 В через делитель 100k / 22k', 'не больше 3,3 В на входе'], ['D21 / D22', 'SDA / SCL для MPU6050', ''], ['D18 / D19 / D23', 'SPI: экран и MCP2515', 'общая шина'], ['D15 / D2', 'экран CS / DC', ''], ['D27', 'MCP2515 CS', ''], ['D25', 'реле вентилятора', 'включение при 95 °C, выключение при 88 °C'], ['D26', 'реле свободное', '']];
-export const sketch = b => `// MIGI Dash для «${b.c.name}». ESP32, Arduino IDE.
-// Библиотеки: OneWire, DallasTemperature, Adafruit_MPU6050, Adafruit_ILI9341.
+export const wiring = b => b.el ? b.el.C.map(w => ({ n: w.n, a: b.el.D.get(w.a).n, z: b.el.D.get(w.z).n, mm: w.mm, f: w.f ? b.el.F.find(f => f.id === w.f).A : 0, col: w.cores.map(q => q.col).join(', ') })) : [];
+// Плата MIGI Dash под эту машину: модули и выводы
+export function dashOf(b) { const N = b.el, tc = N.DP.some(q => q.k === 'tc'), ads = N.DP.some(q => /ADS/.test(q.pin)); return [['ESP32 DevKit', 'мозг панели, Wi-Fi и Bluetooth', 'ESP32 DevKit V1', 1, 7], ...(N.can ? [['Приёмник CAN SN65HVD230', 'слушает шину блока, работает от 3,3 В как сама ESP32', 'SN65HVD230 CAN модуль', 1, 3]] : []), ...(N.kl ? [['Приёмник K-Line L9637D', 'диагностика блока мотора по одному проводу', 'L9637D K-Line модуль', 1, 4]] : []), ['Преобразователь 12 → 5 В с защитой', 'держит скачки бортовой сети до 40 В', 'DC-DC автомобильный 12В 5В 3А', 1, 5], ['Супрессор SMBJ24A и предохранитель 1 А', 'гасит выбросы генератора на входе платы', 'SMBJ24A диод защитный', 1, 1], ...(ads ? [['АЦП ADS1115', 'четыре лишних аналоговых входа', 'ADS1115 модуль', 1, 3]] : []), ...(tc ? [['MAX31855', 'читает термопару головки', 'MAX31855 модуль', 1, 5]] : []), ['MPU6050', 'крен и предупреждение об опрокидывании', 'MPU6050 модуль', 1, 2], ['Дисплей TFT 2,8″ ILI9341', 'экран панели', 'ILI9341 2.8 TFT', 1, 9], ['Транзистор IRLZ44N, 2 шт.', 'включает катушку реле с вывода 3,3 В', 'IRLZ44N', 1, 2], ['Резисторы 10, 20, 22 и 100 кОм', 'делители: вход ESP32 держит только 3,3 В', 'набор резисторов', 1, 2]]; }
+const HOW = { tc: 'через MAX31855 по SPI', loop: 'через оптопару PC817: на петле бывают сотни вольт', ntc: 'подтяжка 2,2 кОм к 3,3 В', three: 'делитель 10 и 20 кОм: 5 В станут 3,3 В' };
+export function pinsOf(b) { const N = b.el; return [...N.DP.map(q => [q.pin === 'MAX31855' ? 'D13 (CS)' : q.pin, q.n, /скорости/.test(q.n) ? 'подтяжка 10 кОм к 3,3 В' : HOW[q.k]]), ['D34', 'напряжение 12 В', 'делитель 100 и 22 кОм'], ...(N.can ? [['D27 / D14', 'CAN: TX / RX', 'к SN65HVD230, режим только слушать']] : []), ...(N.kl ? [['D27 / D14', 'K-Line: TX / RX', 'к L9637D']] : []), ['D21 / D22', 'SDA / SCL: MPU6050' + (N.DP.some(q => /ADS/.test(q.pin)) ? ' и ADS1115' : ''), 'шина I2C, 3,3 В'], ['D18 / D19 / D23', 'SCK / MISO / MOSI', 'общая шина экрана' + (N.DP.some(q => q.k === 'tc') ? ' и термопары' : '')], ['D15 / D2', 'экран CS / DC', ''], ['D25', N.C.some(w => w.a === 'dash' && /вентил/i.test(w.n)) ? 'реле вентилятора' : 'запасное реле', 'через IRLZ44N, включение при 95 °C, выключение при 88 °C'], ['D26', 'запасное реле', 'через IRLZ44N']]; }
+export const sketch = b => { const N = b.el, S = b.sens || [], nm = { 'Датчик давления масла': 'oilp', 'Датчик температуры масла': 'oilt', 'Датчик уровня топлива': 'fuel', 'Датчик хода подвески, перед': 'susF', 'Датчик хода подвески, зад': 'susR', 'Датчик давления тормозов': 'brk', 'Датчик температуры охлаждения': 'ect', 'Датчик температуры мотора': 'motT', 'Датчик давления водомёта': 'jetp', 'Датчик уровня воды в корпусе': 'draft' }, A = N.DP.filter(q => /^(D3|ADS)/.test(q.pin)), tc = N.DP.some(q => q.k === 'tc'), ads = A.some(q => /ADS/.test(q.pin)), pin = re => N.DP.find(q => re.test(q.n))?.pin.slice(1), sp = pin(/скорости, заднее/), rp = N.DP.find(q => q.k === 'loop')?.pin.slice(1), ti = A.findIndex(q => /охлаждения|температуры мотора/.test(q.n)), kmh = b.d.rR || 300, T = tc ? 'tcC()' : ti >= 0 ? `val(${ti})` : '0'; return `// MIGI Dash для «${String(b.c.name).replace(/[\r\n]/g, ' ')}». ESP32, Arduino IDE.
+// Выводы совпадают с таблицей «Плата MIGI Dash» этой машины.
+// Библиотеки: Adafruit_MPU6050, Adafruit_ILI9341${ads ? ', Adafruit_ADS1X15' : ''}${tc ? ', Adafruit_MAX31855' : ''}.
 // Черновик прошивки: на железе не проверялся. Сначала проверьте на столе без машины.
-#include <OneWire.h>
-#include <DallasTemperature.h>
+#include <Wire.h>
+#include <SPI.h>
 #include <Adafruit_MPU6050.h>
 #include <Adafruit_ILI9341.h>
-const float WHEEL_M = ${(Math.PI * (b.d.rR || 300) * 2 / 1000 * .97).toFixed(3)};   // длина окружности заднего колеса, м
+${ads ? '#include <Adafruit_ADS1X15.h>\n' : ''}${tc ? '#include <Adafruit_MAX31855.h>\n' : ''}${N.can ? '#include <driver/twai.h>\n' : ''}const float WHEEL_M = ${(Math.PI * kmh * 2 / 1000 * .97).toFixed(3)};   // длина окружности заднего колеса, м
 const float TILT_WARN = ${b.tilt ? Math.round(b.tilt * .6) : 25};      // градусы крена для предупреждения
 const float FAN_ON = 95, FAN_OFF = 88;
 const int MAGNETS = 1;
-OneWire ow(5); DallasTemperature temp(&ow); Adafruit_MPU6050 mpu; Adafruit_ILI9341 tft(15, 2);
-volatile uint32_t last = 0, period = 0;
-void IRAM_ATTR hall() { uint32_t t = micros(); if (t - last > 8000) { period = t - last; last = t; } }
-void setup() {
-  Serial.begin(115200); pinMode(25, OUTPUT); digitalWrite(25, LOW); pinMode(4, INPUT_PULLUP);
-  attachInterrupt(digitalPinToInterrupt(4), hall, FALLING);
-  temp.begin(); temp.setWaitForConversion(false); temp.requestTemperatures(); mpu.begin(); tft.begin(); tft.setRotation(1); tft.fillScreen(ILI9341_BLACK);
+// Тип: 0 датчик 0,5-4,5 В, 1 терморезистор. Для терморезистора впишите R при 25 градусах и B из паспорта датчика.
+struct Ch { const char* n; int pin; int type; float a, b; };
+const Ch CH[] = {
+${A.map(q => { const s = S.find(s => s.id === nm[q.n]); return `  { "${nm[q.n] || q.n}", ${/ADS/.test(q.pin) ? 100 + +q.pin.at(-1) : q.pin.slice(1)}, ${q.k === 'ntc' ? '1, 2500, 3500' : `0, ${s ? s.min : 0}, ${s ? s.max : 100}`} },   // ${q.n}`; }).join('\n') || '  { "none", 35, 0, 0, 1 },'}
+};
+const int NCH = sizeof(CH) / sizeof(CH[0]);
+Adafruit_MPU6050 mpu; Adafruit_ILI9341 tft(15, 2);
+${ads ? 'Adafruit_ADS1115 ads;\n' : ''}${tc ? 'Adafruit_MAX31855 tc(13);\nfloat tcC() { float t = tc.readCelsius(); return isnan(t) ? 0 : t; }\n' : ''}volatile uint32_t lastS = 0, perS = 0, lastR = 0, perR = 0;
+void IRAM_ATTR hall() { uint32_t t = micros(); if (t - lastS > 8000) { perS = t - lastS; lastS = t; } }
+void IRAM_ATTR spark() { uint32_t t = micros(); if (t - lastR > 3000) { perR = t - lastR; lastR = t; } }
+float volts(int p) { ${ads ? 'if (p >= 100) return ads.computeVolts(ads.readADC_SingleEnded(p - 100)); ' : ''}return analogReadMilliVolts(p) / 1000.0; }
+float val(int i) {
+  float v = volts(CH[i].pin);
+  if (CH[i].type == 0) { float u = v * 1.5; return CH[i].a + (u - 0.5) / 4.0 * (CH[i].b - CH[i].a); }   // делитель 10 и 20 кОм
+  float r = 2200.0 * v / max(0.01f, 3.3f - v); return 1.0 / (1.0 / 298.15 + log(r / CH[i].a) / CH[i].b) - 273.15;
 }
+void setup() {
+  Serial.begin(115200); pinMode(25, OUTPUT); digitalWrite(25, LOW); pinMode(26, OUTPUT); digitalWrite(26, LOW);
+${sp ? `  pinMode(${sp}, INPUT_PULLUP); attachInterrupt(digitalPinToInterrupt(${sp}), hall, FALLING);\n` : ''}${rp ? `  pinMode(${rp}, INPUT_PULLUP); attachInterrupt(digitalPinToInterrupt(${rp}), spark, FALLING);\n` : ''}  Wire.begin(21, 22); mpu.begin();${ads ? ' ads.begin();' : ''}${tc ? ' tc.begin();' : ''} tft.begin(); tft.setRotation(1); tft.fillScreen(ILI9341_BLACK);
+${N.can ? `  twai_general_config_t g = TWAI_GENERAL_CONFIG_DEFAULT(GPIO_NUM_27, GPIO_NUM_14, TWAI_MODE_LISTEN_ONLY); twai_timing_config_t t = TWAI_TIMING_CONFIG_500KBITS(); twai_filter_config_t f = TWAI_FILTER_CONFIG_ACCEPT_ALL();
+  if (twai_driver_install(&g, &t, &f) == ESP_OK) twai_start();\n` : ''}}
 void loop() {
-  static uint32_t t0 = 0; if (millis() - t0 < 200) return; t0 = millis();
-  noInterrupts(); uint32_t p = period, l = last; interrupts();
-  float kmh = (micros() - l < 1500000 && p) ? WHEEL_M / MAGNETS / (p / 1e6) * 3.6 : 0;
-  static float c = 0; static int n = 0; if (++n % 5 == 0) { float x = temp.getTempCByIndex(0); if (x > -50) c = x; temp.requestTemperatures(); }
-  float v = analogReadMilliVolts(34) / 1000.0 * (100 + 22) / 22;
+${N.can ? '  twai_message_t m; while (twai_receive(&m, 0) == ESP_OK) { Serial.printf("CAN %03X", (unsigned)m.identifier); for (int i = 0; i < m.data_length_code; i++) Serial.printf(" %02X", m.data[i]); Serial.println(); }\n' : ''}  static uint32_t t0 = 0; if (millis() - t0 < 200) return; t0 = millis();
+  noInterrupts(); uint32_t ps = perS, ls = lastS, pr = perR, lr = lastR; interrupts();
+  float kmh = (micros() - ls < 1500000 && ps) ? WHEEL_M / MAGNETS / (ps / 1e6) * 3.6 : 0;
+  float rpm = (micros() - lr < 500000 && pr) ? 60e6 / pr : 0;   // одна искра на оборот; для других моторов поправьте множитель
+${T !== '0' ? `  float c = ${T};
+` : ''}  float v = analogReadMilliVolts(34) / 1000.0 * (100 + 22) / 22;
   sensors_event_t a, g, q; mpu.getEvent(&a, &g, &q);
   float roll = atan2(a.acceleration.x, a.acceleration.z) * 57.3;
-  if (c > FAN_ON) digitalWrite(25, HIGH); if (c < FAN_OFF) digitalWrite(25, LOW);
-  tft.setTextColor(ILI9341_WHITE, ILI9341_BLACK); tft.setTextSize(6); tft.setCursor(20, 30); tft.printf("%3.0f", kmh);
-  tft.setTextSize(2); tft.setCursor(20, 120); tft.printf("T %3.0f C   %4.1f V  ", c, v);
-  tft.setCursor(20, 160); tft.setTextColor(fabs(roll) > TILT_WARN ? ILI9341_RED : ILI9341_WHITE, ILI9341_BLACK); tft.printf("ROLL %4.0f ", roll);
+${T !== '0' && N.L.some(l => l.id === 'fan') ? `  bool lost = isnan(c) || c < -40 || c > 200;   // обрыв или замыкание датчика: вентилятор крутится всегда
+  if (lost || c > FAN_ON) digitalWrite(25, HIGH); else if (c < FAN_OFF) digitalWrite(25, LOW);
+` : '  // вентилятором плата на этой машине не управляет\n'}  tft.setTextColor(ILI9341_WHITE, ILI9341_BLACK); tft.setTextSize(6); tft.setCursor(20, 20); tft.printf("%3.0f", kmh);
+  tft.setTextSize(2); tft.setCursor(20, 90); ${T !== '0' ? 'tft.printf("%5.0f rpm  T %3.0f  %4.1f V ", rpm, c, v);' : 'tft.printf("%5.0f rpm  %4.1f V ", rpm, v);'}
+  tft.setCursor(20, 120); tft.setTextColor(fabs(roll) > TILT_WARN ? ILI9341_RED : ILI9341_WHITE, ILI9341_BLACK); tft.printf("ROLL %4.0f ", roll);
+  tft.setTextColor(ILI9341_WHITE, ILI9341_BLACK); for (int i = 0; i < NCH; i++) { tft.setCursor(20 + (i % 2) * 150, 150 + i / 2 * 22); tft.printf("%-5s%6.1f", CH[i].n, val(i)); }
 }
-`;
+`; };
 // ---------- сборка ----------
 export function steps(b) {
   const { c } = b, E = ENG[c.eng], jet = c.type[0] === 'j', T = { frame: ['Рама', ['Соберите ровный стол или кондуктор, разметьте ось машины.', 'Прихватите трубы по порядку марок: сначала дуги и лонжероны, потом поперечины и раскосы.', 'Проверьте диагонали: разница слева и справа не больше 2 мм.', 'Варите короткими швами вразброс, чтобы рамку не повело. Ответственные швы делает аттестованный сварщик.']], tabs: ['Кронштейны и проушины', ['Приварите проушины с вставленными болтами: так отверстия останутся соосными.', 'Подгоните кронштейны мотора по реальному мотору, не по модели.']], susp: ['Подвеска', ['Запрессуйте втулки, соберите рычаги, затяните болты под нагрузкой, когда машина стоит.', 'Затяжка болтов 8.8: M8 25 Н·м, M10 49 Н·м, M12 85 Н·м.']], hub: ['Ступицы и тормоза', ['Запрессуйте подшипники через оправку за наружное кольцо.', 'Проверьте осевой люфт ступицы и биение диска.', 'Прокачайте тормоза от дальнего колеса к ближнему.']], wheel: ['Колёса', ['Затяните гайки крест-накрест, проверьте затяжку после первых 50 км.']], eng: [jet ? 'Мотор на ложе' : 'Мотор', [`Опустите мотор (${E.kg} кг) талью, закрепите через подушки.`, 'Проверьте зазор до труб: не меньше 15 мм с учётом качания.']], drive: ['Привод', b.d.links ? ['Выставьте звёзды в одной плоскости по линейке.', 'Прогиб цепи 25–35 мм посередине.', 'Закройте цепь кожухом.'] : jet ? ['Отцентруйте вал мотора и водомёта: перекос не больше 0,2 мм.', 'Загерметизируйте водовод.'] : ['Поставьте приводы, проверьте, что ШРУС не упирается в крайних точках хода подвески.']], steer: ['Управление', ['Соберите рейку или вилку, проверьте, что руль идёт от упора до упора без закусывания.', ...(jet ? [] : ['Выставьте схождение и развал по разделу «Расчёты».'])]], fluid: ['Питание и охлаждение', ['Топливный шланг ведите отдельно от выпуска и проводов.', 'Проверьте герметичность до первого пуска.']], elec: ['Электрика', ['Проложите жгут по раме в гофре, закрепите напечатанными хомутами.', 'Подключайте массу аккумулятора последней.']], cabin: [['buggy', 'super', 'tadpole', 'jetcar', 'jetboat'].includes(c.type) ? 'Салон' : 'Посадка', ['Ремни крепите к поперечине рамы, не к креслу.', 'Проверьте обзор и доступ к педалям в шлеме.']], body: ['Корпус', c.fab === 'print' ? ['Соберите куски панелей на клей и болты M4 через готовые отверстия.', 'Прошпаклюйте стыки, загрунтуйте, покрасьте.', 'Для прочности приклейте с изнанки слой стеклоткани 200 г/м².'] : ['Снимите панели с матриц, обрежьте по кромке, просверлите крепёж.', 'Покрасьте и навесьте.']] };

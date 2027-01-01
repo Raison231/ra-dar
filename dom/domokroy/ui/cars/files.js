@@ -1,7 +1,7 @@
 // Файлы машины: всё, что нужно мастерской, лазеру, принтеру и закупщику.
 import { kindOf, current, info } from '../../engine/cars/mater.js';
 import * as G from '../../engine/cars/geo.js';
-import { bom, tubes, bars, nest, wiring, steps, links, sketch, DASH, PINS, MADE } from '../../engine/cars/bom.js';
+import { bom, tubes, bars, nest, steps, links, sketch, dashOf, pinsOf, MADE } from '../../engine/cars/bom.js'; import { rows as wrows, inner, cutlist, guide, measures } from '../../engine/cars/harness.js';
 import { step } from '../../engine/cars/step.js'; import { album, templatesPDF, NOTE } from '../../engine/cars/draw.js'; import { printList, printSum } from '../../engine/cars/print.js'; import { calc } from '../../engine/cars/checks.js'; import { template } from '../../engine/cars/frame.js';
 import { CUR, FIL } from '../../engine/cars/catalog.js';
 import { toPDF } from '../../engine/sheets.js'; import { dxf, csv, lat } from '../../engine/export.js'; import { zipSync, strToU8 as t8 } from '../../lib/fflate.js';
@@ -31,10 +31,15 @@ const csvs = b => { const c = b.c, R = bom(b), k = c.rate || cur(c), n = c.cur |
   '4-raskroy-trub': [['Труба', 'Хлыст', 'Длина, мм', 'Детали', 'Остаток, мм'], ...bars(b).flatMap(g => g.bars.map((q, i) => ['Ø' + g.k, i + 1, q.S, q.c.map(x => x.m + '=' + x.L).join(' + '), Math.round(q.left)]))],
   '5-kronshteyny': [['Марка', 'Деталь', 'Материал', 'Толщина', 'Шт.'], ...R.filter(r => r.k === 'plate').map(r => [r.mark, r.n, r.one.flat.mat === 'alu' ? 'алюминий' : 'сталь', r.one.flat.t, r.q])],
   '6-pechat': [['Кусок', 'Деталь', 'Шт.', 'X, мм', 'Y, мм', 'Z, мм', 'Вес, г'], ...printList(b).map(q => [q.mark, q.n, q.q, ...q.s.map(Math.round), Math.round(q.g)])],
-  '7-provoda': [['Цепь', 'Откуда', 'Куда', 'Сечение, мм²', 'Предохранитель, А', 'Цвет'], ...wiring(b).map(q => [q.n, q.a, q.z, q.mm, q.f || '', q.col])],
+  '7-provoda': [['№ на бирке', 'Провод', 'Назначение', 'Откуда', 'Контакт', 'Гнездо разъёма', 'Чем закончить', 'Куда', 'Контакт', 'Гнездо разъёма', 'Чем закончить', 'Цвет', 'Сечение, мм²', 'Резать, мм', 'Ток, А', 'Предохранитель', 'А', 'Просадка, В', 'Нагрев, °C', 'Экран или скрутка'], ...wrows(b.el).map(r => [r.id, r.n, r.fn, r.a, r.ap, r.ax, r.ac, r.z, r.zp, r.zx, r.zc, r.col, r.mm, r.L, +r.I.toFixed(2), r.f?.id || '', r.f?.A || '', +r.dU.toFixed(3), r.T, r.sh ? 'экран' : r.tw ? 'скрутить' : ''])],
+  '7-predohraniteli': [['Место', 'Что защищает', 'Номинал, А', 'Ток, А', 'Шина'], ['MF', 'Вся бортовая сеть, у аккумулятора', b.el.mf.A, +b.el.Iall.toFixed(1), 'плюс аккумулятора'], ...(b.el.af ? [['MF2', b.el.ev ? 'Выход преобразователя 12 В' : 'Провод генератора', b.el.af.A, b.el.alt, 'плюс аккумулятора']] : []), ...(b.el.hf ? [['HF1', 'Тяговая батарея', b.el.hf.A, Math.round(b.el.hf.cont), b.el.hv + ' В'], ['HF2', 'Вход преобразователя 12 В', b.el.hf2, '', b.el.hv + ' В']] : []), ...b.el.F.map(f => [f.id, f.n, f.A, +f.I.toFixed(1), f.bus]), [], ['Реле', 'Что включает', 'Питание контакта 30', 'Кто управляет'], ...b.el.K.map(k => [k.id, k.n, k.from, k.by]), [], ['Внутри блока: от', 'до', 'Зачем'], ...inner(b.el)],
+  '7-razyomy': [['Разъём', 'Прибор', 'Тип', 'Гнездо', 'Контакт прибора', 'Провод', 'Цвет', 'мм²'], ...[...b.el.X.values()].flatMap(x => b.el.C.flatMap(w => [0, 1].flatMap(e => w.cav[e]?.[0] === x ? w.cores.map((c, i) => [x.id, b.el.D.get(x.d).n, x.t, w.cav[e][1] + i + 1, e ? c.q : c.p, w.cores.length > 1 ? `${w.id}.${i + 1}` : w.id, c.col, w.mm]) : [])))],
+  '7-kupit-provod': [['Сечение, мм²', 'Цвет', 'Жил', 'Купить, м', 'Провода'], ...cutlist(b.el).map(r => [r.mm, r.col, r.n, r.buy, r.ids.join(' ')])],
+  '7-sborka-zhguta': [['Шаг', 'Что делать', 'Подробно', 'Время'], ...guide(b.el).map(q => [q.i, q.n, q.t, q.h])],
+  '7-proverka-multimetrom': [['Потребитель', 'Где мерить', 'Должно быть, В', 'Ток, А', 'Предохранитель', 'Реле'], ...measures(b.el).map(q => [q.n, q.at, +q.U.toFixed(1), +q.I.toFixed(1), q.f, q.r])],
   '7-zhgut': [['Марка', 'Провод', 'Сечение, мм²', 'Длина, мм', 'Шт.', 'Цвет'], ...bom(b, 1).filter(r => r.one?.mm && r.one.L).map(r => [r.mark, r.n, r.one.mm, Math.round(r.one.L), r.q, r.one.col])],
   '7-datchiki': [['Параметр', 'Датчик', 'От', 'До', 'Ед.', 'Шина', 'PID'], ...(b.sens || []).map(q => [q.n, q.real, q.min, q.max, q.unit, q.bus || '', q.pid || ''])],
-  '8-plata-migi-dash': [['Модуль', 'Зачем', 'Что искать', 'Шт.', 'USD'], ...DASH, [], ['Вывод', 'Куда', 'Важно'], ...PINS],
+  '8-plata-migi-dash': [['Модуль', 'Зачем', 'Что искать', 'Шт.', 'USD'], ...dashOf(b), [], ['Вывод', 'Куда', 'Важно'], ...pinsOf(b)],
   '9-sborka': [['Этап', 'Что делать', 'Детали'], ...steps(b).map(s => [s.i + 1 + '. ' + s.n, s.t.join(' '), s.l.map(p => p.mark + '×' + p.q).join(', ')])],
   '10-raschety': [['Раздел', 'Проверка', 'Значение', 'Итог', 'Пояснение'], ...calc(b).list.map(q => [q.g, q.n, q.v, q.ok > 0 ? 'норма' : q.ok ? 'нет' : 'внимание', q.d])] }); };
 const pre = (d, o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [d + '/' + k, v]));

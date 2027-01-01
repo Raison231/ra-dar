@@ -15,7 +15,7 @@ import { furnishAll } from '../../engine/interior/layout.js';
 import { defOf } from '../../engine/interior/place.js';
 import * as SP from '../../engine/interior/spec.js';
 import { unpackModel } from '../../engine/model3d.js';
-import { unreachable, seatOf } from '../../engine/walk/nav.js';
+import { unreachable, seatOf, doorsOf } from '../../engine/walk/nav.js';
 import { buildings } from '../../engine/buildings.js';
 
 export const TABS = [['progulka', 'Прогулка']];
@@ -29,7 +29,7 @@ const $ = s => root?.querySelector(s), models = new Map(), rn = r => SP.roomName
 const model = id => { const q = D?.models?.[id]; if (!q) return null; if (!models.has(q)) try { models.set(q, unpackModel(q)); } catch { models.set(q, null); } return models.get(q); };
 function furnish(P) { // своя обстановка или пример. Чужие данные проверяем
   const raw = P.interior, N = v => Number.isFinite(+v) ? +v : 0, o = { items: [], fin: {}, uses: {}, models: {}, own: false }; if (raw && typeof raw === 'object') { o.own = true; for (const [k, v] of Object.entries(raw.models || {})) if (typeof v === 'string' && v.length < 4e5) o.models[k] = v; const ids = new Set(); o.items = (Array.isArray(raw.items) ? raw.items : []).slice(0, 1500).filter(i => i && (ITEMS[i.t] || i.t === 'model' && o.models[i.mid]) && Array.isArray(i.s) && !ids.has(i.id) && ids.add(i.id)).map(i => ({ ...i, lv: clamp(N(i.lv) | 0, 0, S.levels.length - 1), x: N(i.x), z: N(i.z), r: N(i.r), s: [0, 1, 2].map(k => clamp(N(i.s[k]) || 500, 5, 20000)) })); for (const [k, f] of Object.entries(raw.fin || {})) o.fin[k] = { floor: FLOORS[f?.floor] ? f.floor : 'keep', wall: WALLS[f?.wall] ? f.wall : 'keep', ceil: CEILS[f?.ceil] ? f.ceil : 'keep' }; for (const [k, u] of Object.entries(raw.uses || {})) if (typeof u === 'string') o.uses[k] = u; }
-  if (!o.own) try { const r = furnishAll(S, P, { style: 'japandi', seed: 1 }); o.items = r.items; o.fin = r.fin; } catch (e) { console.error(e); } if (bare) o.items = []; return o;
+  if (!o.own) try { const r = furnishAll(S, P, { style: 'japandi', seed: 1 }); o.items = r.items; o.fin = r.fin; } catch (e) { console.error(e); } if (!o.own) { const G = doorsOf(H.B.parts).filter(d => d.gar); /* пример мебели не загораживает въезд */ if (G.length) o.items = o.items.filter(i => defOf(i)?.at !== 'floor' || !G.some(d => { const a = i.x - d.o[0], b = i.z - d.o[2], r = Math.hypot(i.s[0], i.s[2]) / 2; return Math.abs(d.o[1] - d.H / 2 - (S.levels[i.lv]?.Y ?? 0)) < 900 && Math.abs(a * d.X[0] + b * d.X[2]) < d.W / 2 - 100 + Math.min(r, i.s[2] / 2, i.s[0] / 2) && Math.abs(a * d.Z[0] + b * d.Z[2]) < 5600; })); } if (bare) o.items = []; return o;
 }
 function read() { const h = ctx.house?.(); if (!h?.B) return false; const same = H && H.id === h.id; H = { ...h }; S = space(h.B, h.P); D = furnish(h.P); try { blds = buildings(h.P); } catch { blds = []; } if (!same) { seen = new Set(); here = null; } bad = null; return true; }
 function load(keep) {

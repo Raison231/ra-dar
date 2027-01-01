@@ -18,7 +18,8 @@ export function init(h) {
     c.onMaterial = v => put('mat', v); c.onOption = (o, v) => { if (o === 'ui:in') inside = v; else put(o, v); };
     if (eng) c.options = [{ id: 'ui:in', label: 'Показать, что внутри', type: 'check', value: inside }, ...(c.options || [])];
     c.files = [{ name: 'Модель STL', run: () => H.save(`detal-${p.i}.stl`, stl(merge(p))) }, ...(p.flat ? [{ name: 'Раскрой DXF', run: () => H.one(mark) }] : []), ...(['print', 'panel'].includes(p.k) ? [{ name: 'Для принтера, по кускам', run: () => H.one(mark) }] : [])];
-    const mod = H.D.mods.find(m => m.rows.some(r => r.mark === mark)); c.actions = [{ label: 'Показать в машине', main: 1, close: 1, run: () => H.show(mark) }, ...(mod ? [{ label: 'Узел целиком: ' + mod.n.toLowerCase(), run: () => openDetail('cars', mod.mark) }] : [])]; return c; });
+    const mod = H.D.mods.find(m => m.rows.some(r => r.mark === mark)); c.actions = [{ label: 'Показать в машине', main: 1, close: 1, run: () => H.show(mark) }, ...(mod ? [{ label: 'Узел целиком: ' + mod.n.toLowerCase(), run: () => openDetail('cars', mod.mark) }] : [])];
+    if (['tube', 'plate', 'weld', 'turn', 'print', 'panel'].includes(p.k)) c.actions.push({ label: 'Сделать на заказ', close: 1, run: () => Promise.all([import('../fab/open.js'), import('../../engine/fab/adapt.js')]).then(([o, a]) => o.openFab(a.ofCar(p, { q: c.qty || 1, mat: c.materials?.cur, from: document.querySelector('#projName')?.textContent.trim() }), { from: '' })).catch(e => console.error(e)) }); return c; });
 }
 function merge(p) { const v = [], f = []; for (const s of p.m) { if (s.in) continue; const n = v.length / 3; for (const x of s.m.v) v.push(x); for (const i of s.m.f) f.push(i + n); } return { v, f }; }
 // Готовый узел: все детали вместе, цена собранным и по частям

@@ -1,4 +1,5 @@
 // Расчёты машины: развесовка, динамика, геометрия, подшипники, плавучесть, правила труб.
+import { checksE } from './elec.js';
 import { ENG, TYRE, TUBE, STEEL, BRG, wheels } from './catalog.js';
 import { D, clamp, dist } from './geo.js';
 import { sec, strength } from './fea.js';
@@ -38,6 +39,7 @@ export function calc(b) {
   const cv = b.parts.filter(p => p.shaft != null); if (cv.length) { const a = Math.max(...cv.map(p => p.shaft)); add('Подвеска и руль', 'Угол ШРУС в покое', `${kn(r1(a))}°`, a <= 12 ? 1 : a <= 20 ? 0 : -1, 'Меньше угол, дольше живёт шарнир. С ходом подвески угол растёт, поэтому стоя лучше до 12°.', a > 12 ? { clr: Math.max(100, Math.round(c.clr - 20)) } : null); }
   // --- подшипники: L10 = (C/P)³
   if (n) { const seen = new Set(); for (const p of b.parts) if (p.brg?.C && !seen.has(p.brg.a)) { seen.add(p.brg.a); const front = p.box[1][2] > d.wb * .6, wf = cg[2] / d.wb, nw = front ? (['moto', 'trike'].includes(c.type) ? 1 : 2) : (['moto', 'tadpole'].includes(c.type) ? 1 : 2), P = M * g * (front ? wf : 1 - wf) / nw * 2.5 / 1000 * .65, L = (p.brg.C / P) ** 3 * Math.PI * (front ? d.rF : d.rR) * 2; add('Подшипники', p.brg.n.split(',')[0], L > 1e6 ? 'больше 1 млн км' : `${Math.round(L / 1000)} тыс. км`, L > 40000 ? 1 : 0, `Расчётный ресурс L10 при нагрузке ${kn(r1(P, 2))} кН с запасом 2,5 на удары. По усталости этого хватает, на деле подшипник убивают вода и грязь: берите закрытые 2RS.`); } const h = b.parts.find(p => p.brg && !p.brg.C && p.g === 'hub'); if (h) add('Подшипники', h.brg.n.split(',')[0], 'родной узел', 1, `Нагрузка на колесо до ${Math.round(M * Math.max(cg[2] / d.wb, 1 - cg[2] / d.wb) / 2)} кг, это меньше, чем у машины-донора.`); }
+  if (b.el) o.push(...checksE(b.el));
   return { list: o, dr, st, sp, sr, bad: o.filter(q => q.ok < 0).length, note: o.filter(q => !q.ok).length };
 }
 // Подбор трубы: самая лёгкая пара, при которой все случаи проходят
