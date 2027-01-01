@@ -1,6 +1,7 @@
 // Стены: одна плоская стена с выпуклым контуром и проёмами → детали выбранной системы.
 import { add, mul, dot, cross, norm, beam, plate, prism, clipHalf, clipRect, bbox2, area2, ccw, spanAtX, spanAtY, tiles, rectMinus, circleLoop, logLoop, R2D } from './geom.js';
 import { MATS, WALLS, CLADS, OPENINGS } from './catalog.js';
+import { EXT } from './layers.js';
 import { pickHeader, bearing, baseSys } from './loads.js';
 
 const UP = [0, 1, 0];
@@ -44,8 +45,12 @@ export function resolveOpenings(w, list, sys) {
   const b = bbox2(w.outline), out = [];
   for (const o of list) {
     const c = OPENINGS[o.type]; if (!c) continue;
-    const fr = sys === 'frame' || sys === 'tent', W = o.w || (c.fit ? Math.max(1200, b.w - 700) : c.w), H = o.h || (c.fit ? Math.min(c.h, bbox2(w.outline).h - 330) : c.h), v0 = o.v ?? c.sill, pd = padOf(sys, W), gp = fr ? 122 : 60;
+    const fr = sys === 'frame' || sys === 'tent', W = o.w || (c.fit ? Math.max(1200, Math.min(b.w - 700, c.full ? 6000 : 1e5)) : c.w), H0 = o.h || (c.fit ? Math.min(c.h, bbox2(w.outline).h - 330) : c.h); let H = H0; const v0 = o.v ?? c.sill, pd = padOf(sys, W), gp = fr ? 122 : 60;
     let u = Math.max(b.x0 + W / 2 + pd, Math.min(b.x1 - W / 2 - pd, o.u));
+    // от пола до потолка: верх под перемычкой, у скошенной стены по низкому краю
+    if (c.full && !o.h) { const tp = Math.min(...[u - W / 2, u + W / 2].map(x => spanAtX(w.outline, x)?.[1] ?? 0)); let k = 245; if (sys === 'frame') { for (; k < 640; k += 50) { const h = pickHeader(W + 30, w.q ?? 1.2, k - 15 - T * (w.top2 === false ? 1 : 2) - 5, w.D); if (h && h.u <= 1) break; } }
+      else if (sys === 'gas' || sys === 'brick') { const f = WALLS[w.sys]?.face, bh = f ? f(w.D)[1] : sys === 'gas' ? 250 : 219; k = Math.ceil((W <= 1270 ? 200 : W <= 2170 ? 250 : W <= 3170 ? 380 : 500) / bh) * bh + 20; } else if (!fr) k = W > 3500 ? 420 : 280;
+      H = Math.max(1900, Math.min(3200, Math.floor((tp - v0 - k) / 10) * 10)); }
     const fit = u0 => [u0 - W / 2, u0 + W / 2].every(x => { const s = spanAtX(w.outline, x); return s && s[1] >= v0 + H + 60; });
     if (!fit(u)) { const m = (b.x0 + b.x1) / 2; let ok = false; for (let t = 0; t <= 1; t += .05) if (fit(u + (m - u) * t)) { u += (m - u) * t; ok = true; break; } if (!ok) { w.warn?.(`${c.n} не помещается в стену`); continue; } }
     if (out.some(q => u - W / 2 < q.nu1 + gp && u + W / 2 > q.nu0 - gp && v0 < q.v1 + 60 && v0 + H > q.v0 - 60)) { w.warn?.(`${c.n} пересекается с соседним проёмом`); continue; }
@@ -68,6 +73,8 @@ export function buildWall(ctx, w) {
   else if (sys === 'glass') glassWall(ctx, w, holes, base);
   else panels(ctx, w, holes, base);
 
+  if (kind === 'icf') { ctx.item({ name: 'Бетон B25 в термоблоки, ядро 150 мм', mat: 'conc', qty: (A - Ah) * .15 * 1.03, unit: 'м³', stage: w.stage }); ctx.item({ name: 'Арматура стен в термоблоках, Ø10', mat: 'rebar', qty: (A - Ah) * 9, unit: 'кг', stage: w.stage }); }
+  if (kind === 'print3d') { ctx.item({ name: 'Перлит в полость напечатанной стены', mat: 'sandf', qty: (A - Ah) * D / 1000 * .5, unit: 'м³', price: 4200, stage: w.stage }); ctx.item({ name: 'Арматура и связи напечатанной стены', mat: 'rebar', qty: (A - Ah) * 5, unit: 'кг', stage: w.stage }); }
   // Слои
   let out = 0;
   if (sys === 'frame') {
@@ -79,11 +86,15 @@ export function buildWall(ctx, w) {
     }
     if (w.inner) for (const p of tiles(w.outline, holes, 1200, 2500)) ctx.add({ ...base, stage: 11, code: 'ГКЛ', name: 'Внутренняя обшивка', mat: 'gyps', kind: 'sheet', layer: 'inner', g: plate(w.at(0, 0, -D - 12.5), w.U, UP, p, 12.5) });
   }
-  if ((sys === 'mono' || sys === 'clt') && w.insul) { // наружное утепление
+  const ex = ctx.P?.ext, EX = ex?.t && EXT[ex.m] && !['glass', 'tent', 'log', 'timber', 'plank'].includes(sys);
+  if (EX) { // наружный утеплитель выбранной толщины, слоями до 150 мм
+    const k = Math.ceil(ex.t / 150), t = ex.t / k; for (let i = 0; i < k; i++) for (const p of tiles(w.outline, holes, 1200, 1e5)) ctx.add({ ...base, stage: 8, code: 'УТН', name: `Наружное утепление, ${EXT[ex.m].n.toLowerCase()}`, mat: EXT[ex.m].mat, kind: 'fill', layer: 'insul', g: plate(w.at(0, 0, out + t * i), w.U, UP, p, t) });
+    ctx.item({ name: 'Фасадные дюбели и длинные саморезы утеплителя', mat: 'screw', qty: (A - Ah) * 6, unit: 'шт', price: 26, stage: 8 }); out += ex.t;
+  } else if ((sys === 'mono' || sys === 'clt') && w.insul) { // наружное утепление
     for (const p of tiles(w.outline, holes, 1200, 1e5)) ctx.add({ ...base, stage: 8, code: 'УТ', name: 'Наружное утепление 150 мм', mat: 'wool', kind: 'fill', layer: 'insul', g: plate(w.at(0, 0, 0), w.U, UP, p, 150) });
     out = 150;
   }
-  let cl = w.clad || 'none'; if (out === 150 && cl === 'none') cl = 'plaster'; // утеплитель нельзя оставлять открытым
+  let cl = w.clad || 'none'; if (out > 12 && cl === 'none') cl = 'plaster'; // утеплитель нельзя оставлять открытым
   const c = CLADS[cl];
   if (c.mat && sys !== 'glass' && sys !== 'tent') {
     const vent = c.mat === 'plaster' || c.glue ? 0 : 40, n0 = out + vent;

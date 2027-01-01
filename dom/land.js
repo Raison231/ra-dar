@@ -32,7 +32,7 @@
     go(path) { this.stop(); if (calm) return this.set(path.at(-1)[0]); let i = 0, a = this.k, t0 = performance.now(); const step = now => { const [b, ms] = path[i], t = Math.min(1, Math.max(0, (now - t0) / ms)), e = t < .5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2; this.set(a + (b - a) * e); if (t >= 1) { a = b; t0 = now; if (++i >= path.length) { this.raf = 0; return; } } this.raf = requestAnimationFrame(step); }; this.raf = requestAnimationFrame(step); }
   }
 
-  const K = { car: ['Багги «Дюна», 221 деталь', 'Багги, разобранный на детали', '#ffc52e', 'cars'], house: ['Барнхаус 60 м², 1002 детали', 'Дом, разобранный на детали', '#8fd0f0', 'house'], item: ['Стул из фанеры, 8 деталей и крепёж', 'Стул, разобранный на детали', '#ff8f6b', 'items'] };
+  const K = { car: ['Багги «Дюна», 221 деталь', 'Багги, разобранный на детали', '#ffc52e', 'cars'], house: ['Барнхаус 60 м², 1182 детали', 'Дом, разобранный на детали', '#8fd0f0', 'house'], item: ['Стул из фанеры, 8 деталей и крепёж', 'Стул, разобранный на детали', '#ff8f6b', 'items'] };
   const F = { car: new Frames('car', 21), house: new Frames('house', 21), item: new Frames('item', 21), build: new Frames('build', 29) }, H = new Show($('#cv'), $('#ex'), .5), tryBtn = $('[data-try]');
   // Шапка и строка браузера берут цвет раздела, который сейчас под ними
   const secs = $$('main>section'), head = $('header'); let hk = 0;

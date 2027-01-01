@@ -1,7 +1,7 @@
 // Оболочки: геокупола, зомы, кристаллы. Узлы: коннектор, наборные панели, фанера с пазами под ЧПУ.
 // Плюс бочка, юрта, типи.
 import { add, sub, mul, dot, cross, norm, len, dist, lerp, mid, beam, plate, prism, clipRect, clip3, bbox2, area2, ccw, planeFrame, tiles, circleLoop, zAt, toWorld, extent, D2R, R2D, clipHalf } from './geom.js';
-import { MATS, ROOFS, PORTALS } from './catalog.js';
+import { MATS, ROOFS, PORTALS, isSlab } from './catalog.js';
 import { makeWall, buildWall, insetLoop, T } from './walls.js';
 import { floorDeck } from './house.js';
 import { foundation, porch } from './foundation.js';
@@ -77,7 +77,8 @@ export function shell(ctx, m) {
   const ringIdx = [...rim].sort((a, b) => Math.atan2(V[a][0], V[a][2]) - Math.atan2(V[b][0], V[b][2])), base = ringIdx.map(i => [V[i][0], V[i][2]]);
   let y = 0;
   if (!bare) { const pf = insetLoop(ccw(base), -80); foundation(ctx, pf, p.found, 0); const b = bbox2(pf);
-    if (p.found !== 'slab') y = floorDeck(ctx, pf, 0, { insul: p.insul, mid: [b.h / Math.ceil(b.h / 4300)] });
+    if (!isSlab(p.found)) y = floorDeck(ctx, pf, 0, { insul: p.insul, mid: [b.h / Math.ceil(b.h / 4300)] });
+    ctx.lv = [{ f: 0, y, poly: pf }];
     ctx.env.push({ kind: 'floor', area: Math.abs(area2(pf)) / 1e6, insul: p.insul, D: 195 }); }
   const mark0 = ctx.parts.length;
   if (p.riser > 0 && !bare) base.forEach((b, i) => { const n = base.length, a = base[(i + 1) % n], c = ccw(base)[0] === base[0]; const [q, r] = area2(base) > 0 ? [a, b] : [b, a];
@@ -251,7 +252,7 @@ export function barrel(ctx, m) {
 
 export function yurt(ctx, m) {
   const p = m.p, R = p.R, H = p.H, pol = Array.from({ length: 12 }, (_, i) => { const a = 2 * Math.PI * (i + .5) / 12; return [(R + 250) / Math.cos(Math.PI / 12) * Math.sin(a), (R + 250) / Math.cos(Math.PI / 12) * Math.cos(a)]; }), at = (a, r, y) => [r * Math.sin(a), y, r * Math.cos(a)];
-  foundation(ctx, pol, p.found, 0); let y = p.found === 'slab' ? 0 : floorDeck(ctx, pol, 0, { insul: false, mid: [2 * R / Math.ceil(2 * R / 4300)] });
+  foundation(ctx, pol, p.found, 0); let y = isSlab(p.found) ? 0 : floorDeck(ctx, pol, 0, { insul: false, mid: [2 * R / Math.ceil(2 * R / 4300)] });
   const dw = 900, da = (dw / 2 + 60) / R, N = Math.round((2 * Math.PI - 2 * da) * R / 300), span = 2 * Math.PI - 2 * da, dl = Math.round(H * .9 / 300) * 300 / R;
   for (const s of [1, -1]) for (let i = 0; i <= N; i++) { let a0 = da + span * i / N, a1 = a0 + s * dl, k = 1; if (a1 > 2 * Math.PI - da || a1 < da) { const lim = a1 < da ? da : 2 * Math.PI - da; k = (lim - a0) / (a1 - a0); a1 = lim; } if (k < .12) continue; const r = R - s * 9; ctx.add({ stage: 3, layer: 'frame', kind: 'bar', mat: 'board', code: 'РШ', name: 'Рейка решётки (кереге)', sec: [16, 40], ops: Array.from({ length: Math.floor(k * 9) }, (_, q) => ({ t: 'отв. Ø6', at: 60 + q * 280, d: 16, w: 6 })), g: beam(at(a0, r, y + 10), at(a1, r, y + 10 + (H - 20) * k), norm(at((a0 + a1) / 2, 1, 0)), 40, 16) }); }
   const r0 = 480, yT = y + H + (R - r0) * Math.tan(p.pitch * D2R), nP = p.poles;
@@ -267,7 +268,7 @@ export function yurt(ctx, m) {
   ctx.item({ name: 'Трос стальной Ø6 с талрепом, верхний пояс', mat: 'steel', qty: 2 * Math.PI * R / 1000 * 1.1, unit: 'м', price: 160, stage: 3 }); ctx.ops.rafter.push({ span: R - r0, pitch: p.pitch, h: p.raf || 95, step: 2 * Math.PI * R / nP * .6, tie: true }); ctx.env.push({ kind: 'tent', area: 2 * Math.PI * R * H / 1e6 + Math.PI * R * R / 1e6 / Math.cos(p.pitch * D2R) }, { kind: 'floor', area: Math.PI * R * R / 1e6, insul: false, D: 195 });
 }
 export function tipi(ctx, m) {
-  const p = m.p, R = p.R, H = p.H, n = p.poles, pol = Array.from({ length: 12 }, (_, i) => { const a = 2 * Math.PI * (i + .5) / 12; return [(R + 300) * Math.sin(a), (R + 300) * Math.cos(a)]; }); foundation(ctx, pol, p.found, 0); const y = p.found === 'slab' ? 0 : floorDeck(ctx, pol, 0, { insul: false, mid: [2 * R / Math.ceil(2 * R / 4300)] }), ap = [0, y + H, 0];
+  const p = m.p, R = p.R, H = p.H, n = p.poles, pol = Array.from({ length: 12 }, (_, i) => { const a = 2 * Math.PI * (i + .5) / 12; return [(R + 300) * Math.sin(a), (R + 300) * Math.cos(a)]; }); foundation(ctx, pol, p.found, 0); const y = isSlab(p.found) ? 0 : floorDeck(ctx, pol, 0, { insul: false, mid: [2 * R / Math.ceil(2 * R / 4300)] }), ap = [0, y + H, 0];
   for (let i = 0; i < n; i++) { const a = 2 * Math.PI * (i + .5) / n, b = [R * Math.sin(a), y, R * Math.cos(a)], d = norm(sub(ap, b)), tw = mul(norm(cross(d, UP)), 45), Zd = norm(sub(add(ap, tw), b)), x = norm(cross(UP, Zd)); ctx.add({ stage: 3, layer: 'frame', kind: 'bar', mat: 'log', round: true, code: 'ЖР', name: 'Жердь Ø80', sec: [80], g: prism(b, x, cross(Zd, x), [circleLoop(40, 12)], { p: b, n: UP }, dist(ap, b) + 800) });
     const a1 = 2 * Math.PI * (i + 1.5) / n, k = 1.035, top = [0, y + H * 1.0, 0], q = [[R * k * Math.sin(a), y + 60, R * k * Math.cos(a)], [R * k * Math.sin(a1), y + 60, R * k * Math.cos(a1)], lerp([R * k * Math.sin(a1), y + 60, R * k * Math.cos(a1)], top, .93), lerp([R * k * Math.sin(a), y + 60, R * k * Math.cos(a)], top, .93)]; const am = (a + a1) / 2, dr = Math.abs(am - 2 * Math.PI) < Math.PI / n + .01; if (dr) { q[0] = lerp(q[0], q[3], .42); q[1] = lerp(q[1], q[2], .42); } const f = planeFrame(q); ctx.add({ stage: 7, layer: 'cover', kind: 'panel', code: 'ВТ', name: dr ? 'Полотнище над входом' : 'Полотнище тента', mat: 'fabric', tint: p.roofTint, g: plate(f.o, f.X, f.Y, q.map(f.to), 3) }); }
   ctx.env.push({ kind: 'tent', area: Math.PI * R * Math.hypot(R, H) / 1e6 }, { kind: 'floor', area: Math.PI * R * R / 1e6, insul: false, D: 195 }); ctx.item({ name: 'Верёвка джутовая Ø12, вязка вершины', mat: 'screw', qty: 15, unit: 'м', price: 60, stage: 3 }); ctx.warn('Типи: палатка сезонная, снеговая нагрузка не учитывается');

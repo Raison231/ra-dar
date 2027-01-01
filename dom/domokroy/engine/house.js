@@ -1,6 +1,7 @@
 // Прямоугольные и многогранные дома: фундамент, полы, стены, стропила, кровля, лестница, терраса.
 import { add, sub, mul, dot, cross, norm, len, dist, lerp, beam, plate, prism, clipHalf, clipRect, clip3, bbox2, area2, ccw, spanAtX, spanAtY, tiles, planeFrame, D2R, circleLoop } from './geom.js';
-import { MATS, WALLS, ROOFS, GROUND, OPENINGS } from './catalog.js';
+import { MATS, WALLS, ROOFS, GROUND, OPENINGS, isSlab } from './catalog.js';
+import { EXT } from './layers.js';
 import { makeWall, buildWall, T, insetLoop, resolveOpenings } from './walls.js';
 import { foundation, pileAt, railing, porch } from './foundation.js';
 import { baseSys, isLog, lineLoad } from './loads.js';
@@ -45,8 +46,8 @@ export function roofSkin(ctx, poly, h, p, { skylights = [], insulPoly, deep } = 
   const holes = skylights.map(s => { const b = bbox2(P2), cx = (b.x0 + b.x1) / 2 + (s.u || 0), cy = b.y0 + b.h * (s.v ?? .55); return [cx - s.w / 2, cy - s.h / 2, cx + s.w / 2, cy + s.h / 2]; });
   ctx.env.push({ kind: 'roof', area: (insulPoly ? Math.abs(area2(insulPoly.map(f.to))) / 1e6 : A), D: h, insul: p.insul });
   if (p.insul) { const ip = (insulPoly || poly).map(f.to); if (Math.abs(area2(ip)) > 1e5) for (const iq of holes.length ? tiles(ip, holes.map(q => [q[0] - 30, q[1] - 30, q[2] + 30, q[3] + 30]), 1200, 1e5) : [ip]) ctx.add({ stage: 8, layer: 'insul', kind: 'fill', code: 'УТ', name: 'Утеплитель кровли', mat: 'wool', g: plate(f.from(0, 0, 8), f.X, f.Y, iq, h - 16) }); ctx.item({ name: 'Подкровельная мембрана и пароизоляция', mat: 'memb', qty: A * 2.2, unit: 'м²', stage: 7 }); }
-  if (!R.mat) return A;
-  let z = h;
+  const rx = p.rx?.t && EXT[p.rx.m] && p.roof !== 'fabric' ? p.rx : null; if (!R.mat) return A;
+  let z = h; if (rx) { const k = Math.ceil(rx.t / 150), t = rx.t / k; for (let i = 0; i < k; i++) for (const q of tiles(P2, holes, 1200, 1e5)) ctx.add({ stage: 7, layer: 'insul', kind: 'fill', code: 'УТК', name: `Утеплитель поверх стропил, ${EXT[rx.m].n.toLowerCase()}`, mat: EXT[rx.m].mat, g: plate(f.from(0, 0, h + t * i), f.X, f.Y, q, t) }); ctx.item({ name: 'Саморезы через утеплитель в стропила', mat: 'screw', qty: A * 5, unit: 'шт', price: 42, stage: 7 }); z += rx.t; }
   if (p.roof !== 'fabric') {
     const b = bbox2(P2), solidDeck = p.roof === 'shingle' || p.roof === 'sod' || R.deck, st = R.st || (p.roof === 'shake' ? 200 : 350), w = 95, t = 25;
     if (solidDeck) { for (const q of tiles(P2, holes, 2500, 1250, { stagger: 1250 })) ctx.add({ stage: 7, layer: L, kind: 'sheet', code: 'ОСП', name: 'Сплошной настил кровли', mat: 'osb', g: plate(f.from(0, 0, z), f.X, f.Y, q, 12) }); z += 12; }
@@ -104,13 +105,13 @@ export function house(ctx, m) {
   const RM = hasRooms(m) && !ground, flatZ = RM && p.form === 'flat'; const flo = ground || RM ? 1 : p.floors || 1, sp = Math.min(W, L), long = Math.max(W, L), ng = flo > 1 && sp - 2 * D > 4700 ? Math.ceil((sp - 2 * D) / 4500) - 1 : 0, gl = Array.from({ length: ng }, (_, i) => sp * (i + 1) / (ng + 1)), nc = Math.max(2, Math.ceil((long - 2 * D) / 3600)), cx = Array.from({ length: nc - 1 }, (_, i) => D + (long - 2 * D) * (i + 1) / nc), posts = gl.flatMap(a => cx.map(b => W < L ? [a, b] : [b, a]));
   if (RM) { const q = [0, ...new Set([].concat(...Array.from({ length: p.floors || 1 }, (_, f) => bearLines(p, f)))), L].sort((a, b) => a - b); ctx.mids = q.slice(1).flatMap((v, i) => { const s = v - q[i], n = Math.ceil(s / 4300); return Array.from({ length: n }, (_, k) => q[i] + s * (k + 1) / n); }).filter(v => v < L - 1); }
   ctx.extra = posts; foundation(ctx, fpoly, p.found, 0, heavy);
-  if (RM) for (const b of baysOf(p)) { const fd = ctx.found, mk = ctx.mids; ctx.mids = []; if (p.found === 'slab') { const q = bayPoly(p, b, 60, 0); foundation(ctx, bayPoly(p, b), 'slab', 0, heavy, { big: q, bigInn: insetLoop(q, 250) }); ctx.found = { ...fd, A: fd.A + ctx.found.A }; } else { ctx.found = null; const n0 = ctx.parts.length; ctx.extra = []; foundation(ctx, bayPoly(p, b), p.found, 0, heavy); void n0; ctx.found = { ...fd, n: (fd.n || 0) + (ctx.found.n || 0), A: (fd.A || 0) + (ctx.found.A || 0) || undefined }; floorDeck(ctx, bayPoly(p, b), 0, { insul: p.insul, dir: ['front', 'back'].includes(b.side) ? 'z' : 'x' }); } ctx.mids = mk; }
+  if (RM) for (const b of baysOf(p)) { const fd = ctx.found, mk = ctx.mids; ctx.mids = []; if (isSlab(p.found)) { const q = bayPoly(p, b, 60, 0); foundation(ctx, bayPoly(p, b), p.found, 0, heavy, { convex: 1, big: q, bigInn: insetLoop(q, 250) }); ctx.found = { ...fd, A: fd.A + ctx.found.A }; } else { ctx.found = null; const n0 = ctx.parts.length; ctx.extra = []; foundation(ctx, bayPoly(p, b), p.found, 0, heavy); void n0; ctx.found = { ...fd, n: (fd.n || 0) + (ctx.found.n || 0), A: (fd.A || 0) + (ctx.found.A || 0) || undefined }; floorDeck(ctx, bayPoly(p, b), 0, { insul: p.insul, dir: ['front', 'back'].includes(b.side) ? 'z' : 'x' }); } ctx.mids = mk; }
   let y = 0;
   const thin = Math.min(W, 4300);
-  if (p.found === 'slab') { if (p.insul) ctx.add({ stage: 2, layer: 'insul', kind: 'fill', code: 'УТ', name: 'Утеплитель под плитой, ЭППС', mat: 'wool', g: flat(poly, -350, 100) }); ctx.item({ name: 'Затирка и гидроизоляция плиты под чистовой пол', mat: 'memb', qty: W * L / 1e6, unit: 'м²', price: 620, stage: 2 }); }
+  if (isSlab(p.found)) { ctx.item({ name: 'Затирка и гидроизоляция плиты под чистовой пол', mat: 'memb', qty: W * L / 1e6, unit: 'м²', price: 620, stage: 2 }); }
   else y = floorDeck(ctx, fpoly, 0, { insul: p.insul, mid: ctx.mids ? [Math.max(...[...ctx.mids, L].map((v, i) => v - (i ? ctx.mids[i - 1] : 0)))] : [L / Math.ceil(L / 4300)] });
-  ctx.env.push({ kind: 'floor', area: W * L / 1e6, insul: p.insul, D: p.found === 'slab' ? 100 : 195 });
-  const y0 = y, FH = JOIST + PLYW, prof = roofProfile(p, p.H, D), upZ = flatUp(p);
+  ctx.env.push({ kind: 'floor', area: W * L / 1e6, insul: p.insul, D: isSlab(p.found) ? 100 : 195 });
+  ctx.lv = [{ f: 0, y, poly: fpoly }]; const y0 = y, FH = JOIST + PLYW, prof = roofProfile(p, p.H, D), upZ = flatUp(p);
   const floors = ground ? 1 : p.floors, us = RM && floors > 1 ? uStair(p, 0, p.H + (ctx.jh || JOIST) + PLYW) : null, stairs = p.stair && floors > 1 && !RM, warn = s => ctx.warn(s);
   const hole = us ? us.hole : stairs ? [W - D - 1050, L - D - 4100, W - D - 50, L - D - 300] : null;
   const ext = baseSys(p.wall) === 'log' ? 250 : baseSys(p.wall) === 'plank' ? 120 : 0, crs = isLog(p.wall);
@@ -147,8 +148,8 @@ export function house(ctx, m) {
       mk('front', [0, y, L], X, outl, W); mk('back', [W, y, 0], [-1, 0, 0], outl.map(([x, h]) => [W - x, h]).reverse(), W);
     }
     if (RM) { if (p.bays?.length) trimClad(ctx, m, f, 0); partitions(ctx, m, f, y, top); (p.arcs || []).forEach((a, i) => (a.f || 0) === f && arcWall(ctx, m, a, i, y, top && flatZ ? upZ(Math.max(0, a.cz - a.r - 50)) - 15 : H - 5)); for (const b of baysOf(p)) if (f < b.floors) { bay(ctx, m, b, f, y, H, { floorDeck, fh: (ctx.jh || JOIST) + PLYW }); if (b.stair && !f && b.floors > 1) spiral(ctx, p, b, y, H + (ctx.jh || JOIST) + PLYW); } } if (us && !f) buildStair(ctx, us, y, H + (ctx.jh || JOIST) + PLYW);
-    if (f < floors - 1) { y += H; y = floorDeck(ctx, poly, y, { stage: 4, dir: RM ? 'z' : W < L ? 'x' : 'z', hole: f ? null : hole, insul: false, name: 'Балка перекрытия', tag: 'mid', cuts: RM ? bearLines(p, f) : gl }); if (RM) for (const b of baysOf(p)) if (f + 1 < b.floors && !b.void) { const n0 = ctx.ops.joist.length; floorDeck(ctx, bayPoly(p, b), y - (ctx.jh || JOIST) - PLYW, { stage: 4, dir: ['front', 'back'].includes(b.side) ? 'z' : 'x', insul: false, name: 'Балка эркера', tag: 'mid' }); ctx.ops.joist.length = n0; }
-      if (RM && !f && p.balcony > 0) balcony(ctx, p, y, p.balcony); if (ng) girders(y - (ctx.jh || JOIST) - PLYW, f); }
+    if (f < floors - 1) { y += H; y = floorDeck(ctx, poly, y, { stage: 4, dir: RM ? 'z' : W < L ? 'x' : 'z', hole: f ? null : hole, insul: false, name: 'Балка перекрытия', tag: 'mid', cuts: RM ? bearLines(p, f) : gl }); ctx.lv.push({ f: f + 1, y, poly, hole: f ? null : hole }); if (RM) for (const b of baysOf(p)) if (f + 1 < b.floors && !b.void) { const n0 = ctx.ops.joist.length; floorDeck(ctx, bayPoly(p, b), y - (ctx.jh || JOIST) - PLYW, { stage: 4, dir: ['front', 'back'].includes(b.side) ? 'z' : 'x', insul: false, name: 'Балка эркера', tag: 'mid' }); ctx.ops.joist.length = n0; }
+      if (!f && p.balcony > 0 && !p.nobal) balcony(ctx, p, y, p.balcony); if (ng) girders(y - (ctx.jh || JOIST) - PLYW, f); }
   }
   if (!RM && floors > 1 && Math.min(W, L) > 5200) { // средняя опора перекрытия
     const lng = W < L ? L : W, sp = W < L ? W : L, n = Math.ceil((lng - 2 * D) / 6000), yb = y0 + p.H - 245 / 2, c = sp / 2;
@@ -289,23 +290,27 @@ function stair(ctx, h, y, H) {
   for (let i = 1; i < n; i++) ctx.add({ stage: 11, layer: 'inner', kind: 'bar', code: 'СТУ', name: 'Ступень', mat: 'larch', sec: [40, Math.round(g + 30)], g: beam([h[0], y + r * i - 20, z0 + g * (i - .5)], [h[2], y + r * i - 20, z0 + g * (i - .5)], Z, 40, Math.round(g + 30)) });
 }
 function ladder(ctx, [x, z], y, H) { for (const s of [0, 500]) ctx.add({ stage: 11, layer: 'inner', kind: 'bar', code: 'КС', name: 'Тетива лестницы', mat: 'board', sec: [45, 120], g: beam([x + s, y, z + H * .3], [x + s, y + H, z + 40], Z, 45, 120, { p: [0, y, 0], n: UP }) }); for (let i = 1; i < H / 260; i++) { const k = i * 260 / H; ctx.add({ stage: 11, layer: 'inner', kind: 'bar', code: 'СТУ', name: 'Перекладина', mat: 'larch', sec: [45, 95], g: beam([x + 22, y + k * H, z + H * .3 * (1 - k) + 40 * k], [x + 478, y + k * H, z + H * .3 * (1 - k) + 40 * k], UP, 95, 45) }); } }
+// Где идёт настил: спереди, углом, с трёх сторон или вокруг дома
+export const deckSides = p => ({ corner: ['front', 'right'], wrap: ['front', 'right', 'left'], all: ['front', 'right', 'left', 'back'] }[p.tside] || ['front']);
 export function terrace(ctx, poly, W, L, p, y0) {
-  const b = bbox2(poly), z0 = L + 60, z1 = L + p.terrace, yt = p.found === 'slab' ? y0 - 20 : Math.max(y0 - 20, 150), pl = [[b.x0, z0], [b.x1, z0], [b.x1, z1], [b.x0, z1]], h = 145;
-  const G = ctx.gnd || (() => -450), zz = p.terrace > 1800 ? [z0 + 300, z1 - 150] : [z1 - 150], low = p.found === 'slab' && Math.min(G(b.x0, z1), G(b.x1, z1)) > -350, nx = Math.max(3, Math.ceil(b.w / 2600) + 1);
-  if (!low) for (let i = 0; i < nx; i++) for (const z of zz) { const x = b.x0 + 100 + (b.w - 200) * i / (nx - 1); pileAt(ctx, x, z, yt - 27 - h * 2, G(x, z)); }
-  if (!low) for (const z of zz) ctx.add({ stage: 11, layer: 'deck', kind: 'bar', code: 'ТР', name: 'Прогон террасы', mat: 'larch', sec: [95, h], g: beam([b.x0, yt - 27 - h * 1.5, z], [b.x1, yt - 27 - h * 1.5, z], UP, 95, h) });
-  for (let x = b.x0 + 25; x <= b.x1; x += Math.min(500, (b.w - 50) / Math.ceil((b.w - 50) / 500))) ctx.add({ stage: 11, layer: 'deck', kind: 'bar', code: 'ЛТ', name: 'Лага террасы', mat: 'larch', sec: [T, h], g: beam([x, yt - 27 - h / 2, z0], [x, yt - 27 - h / 2, z1], UP, T, h) });
-  for (let z = z0; z + 140 <= z1 + 1; z += 145) { const n = Math.ceil(b.w / 6000); for (let k = 0; k < n; k++) ctx.add({ stage: 11, layer: 'deck', kind: 'bar', code: 'ДТ', name: 'Террасная доска', mat: 'larch', sec: [27, 140], g: beam([b.x0 + b.w * k / n, yt - 13.5, z + 70], [b.x0 + b.w * (k + 1) / n, yt - 13.5, z + 70], Z, 27, 140) }); }
-  // ступени с террасы и перила, если высоко
-  const cx = (b.x0 + b.x1) / 2, hh = yt - Math.min(G(b.x0, z1), G(cx, z1), G(b.x1, z1)), sw = Math.min(p.tw || 1600, b.w - 400); if (!ctx.onTop) { const r = hh > 1500 && ctx.alt ? null : porch(ctx, [cx, 0, z1], X, Z, sw, yt + 20, { land: 0 }); if (hh > 600) { const y = yt, R = (a, c) => railing(ctx, a, c, 1000, p.grail); R([b.x0 + 40, y, z0 + 60], [b.x0 + 40, y, z1 - 45]); R([b.x1 - 40, y, z0 + 60], [b.x1 - 40, y, z1 - 45]); R([b.x0 + 40, y, z1 - 45], [r ? cx - sw / 2 - 40 : cx, y, z1 - 45]); R([r ? cx + sw / 2 + 40 : cx, y, z1 - 45], [b.x1 - 40, y, z1 - 45]); } }
+  const b = bbox2(poly), S = deckSides(p), has = k => S.includes(k), t = p.terrace, e0 = 60 + (p.ext?.t || 0), yt = isSlab(p.found) ? y0 - 20 : Math.max(y0 - 20, 150), h = 145, G = ctx.gnd || (() => -450), o = { stage: 11, layer: 'deck', kind: 'bar', mat: 'larch' }, all = has('back');
+  const F = { front: { O: [b.x0, L], U: [1, 0], N: [0, 1], a: has('left') ? -t : 0, b: b.w + (has('right') ? t : 0) }, right: { O: [b.x1, L], U: [0, -1], N: [1, 0], a: 5 - e0, b: L + (all ? e0 - 5 : 0) }, left: { O: [b.x0, 0], U: [0, 1], N: [-1, 0], a: all ? 5 - e0 : 0, b: L + e0 - 5 }, back: { O: [b.x1, 0], U: [-1, 0], N: [0, -1], a: -t, b: b.w + t } };
+  const at = (f, u, n) => [f.O[0] + f.U[0] * u + f.N[0] * n, f.O[1] + f.U[1] * u + f.N[1] * n], lowest = Math.min(...S.flatMap(k => [F[k].a, (F[k].a + F[k].b) / 2, F[k].b].map(u => G(...at(F[k], u, t))))), low = isSlab(p.found) && lowest > -350, hh = yt - lowest, sw = Math.min(p.tw || 1600, b.w - 400), cx = b.w / 2;
+  const r = !ctx.onTop && !(hh > 1500 && ctx.alt) && (() => { const c = at(F.front, cx, t); return porch(ctx, [c[0], 0, c[1]], X, Z, sw, yt + 20, { land: 0 }); })();
+  for (const k of S) { const f = F[k], len = f.b - f.a, P = (u, n, y) => { const q = at(f, u, n); return [q[0], y, q[1]]; }, N3 = [f.N[0], 0, f.N[1]], rows = t > 1800 ? [e0 + 240, t - 150] : [t - 150], nx = Math.max(3, Math.ceil(len / 2600) + 1), xs = Array.from({ length: nx }, (_, i) => f.a + 100 + (len - 200) * i / (nx - 1));
+    if (!low) for (const n of rows) { for (const u of xs) { const q = at(f, u, n); pileAt(ctx, q[0], q[1], yt - 27 - h * 2, G(q[0], q[1])); } ctx.add({ ...o, code: 'ТР', name: 'Прогон террасы', sec: [95, h], g: beam(P(f.a, n, yt - 27 - h * 1.5), P(f.b, n, yt - 27 - h * 1.5), UP, 95, h) }); }
+    const nl = Math.ceil((len - 50) / 500); for (let i = 0; i <= nl; i++) { const u = f.a + 25 + (len - 50) * i / nl; ctx.add({ ...o, code: 'ЛТ', name: 'Лага террасы', sec: [T, h], g: beam(P(u, e0, yt - 27 - h / 2), P(u, t, yt - 27 - h / 2), UP, T, h) }); }
+    for (let n = e0; n + 140 <= t + 1; n += 145) { const m = Math.ceil(len / 6000); for (let j = 0; j < m; j++) ctx.add({ ...o, code: 'ДТ', name: 'Террасная доска', sec: [27, 140], g: beam(P(f.a + len * j / m, n + 70, yt - 13.5), P(f.a + len * (j + 1) / m, n + 70, yt - 13.5), N3, 27, 140) }); }
+    if (!ctx.onTop && hh > 600) { const R = (u0, n0, u1, n1) => railing(ctx, P(u0, n0, yt), P(u1, n1, yt), 1000, p.grail), A = f.a + 40, Z1 = f.b - 40, n = t - 45, free = { front: [!has('left'), !has('right')], right: [false, !all], left: [!all, false], back: [false, false] }[k], A0 = k === 'front' || k === 'back' ? A : f.a + 5, B0 = k === 'front' || k === 'back' ? Z1 : f.b - 5; if (free[0]) R(k === 'left' ? 40 : A, e0, k === 'left' ? 40 : A, n); if (free[1]) R(Z1, e0, Z1, n);
+      if (k === 'front' && r) { R(A0, n, cx - sw / 2 - 40, n); R(cx + sw / 2 + 40, n, B0, n); } else R(free[0] && k === 'left' ? 40 : A0, n, B0, n); } }
 }
 
 export function ngon(ctx, m) {
   const p = m.p, n = p.n, R = p.R, D = p.D, a0 = Math.PI / 2 - Math.PI / n, V = Array.from({ length: n }, (_, i) => { const a = a0 + i * 2 * Math.PI / n; return [R * Math.cos(a), R * Math.sin(a)]; });
   // контур: V[i] → V[i+1]; стена w0 смотрит на +Z
   foundation(ctx, V, p.found, 0); let y = 0;
-  if (p.found !== 'slab') y = floorDeck(ctx, V, 0, { insul: p.insul, mid: [2 * R / Math.ceil(2 * R / 4300)] }); else ctx.add({ stage: 11, layer: 'floor', kind: 'pour', code: 'СЖ', name: 'Стяжка пола', mat: 'conc', g: flat(insetLoop(V, D), -60, 60) });
-  const A = Math.abs(area2(V)) / 1e6; ctx.env.push({ kind: 'floor', area: A, insul: p.insul, D: 195 });
+  if (!isSlab(p.found)) y = floorDeck(ctx, V, 0, { insul: p.insul, mid: [2 * R / Math.ceil(2 * R / 4300)] }); else ctx.add({ stage: 11, layer: 'floor', kind: 'pour', code: 'СЖ', name: 'Стяжка пола', mat: 'conc', g: flat(insetLoop(V, D), -60, 60) });
+  ctx.lv = [{ f: 0, y, poly: V }]; const A = Math.abs(area2(V)) / 1e6; ctx.env.push({ kind: 'floor', area: A, insul: p.insul, D: 195 });
   const side = 2 * R * Math.sin(Math.PI / n), k = D * Math.tan(Math.PI / n), crs = isLog(p.wall);
   for (let i = 0; i < n; i++) {
     const a = V[(i + 1) % n], b = V[i], U = norm([b[0] - a[0], 0, b[1] - a[1]]), id = 'w' + i, sys = p.sys?.[id] || p.wall, c = isLog(sys);

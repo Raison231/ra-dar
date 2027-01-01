@@ -1,6 +1,6 @@
 // Переходы между домами: где у модулей входы, как к ним подойти и тёплый коридор из рам, пола и обшивки.
 import { add, sub, mul, dot, cross, norm, len, dist, beam, plate, prism, clip3, bbox2, area2, ccw, planeFrame, tiles, circleLoop, D2R } from './geom.js';
-import { MATS, ROOFS, OPENINGS, FAMS, GROUND } from './catalog.js';
+import { MATS, ROOFS, OPENINGS, FAMS, GROUND, isSlab } from './catalog.js';
 import { insetLoop, T } from './walls.js';
 import { pileAt } from './foundation.js';
 import { portalLoop, shellMesh } from './shell.js';
@@ -13,7 +13,7 @@ const rd = m => (m.rot || 0) * D2R;
 export const toW = (m, [x, z]) => { const c = Math.cos(rd(m)), n = Math.sin(rd(m)); return [m.x + x * c + z * n, m.z - x * n + z * c]; };
 export const dirW = (m, [x, z]) => { const c = Math.cos(rd(m)), n = Math.sin(rd(m)); return [x * c + z * n, -x * n + z * c]; };
 export const toL = (m, [x, z]) => { const c = Math.cos(rd(m)), n = Math.sin(rd(m)), a = x - m.x, b = z - m.z; return [a * c - b * n, a * n + b * c]; };
-export const floorAt = m => (m.y || 0) + (m.p.found === 'slab' ? 0 : 217);
+export const floorAt = m => (m.y || 0) + (isSlab(m.p.found) ? 0 : 217);
 
 // Стороны дома: середина, нормаль, полудлина и перевод координаты вдоль стены в u
 export function sides(m) {

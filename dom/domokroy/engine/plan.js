@@ -1,7 +1,7 @@
 // Каркасный дом по плану с вырезами углов: Г, Т, Z, крест. Стены A–M, крыша любой формы плана
 // (рёбра, ендовы, коньки ставятся сами). План в секциях; X вправо, Z вперёд, A левая, B передняя, C правая, D задняя.
 import { add, sub, mul, dot, cross, norm, dist, beam, plate, clipRect, bbox2, area2, tiles, D2R } from './geom.js';
-import { MATS, ROOFS, CLADS, OPENINGS } from './catalog.js';
+import { MATS, ROOFS, CLADS, OPENINGS, isSlab, isStrip } from './catalog.js';
 import { makeWall, buildWall, T } from './walls.js';
 import { lineLoad } from './loads.js';
 import { foundation, floorDeck } from './house.js';
@@ -180,15 +180,16 @@ export function plan(ctx, m) {
   const p = m.p, sh = shape(p), { W, L, walls, poly } = sh, D = p.D, tan = Math.tan(p.pitch * D2R); p.W = W; p.L = L; p.floors = 1; p.over ??= 400;
   const R = roofPlan(p), hip = p.form !== 'shed', rc = rects(poly), A = Math.abs(area2(poly)) / 1e6; let y = 0;
   // фундамент
-  if (p.found === 'slab' || p.found === 'strip') {
-    const off = d => offset(walls, () => d).map(l => l.a); foundation(ctx, poly, p.found, 0, false, { big: off(300), bigInn: off(50), inn: off(-(ctx.fw || 400)) });
-    if (p.found === 'slab') { if (p.insul) ctx.add({ stage: 2, layer: 'insul', kind: 'fill', code: 'УТ', name: 'Утеплитель под плитой, ЭППС', mat: 'wool', g: flat(poly, -350, 100) }); ctx.item({ name: 'Затирка и гидроизоляция плиты под чистовой пол', mat: 'memb', qty: A, unit: 'м²', price: 620, stage: 2 }); }
+  if (isSlab(p.found) || isStrip(p.found)) {
+    const off = d => offset(walls, () => d).map(l => l.a); foundation(ctx, poly, p.found, 0, false, { big: off(300), bigInn: off(50), rib: off(-100), inn: off(-(p.found === 'basement' ? 300 : ctx.fw || 400)), rects: rc });
+    if (isSlab(p.found)) { ctx.item({ name: 'Затирка и гидроизоляция плиты под чистовой пол', mat: 'memb', qty: A, unit: 'м²', price: 620, stage: 2 }); }
   } else {
     const n0 = ctx.parts.length; for (const r of rc) foundation(ctx, box(r), p.found, 0); const pts = [], kill = new Set(); // общие сваи на стыке прямоугольников плана
-    ctx.parts.slice(n0).forEach((q, i, l) => { if (!['СВ', 'БС', 'ФТ'].includes(q.code)) return; const c = [q.g.o[0], q.g.o[2]]; if (pts.some(v => Math.hypot(v[0] - c[0], v[1] - c[1]) < 600)) { kill.add(q); kill.add(l[i + 1]); } else pts.push(c); }); ctx.parts = ctx.parts.filter(q => !kill.has(q)); ctx.found = { ...ctx.found, n: pts.length, pts };
+    ctx.parts.slice(n0).forEach((q, i, l) => { if (!['СВ', 'БС', 'ФТ', 'ГШ'].includes(q.code)) return; const c = [q.g.o[0], q.g.o[2]]; if (pts.some(v => Math.hypot(v[0] - c[0], v[1] - c[1]) < 600)) { kill.add(q); if (l[i + 1]?.kind === 'vis') kill.add(l[i + 1]); if (l[i - 1]?.code === 'ПЯТ') kill.add(l[i - 1]); } else pts.push(c); }); ctx.parts = ctx.parts.filter(q => !kill.has(q)); ctx.found = { ...ctx.found, n: pts.length, pts };
   }
-  if (p.found !== 'slab') { let t = 0; for (const r of rc) t = floorDeck(ctx, box(r), 0, { insul: p.insul, mid: [(r[3] - r[1]) / Math.ceil((r[3] - r[1]) / 4300)] }); y = t; }
-  ctx.env.push({ kind: 'floor', area: A, insul: p.insul, D: p.found === 'slab' ? 100 : 195 });
+  if (!isSlab(p.found)) { let t = 0; for (const r of rc) t = floorDeck(ctx, box(r), 0, { insul: p.insul, mid: [(r[3] - r[1]) / Math.ceil((r[3] - r[1]) / 4300)] }); y = t; }
+  ctx.lv = [{ f: 0, y }]; ctx.cellPolys = rects(offset(walls, () => -(D + 13)).map(l => l.a)).map(box);
+  ctx.env.push({ kind: 'floor', area: A, insul: p.insul, D: isSlab(p.found) ? 100 : 195 });
   // стены
   const lost = {}, side = w => 'w' + w, yb = (x, z) => { let t = 1e9; if (!hip) return p.H - R.seat * R.tan + (L - z) * R.tan; for (const l of R.lines) { if (R.gb.has(l.q.id)) continue; const v = [x, z], pr = (v[l.ax] - l.c) * l.s, o = 1 - l.ax, lo = Math.min(l.a[o], l.b[o]), hi = Math.max(l.a[o], l.b[o]); if (pr >= -1e-6) t = Math.min(t, Math.max(pr, lo - v[o], v[o] - hi)); } return p.H - (R.seat + p.eave) * R.tan + t * R.tan; };
   const pw = p.plates || 2;

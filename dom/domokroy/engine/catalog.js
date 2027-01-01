@@ -1,6 +1,7 @@
 // Каталог: материалы, сечения, проёмы, отделка, районы, готовые дома.
 import { more } from './presets.js';
 import { villa } from './villa.js';
+import { MORE, LIFE } from './materials.js';
 // Цены редактируются в интерфейсе. src:'p' — из открытых прайсов 2026 г., src:'e' — ориентир, замените своими.
 
 export const MATS = {
@@ -62,8 +63,10 @@ export const MATS = {
   flame:   { n: 'Огонь', dens: 0, unit: 'шт', price: 0, src: 'e', col: 0xff8a2a }, flame2: { n: 'Огонь', dens: 0, unit: 'шт', price: 0, src: 'e', col: 0xffc04a }, fl1: { n: 'Цветы', dens: 0, unit: 'шт', price: 0, src: 'e', col: 0xe06a8a }, fl2: { n: 'Цветы', dens: 0, unit: 'шт', price: 0, src: 'e', col: 0xf2d05a }, fl3: { n: 'Цветы', dens: 0, unit: 'шт', price: 0, src: 'e', col: 0xa98be0 },
 };
 
+Object.assign(MATS, MORE); for (const k in LIFE) MATS[k].life = LIFE[k];
+
 export const WALLS = {
-  frame:  { n: 'Каркас', sub: 'стойки 45 мм + утеплитель', D: 145, opts: [95, 145, 195], fam: 'wood' },
+  frame:  { n: 'Каркас', sub: 'стойки 45 мм + утеплитель', D: 145, opts: [95, 145, 195, 245], fam: 'wood' },
   log:    { n: 'Бревно', sub: 'оцилиндровка, чаша', D: 240, opts: [200, 220, 240, 280, 320], fam: 'wood' },
   timber: { n: 'Брус', sub: 'профилированный', D: 190, opts: [140, 190, 240], fam: 'wood' },
   plank:  { n: 'Доска', sub: 'мини-брус 45 мм в шпунт', D: 45, opts: [45, 70], fam: 'wood' },
@@ -74,13 +77,16 @@ export const WALLS = {
   mono:   { n: 'Монолит', sub: 'железобетон B25', D: 200, opts: [160, 200, 250], fam: 'stone' },
   glulam: { n: 'Клеёный брус', sub: 'почти без усадки', D: 200, opts: [160, 200, 240], fam: 'wood', like: 'timber', mat: 'glulam', part: 'Клеёный брус венца' },
   lafet:  { n: 'Лафет', sub: 'двухкантное бревно', D: 220, opts: [180, 220, 260], fam: 'wood', like: 'timber', mat: 'log', pitch: 245, part: 'Лафет венца' },
-  eco:    { n: 'Каркас с эковатой', sub: 'стойки 195 мм, задувка', D: 195, opts: [145, 195], fam: 'wood', like: 'frame', fill: 'eco' },
+  eco:    { n: 'Каркас с эковатой', sub: 'стойки 195 мм, задувка', D: 195, opts: [145, 195, 245], fam: 'wood', like: 'frame', fill: 'eco' },
   straw:  { n: 'Каркас с соломой', sub: 'стойки 245 мм, тюки', D: 245, opts: [195, 245], fam: 'wood', like: 'frame', fill: 'straw' },
   pir:    { n: 'Сэндвич-панели', sub: 'сталь + PIR, 1190 мм', D: 150, opts: [120, 150, 200], fam: 'panel', like: 'sip' },
   pumice: { n: 'Пемзоблок', sub: 'местный блок 390×190', D: 390, opts: [190, 390], fam: 'stone', like: 'gas', mat: 'pumice', part: 'Пемзоблок', face: D => D > 300 ? [190, 200] : [390, 200], R: 1.2, lam: .32 },
   shellst: { n: 'Ракушечник', sub: 'пильный блок 380×180', D: 380, opts: [180, 380], fam: 'stone', like: 'gas', mat: 'shellst', part: 'Блок ракушечника', face: D => D > 300 ? [180, 190] : [380, 190], R: .8, lam: .45 },
   tuff:   { n: 'Туф', sub: 'тёсаный камень 400×200', D: 400, opts: [300, 400], fam: 'stone', like: 'gas', mat: 'tuff', part: 'Камень туфа', face: () => [400, 200], R: 1.5, lam: .52 },
   arbolit: { n: 'Арболит', sub: 'блоки 500×200', D: 300, opts: [300, 400], fam: 'stone', like: 'gas', mat: 'arbolit', part: 'Блок арболита', face: () => [500, 200], R: .7, lam: .13 },
+  hemp:   { n: 'Гемпкрит', sub: 'костра с известью вокруг стоек', D: 295, opts: [245, 295], fam: 'wood', like: 'frame', fill: 'hemp', inno: 1 },
+  icf:    { n: 'Несъёмная опалубка', sub: 'термоблок с бетонным ядром', D: 300, opts: [250, 300, 350], fam: 'stone', like: 'gas', mat: 'icf', part: 'Термоблок', face: () => [1000, 250], R: 3, lam: .072, inno: 1 },
+  print3d: { n: '3D-печать', sub: 'слои бетона по 200 мм, полость с засыпкой', D: 400, opts: [350, 400, 450], fam: 'stone', like: 'gas', mat: 'print3d', part: 'Печатный сегмент', face: () => [1500, 200], R: 2, lam: .13, inno: 1 },
   glass:  { n: 'Стекло', sub: 'стойки + стеклопакеты', D: 145, opts: [145, 195], fam: 'wood' },
   tent:   { n: 'Тент', sub: 'стойки + мембрана', D: 95, opts: [95, 145], fam: 'tent' },
 };
@@ -107,8 +113,11 @@ export const ROOFS = {
   tile: { n: 'Керамическая', mat: 'tile', st: 330 }, slate: { n: 'Сланец', mat: 'slate', deck: 1 }, thatch: { n: 'Камыш', mat: 'thatch', st: 300 }, copper: { n: 'Медь', mat: 'copper', deck: 1, cw: 520 }, ondulin: { n: 'Волнистый лист', mat: 'ondulin', st: 400, cw: 950 }, membrane: { n: 'Мембрана', mat: 'membrane', deck: 1 }, solar: { n: 'Солнечная', mat: 'solar', cw: 1134 }, none: { n: 'Открытые стропила', mat: null },
 };
 export const FOUNDS = {
-  piles: { n: 'Винтовые сваи' }, slab: { n: 'Плита 250 мм' }, strip: { n: 'Ленточный' }, posts: { n: 'Бетонные столбы' }, bored: { n: 'Буронабивные сваи' }, skids: { n: 'Полозья (мобильный)' }, none: { n: 'На платформе' },
+  piles: { n: 'Винтовые сваи', sub: 'за 1–2 дня, без бетона', life: 50, cap: 30 }, slab: { n: 'Плита 250 мм', sub: 'на песке и щебне', slab: 250, life: 100 }, strip: { n: 'Ленточный', sub: 'ниже промерзания', life: 100 }, posts: { n: 'Бетонные столбы', sub: 'лёгкие дома, плотный грунт', life: 70, cap: 30 }, bored: { n: 'Буронабивные сваи', sub: 'Ø300, ниже промерзания', life: 100, cap: 40 },
+  ush: { n: 'Утеплённая плита', sub: 'УШП: тёплый пол внутри', slab: 100, life: 100, inno: 1 }, foam: { n: 'Плита на пеностекле', sub: 'щебень сам утепляет и дренирует', slab: 200, life: 100, inno: 1 }, mzlf: { n: 'Мелкая лента с утеплением', sub: 'не даёт грунту промёрзнуть', life: 100 }, bgrill: { n: 'Сваи с ростверком', sub: 'буронабивные и бетонная балка', life: 100, cap: 40 }, tise: { n: 'Сваи с пятой', sub: 'ТИСЭ: расширение Ø600 внизу', life: 100, cap: 75, inno: 1 }, basement: { n: 'Подвал', sub: 'этаж под землёй, 2,4 м', life: 100 }, geos: { n: 'Геошурупы', sub: 'без земляных работ, можно убрать', life: 40, cap: 20, inno: 1 },
+  skids: { n: 'Полозья (мобильный)' }, none: { n: 'На платформе' },
 };
+export const isSlab = k => !!FOUNDS[k]?.slab, isStrip = k => k === 'strip' || k === 'mzlf' || k === 'basement';
 export const ROOF_FORMS = {
   gable: { n: 'Двускатная' }, shed: { n: 'Односкатная' }, flat: { n: 'Плоская' }, asym: { n: 'Асимметричная' }, gambrel: { n: 'Мансардная' },
   hip: { n: 'Вальмовая' }, halfhip: { n: 'Полувальмовая' }, trap: { n: 'Усечённая' }, segment: { n: 'Лучковая' }, ogive: { n: 'Стрельчатая' }, butterfly: { n: 'Бабочка' }, aframe: { n: 'A-frame' }, gothic: { n: 'Готическая арка' }, arch: { n: 'Арка' }, hex: { n: 'Шестигранный профиль' }, trapez: { n: 'Трапеция' }, penta: { n: 'Пятигранник' }, capsule: { n: 'Капсула' },
@@ -125,6 +134,9 @@ export const OPENINGS = {
   wp4:  { n: 'Панорама 4000×2400', w: 4000, h: 2400, sill: 20, k: 'win' },
   wp6:  { n: 'Панорама 6000×2400', w: 6000, h: 2400, sill: 20, k: 'win' },
   wall: { n: 'Панорама во всю стену', w: 5000, h: 2400, sill: 20, k: 'win', fit: 1 },
+  wfl:  { n: 'От пола до потолка 2400', w: 2400, h: 2500, sill: 20, k: 'win', full: 1 },
+  wfl4: { n: 'От пола до потолка 4200', w: 4200, h: 2500, sill: 20, k: 'win', full: 1 },
+  wfa:  { n: 'Вся стена от пола до потолка', w: 5000, h: 2500, sill: 20, k: 'win', fit: 1, full: 1 },
   wfb:  { n: 'Французское 900×2200', w: 900, h: 2200, sill: 20, k: 'win' },
   wst:  { n: 'Узкое в пол 500×2200', w: 500, h: 2200, sill: 20, k: 'win' },
   wrb:  { n: 'Лента 4000×600', w: 4000, h: 600, sill: 1500, k: 'win' },
@@ -149,6 +161,8 @@ export const OPENINGS = {
   dfr:  { n: 'Французская 1600×2200', w: 1600, h: 2200, sill: 0, k: 'win', m: 1, door: 1 },
   ds3:  { n: 'Раздвижная 3600×2300', w: 3600, h: 2300, sill: 0, k: 'win', m: 2, door: 1 },
   ds5:  { n: 'Раздвижная 5000×2400', w: 5000, h: 2400, sill: 0, k: 'win', m: 3, door: 1 },
+  dfl:  { n: 'Раздвижная до потолка 3000', w: 3000, h: 2500, sill: 0, k: 'win', m: 1, door: 1, full: 1 },
+  dfl5: { n: 'Раздвижная до потолка 4800', w: 4800, h: 2500, sill: 0, k: 'win', m: 2, door: 1, full: 1 },
   dgar: { n: 'Ворота 2600×2300', w: 2600, h: 2300, sill: 0, k: 'door', gate: 1 },
   darc: { n: 'Арочная дверь 1000×2100', w: 1000, h: 2100, sill: 0, k: 'door', shape: 'arch' },
   drd:  { n: 'Круглая дверь Ø1900', w: 1900, h: 1900, sill: 50, k: 'door', shape: 'round' },
@@ -166,12 +180,15 @@ export const WIND = { Ia: .17, I: .23, II: .30, III: .38, IV: .48, V: .60, VI: .
 // Батуми: tc, отопительный период (75 сут, средняя 6,9 °C) и влажность — ПН 01.05-08, табл. 11 и 13; сейсмика — ПН 01.01-09, прил. 1, по вторичным источникам.
 // Нормативные снег и ветер для Батуми подтвердить не удалось: snow/wind — допущение, custom: true просит ввести числа инженера.
 export const CITIES = {
-  bat: { n: 'Батуми', snow: 'II', wind: 'IV', tc: -1, dd: 980, sea: 1, custom: true, seis: 7, A: .09, rh: 81, rain: 2435, cur: 'GEL' },
-  msk: { n: 'Москва', snow: 'III', wind: 'I', tc: -26, dd: 4550 }, spb: { n: 'Санкт-Петербург', snow: 'III', wind: 'II', tc: -24, dd: 4500 },
-  ekb: { n: 'Екатеринбург', snow: 'III', wind: 'I', tc: -32, dd: 5700 }, nsk: { n: 'Новосибирск', snow: 'III', wind: 'III', tc: -37, dd: 6200 },
-  krd: { n: 'Краснодар', snow: 'II', wind: 'VI', tc: -14, dd: 2600 }, soc: { n: 'Сочи', snow: 'II', wind: 'III', tc: -2, dd: 1300 },
-  kzn: { n: 'Казань', snow: 'IV', wind: 'II', tc: -31, dd: 5400 }, alt: { n: 'Горно-Алтайск', snow: 'IV', wind: 'III', tc: -36, dd: 6000 },
-  tbs: { n: 'Тбилиси', snow: 'I', wind: 'V', custom: true, cur: 'GEL', tc: -7, dd: 2300 }, alm: { n: 'Алматы', snow: 'II', wind: 'III', tc: -20, dd: 3600 },
+  bat: { fr: 100, zone: 1, n: 'Батуми', snow: 'II', wind: 'IV', tc: -1, dd: 980, sea: 1, custom: true, seis: 7, A: .09, rh: 81, rain: 2435, cur: 'GEL' },
+  msk: { fr: 1300, n: 'Москва', snow: 'III', wind: 'I', tc: -26, dd: 4550 }, spb: { fr: 1100, n: 'Санкт-Петербург', snow: 'III', wind: 'II', tc: -24, dd: 4500 },
+  ekb: { fr: 1650, n: 'Екатеринбург', snow: 'III', wind: 'I', tc: -32, dd: 5700 }, nsk: { fr: 1950, n: 'Новосибирск', snow: 'III', wind: 'III', tc: -37, dd: 6200 },
+  krd: { fr: 700, n: 'Краснодар', snow: 'II', wind: 'VI', tc: -14, dd: 2600 }, soc: { fr: 100, n: 'Сочи', snow: 'II', wind: 'III', tc: -2, dd: 1300 },
+  kzn: { fr: 1500, n: 'Казань', snow: 'IV', wind: 'II', tc: -31, dd: 5400 }, alt: { fr: 1900, n: 'Горно-Алтайск', snow: 'IV', wind: 'III', tc: -36, dd: 6000 },
+  tbs: { fr: 300, alt: 450, n: 'Тбилиси', snow: 'I', wind: 'V', custom: true, cur: 'GEL', tc: -7, dd: 2300 }, alm: { fr: 900, n: 'Алматы', snow: 'II', wind: 'III', tc: -20, dd: 3600 },
+  // Зимние данные ниже: температура и градусо-сутки по справочным таблицам, снег и ветер по картам районов; для Грузии снег, ветер и промерзание приняты условно
+  mur: { n: 'Мурманск', snow: 'V', wind: 'IV', tc: -27, dd: 6400, fr: 1700, sea: 0 }, ark: { n: 'Архангельск', snow: 'IV', wind: 'II', tc: -31, dd: 6200, fr: 1650 }, yak: { n: 'Якутск', snow: 'II', wind: 'II', tc: -54, dd: 10400, fr: 2500, perma: 1 }, vvo: { n: 'Владивосток', snow: 'II', wind: 'IV', tc: -24, dd: 4700, fr: 1400, seis: 6 }, kgd: { n: 'Калининград', snow: 'I', wind: 'II', tc: -19, dd: 3650, fr: 700 },
+  kut: { n: 'Кутаиси', snow: 'I', wind: 'V', custom: true, cur: 'GEL', tc: -3, dd: 1450, fr: 150, seis: 8, A: .12, alt: 150 }, gud: { n: 'Гудаури', snow: 'VIII', wind: 'IV', custom: true, cur: 'GEL', tc: -17, dd: 5400, fr: 1100, seis: 9, A: .2, alt: 2200 }, mes: { n: 'Местиа', snow: 'VII', wind: 'II', custom: true, cur: 'GEL', tc: -14, dd: 4300, fr: 900, seis: 9, A: .2, alt: 1500 }, bak: { n: 'Бакуриани', snow: 'VII', wind: 'II', custom: true, cur: 'GEL', tc: -17, dd: 4900, fr: 1000, seis: 8, A: .15, alt: 1700 }, step: { n: 'Степанцминда', snow: 'V', wind: 'V', custom: true, cur: 'GEL', tc: -14, dd: 4600, fr: 900, seis: 9, A: .2, alt: 1740 }, tlv: { n: 'Телави', snow: 'I', wind: 'III', custom: true, cur: 'GEL', tc: -7, dd: 2300, fr: 300, seis: 8, A: .15, alt: 490 },
 };
 
 export const FAMS = {
@@ -186,7 +203,7 @@ export const FAMS = {
 
 const F = (wall, u, type, floor = 0) => ({ wall, u, type, floor });
 export const DEFAULTS = {
-  house: { W: 6000, L: 8000, H: 2700, floors: 1, wall: 'frame', D: 145, sys: {}, form: 'gable', pitch: 40, eave: 400, over: 300, step: 600, found: 'piles', clad: 'vert', inner: true, roof: 'metal', insul: true, terrace: 0, stair: false, tint: 0, roofTint: 0 },
+  house: { W: 6000, L: 8000, H: 2700, floors: 1, tside: 'front', balcony: 0, wall: 'frame', D: 145, sys: {}, form: 'gable', pitch: 40, eave: 400, over: 300, step: 600, found: 'piles', clad: 'vert', inner: true, roof: 'metal', insul: true, terrace: 0, stair: false, tint: 0, roofTint: 0 },
   plan: { step: 625, nx: 16, nz: 14, cuts: {}, wall: 'frame', H: 2700, D: 145, posts: 3, sheath: true, inner: false, insul: true, clad: 'none', found: 'piles', form: 'hip', pitch: 30, eave: 500, over: 400, rh: 195, hh: 245, roof: 'shingle', parts: [], ceil: true, mid: true, collar: true, roofOn: true, tint: 0, roofTint: 0 },
   ngon: { n: 6, R: 3000, H: 2600, wall: 'frame', D: 145, pitch: 35, eave: 350, step: 600, found: 'piles', clad: 'vert', inner: true, roof: 'shingle', insul: true, tint: 0, roofTint: 0 },
   dome: { R: 3500, freq: 3, cut: .5, shape: 'sphere', kY: 1, node: 'hub', sec: [45, 145], riser: 0, portal: 'arch', pw: 1100, ph: 2200, pd: 900, paz: 0, found: 'piles', roof: 'shingle', glaze: 'hexfront', tris: {}, insul: true, inner: true, tint: 0, roofTint: 0 },
@@ -232,6 +249,8 @@ export const PRESETS = [
 PRESETS.push(...more(mod));
 PRESETS.unshift({ id: 'villa', n: 'Вилла в Батуми, 670 м²', d: '3 корпуса, 6 спален, круглый холл, спа, бассейн', g: 'sea frame big form', site: { loc: 'batumi', light: 'day', slope: 0, dir: 0, sea: 12 }, m: () => villa(mod) });
 // Цены Грузии, пересчитанные в рубли по 31,95 ₽ за лари (курс НБГ на 31.12.2026). Источник: recount.ge, медианы по доске
-export const GEO = { board: 50300, beamT: 50300, clad: 64000, larch: 80000, screw: 420 };
+export const GEO = { board: 50300, beamT: 50300, clad: 64000, larch: 80000, c30: 56300, screw: 420 };
 export const CUR = { RUB: ['₽', 1], GEL: ['₾', 31.95] };
-export const newProject = id => { const p = PRESETS.find(q => q.id === id) || PRESETS.find(q => q.id === 'plan'); return { v: 1, name: p.n, preset: p.id, city: 'bat', snow: 'II', wind: 'IV', cur: 'GEL', rate: 31.95, mods: p.m(), ...(p.site ? { site: structuredClone(p.site) } : {}), prices: { ...GEO }, cost: { labour: 640, reserve: 8, overhead: 12, crew: 4 }, ledger: [] }; };
+// Место на рельефе знает свой город: оттуда зима, снег и промерзание
+export const LOC_CITY = { batumi: 'bat', gudauri: 'gud', svaneti: 'mes', kazbegi: 'step', tbilisi: 'tbs', kakheti: 'tlv' };
+export const newProject = id => { const p = PRESETS.find(q => q.id === id) || PRESETS.find(q => q.id === 'plan'), ms = p.m(), ct = LOC_CITY[p.site?.loc] || 'bat', own = ms.filter(m => ['house', 'ngon', 'plan'].includes(m.fam)); if (own.length < 4) for (const m of own) if (m.p.found && !['none', 'skids'].includes(m.p.found) && !['tent', 'glass'].includes(m.p.wall)) { m.p.fin ??= { main: 'oak', wet: 'tile' }; m.p.blind ??= true; } return { v: 1, name: p.n, preset: p.id, city: ct, snow: CITIES[ct].snow, wind: CITIES[ct].wind, cur: 'GEL', rate: 31.95, mods: ms, ...(p.site ? { site: structuredClone(p.site) } : {}), prices: { ...GEO }, cost: { labour: 640, reserve: 8, overhead: 12, crew: 4 }, ledger: [] }; };

@@ -3,6 +3,7 @@ import { solid, faceNormal, section, sub, dot, cross, norm, mul, add, bbox2, are
 import { MATS, GROUND, FAMS } from './catalog.js';
 import { STAGES, angs } from './build.js';
 import { rough } from './cutting.js';
+import { workSheets } from './worksheets.js';
 import { planSheets } from './plansheets.js';
 import { hasRooms, roomsOf, roomAreas, roomMid } from './rooms.js';
 
@@ -115,6 +116,7 @@ export function album(pr, b, D, only, one = -1) { // D = {lin, sh, est, chk, th,
     if (D.logs?.length && (only === 'saw' || all)) { const s = new Sheet('Распил бревна', 'Вершинный диаметр, бревно 6 м, пропил 4 мм. Расчётная схема, без учёта кривизны и сортности'); D.logs.slice(0, 10).forEach((l, i) => { const cx = 62 + (i % 5) * 76, cy = 62 + (i / 5 | 0) * 108, k = 27 / (l.pat.d / 2); s.poly(Array.from({ length: 48 }, (_, q) => [cx + 27 * Math.cos(q * Math.PI / 24), cy + 27 * Math.sin(q * Math.PI / 24)]), { f: '#d9b98c', w: .4 }); for (const [x, y, w, h] of l.pat.rects) s.poly([[cx + x * k, cy + y * k], [cx + (x + w) * k, cy + y * k], [cx + (x + w) * k, cy + (y + h) * k], [cx + x * k, cy + (y + h) * k]], { f: '#f6e3c4', w: .2 }); s.text(cx, cy + 36, `${l.sec.join('×')} из Ø${l.pat.d}`, 3.6, { a: 'm', b: 1 }); s.text(cx, cy + 42, `${l.pat.n} шт с бревна, выход ${(l.pat.yield * 100).toFixed(0)}%`, 2.9, { a: 'm' }); s.text(cx, cy + 47, `${l.logs} брёвен, ${l.vol.toFixed(1)} м³ кругляка`, 2.9, { a: 'm' }); s.text(cx, cy + 52, MATS[l.mat].n, 2.4, { a: 'm', c: '#5a6063' }); }); P.push(s); } }
   if (only !== 'saw') for (const g of D.sh.filter(g => only !== 'cnc' || g.cnc)) for (let i = 0; i < g.sheets.length; i += 6) { const s = new Sheet('Раскладка на листы: ' + g.name, `${g.n} листов ${g.size.join('×')}, деталей ${g.count}, отход ${(g.waste * 100).toFixed(0)}%, зазор ${g.gap} мм`), K = Math.min(120 / g.size[0], 110 / g.size[1]); s.scale = Math.round(1 / K); g.sheets.slice(i, i + 6).forEach((q, j) => sheetDraw(s, g, q, 28 + (j % 3) * 128, 22 + (j / 3 | 0) * 112, K, `Лист ${i + j + 1}`)); P.push(s); }
   if (all || only === 'saw') P.push(gaps(pr, b));
+  if (all && !big) P.push(...workSheets(pr, b, D, { Sheet, table, one }));
   if (all) P.push(schedule(D));
   P.forEach(s => s); return P;
 }

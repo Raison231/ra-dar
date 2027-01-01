@@ -2,7 +2,7 @@
 import { add, mul, cross, beam, plate, prism, circleLoop, solid, D2R } from './geom.js';
 import { makeWall, buildWall } from './walls.js';
 import { shellMesh } from './shell.js';
-import { FAMS } from './catalog.js';
+import { FAMS, isSlab } from './catalog.js';
 
 const UP = [0, 1, 0];
 export const USES = { none: 'Пустой', bath: 'Баня', sleep: 'Спальня', live: 'Гостиная', kitchen: 'Кухня-столовая', cafe: 'Кафе', work: 'Мастерская', kids: 'Детская', yoga: 'Зал практик' };
@@ -10,11 +10,11 @@ export const useOk = m => ['house', 'ngon', 'dome', 'zome', 'crystal', 'yurt', '
 
 // Свободный прямоугольник или круг на полу, в координатах модуля
 function room(m) {
-  const p = m.p, y = m.p.found === 'slab' ? 0 : 217;
+  const p = m.p, y = isSlab(m.p.found) ? 0 : 217;
   if (m.fam === 'house') { let w = p.W - 2 * p.D - 60, l = p.L - 2 * p.D - 60; const t = Math.tan(p.pitch * D2R); if (p.form === 'aframe') w = p.W - 2 * 1750 / t; if (p.form === 'arch') w = p.W * Math.sqrt(Math.max(.1, 1 - (1750 / (p.W * .54)) ** 2)) - 100; if (p.form === 'gothic') w = p.W * .62; if (p.form === 'hex') w = p.W * .56 - 120; return { c: [p.W / 2, p.L / 2], w, l, y, open: 0, rect: true }; }
   if (m.fam === 'plan') return null;
   if (m.fam === 'ngon') { const r = p.R * Math.cos(Math.PI / p.n) - p.D - 40; return { c: [0, 0], r, y }; }
-  if (m.fam === 'yurt') return { c: [0, 0], r: p.R - 120, y: p.found === 'slab' ? 0 : 217 };
+  if (m.fam === 'yurt') return { c: [0, 0], r: p.R - 120, y: isSlab(p.found) ? 0 : 217 };
   const M = shellMesh(m), h = 1900 - (p.riser || 0); let r = 1e9; for (const f of M.F) f.forEach((a, i) => { const A = M.V[a], B = M.V[f[(i + 1) % f.length]]; if ((A[1] - h) * (B[1] - h) < 0) { const t = (h - A[1]) / (B[1] - A[1]); r = Math.min(r, Math.hypot(A[0] + (B[0] - A[0]) * t, A[2] + (B[2] - A[2]) * t)); } }); const r0 = Math.min(...[...M.rim].map(i => Math.hypot(M.V[i][0], M.V[i][2]))); return { c: [0, 0], r: Math.min(r, r0) * .95 - 150, y };
 }
 export function interior(ctx, m) {
