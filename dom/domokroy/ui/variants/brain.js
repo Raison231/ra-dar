@@ -1,5 +1,5 @@
 // Обучение на своих проектах: собрать примеры, свести в правило, проверить экзаменом, включить. Договор: update-2027/learn.md
-import * as L from '../../engine/learn/learn.js'; import * as T from '../../engine/learn/teacher.js'; import { BASE, WORDS } from '../../engine/learn/base.js'; import { K, keep } from './store.js'; import { store, kindOf, save } from '../store.js'; import { houseFields } from '../say/house.js'; import { pickOut, typeInfo } from '../../engine/plan-say/compose.js';
+import * as L from '../../engine/learn/learn.js'; import * as T from '../../engine/learn/teacher.js'; import { BASE, WORDS } from '../../engine/learn/base.js'; import { K, keep } from './store.js'; import * as M from './market.js'; import { mix } from '../../engine/learn/pub.js'; import { store, kindOf, save } from '../store.js'; import { houseFields } from '../say/house.js'; import { pickOut, typeInfo } from '../../engine/plan-say/compose.js';
 let OUT = null, tell = () => {}, busy = false, again = false; const A = () => window.__app;
 // Готовый шаблон каталога сильнее первых уроков, но не сильнее урока из своих проектов
 const tpl = k => { const [t] = k.split(':'), e = L.wordOf('build', t); return !!(OUT && e && typeInfo(t) && pickOut(OUT, { type: t }, e)); };
@@ -31,11 +31,13 @@ function examine(key, r, now) {
 export async function relearn() {
   if (!K.on) return 0; if (busy) { again = true; return 0; } busy = true; let n = 0; try {
     const G = new Map(); for (const s of all()) (G.get(s.k) || G.set(s.k, []).get(s.k)).push(s);
-    for (const [k, S] of G) {
-      if (K.off[k]) continue; const word = S.find(s => s.word)?.word; if (word && !L.wordOf('build', k)) { const t = L.tryWord(word, houseFields); if (!t.ok) { if (!K.tried[k]) { K.tried[k] = 1; log({ k, ok: 0, n: word.n, why: t.why }); } continue; } if (!K.words.some(q => q.id === word.id)) K.words.push(word); }
+    const U = new Map(), pub = K.pub === 0 ? [] : M.samples(); for (const s of pub) { (U.get(s.k) || U.set(s.k, []).get(s.k)).push(s); if (!G.has(s.k)) G.set(s.k, []); }
+    for (const [k, a] of Object.entries(K.active)) if (a.by === 'pub' && !mix([], U.get(k) || []).length) delete K.active[k]; // работы сняли или учиться на них запретили
+    for (const [k, own] of G) {
+      const S = mix(own, U.get(k) || []); if (!S.length || K.off[k]) continue; const word = S.find(s => s.word)?.word; if (word && !L.wordOf('build', k)) { const t = L.tryWord(word, houseFields); if (!t.ok) { if (!K.tried[k]) { K.tried[k] = 1; log({ k, ok: 0, n: word.n, why: t.why }); } continue; } if (!K.words.some(q => q.id === word.id)) K.words.push(word); }
       const r = L.blend(S); if (!r) continue; const now = ruleOf(k), h = k + '|' + JSON.stringify(r); if (L.sameR(r, K.active[k]?.r) || K.active[k]?.from === h || K.tried[h]) continue; let e; try { e = await examine(k, r, now); } catch (x) { console.warn('learn', k, x); continue; }
-      const why = S.find(s => s.why)?.why, title = S.find(s => s.name)?.name?.replace(/\s\d+$/, '') || L.titleOf(k), by = S.some(s => s.by === 'hand') ? 'hand' : 'ai', c = { was: { hard: e.was.hard, soft: e.was.soft }, now: { hard: e.now.hard, soft: e.now.soft } };
-      if (e.ok) { K.active[k] = { r: e.r, from: h, n: title, at: Date.now(), src: new Set(S.map(s => s.pid)).size, by, why, ...c }; n++; log({ k, ok: 1, n: title, why, by, ...c }); } else { K.tried[h] = 1; log({ k, ok: 0, n: title, why: e.why, by, ...c }); }
+      const why = S.find(s => s.why)?.why, title = S.find(s => s.name)?.name?.replace(/\s\d+$/, '') || L.titleOf(k), by = S.some(s => s.by === 'hand') ? 'hand' : S.every(s => s.by === 'pub') ? 'pub' : 'ai', c = { was: { hard: e.was.hard, soft: e.was.soft }, now: { hard: e.now.hard, soft: e.now.soft } };
+      if (e.ok) { K.active[k] = { r: e.r, from: h, n: title, at: Date.now(), src: new Set(own.map(s => s.pid)).size, pub: S.filter(s => s.by === 'pub').length, by, why, ...c }; n++; log({ k, ok: 1, n: title, why, by, ...c }); } else { K.tried[h] = 1; log({ k, ok: 0, n: title, why: e.why, by, ...c }); }
     }
   } finally { busy = false; keep(); } if (again) { again = false; return n + await relearn(); } return n;
 }
@@ -46,5 +48,6 @@ export async function teach(P, id, { force = false } = {}) {
   const r = await smp.json(q, { modelTier: 'complex', cache: false }), S = T.parse(r, P); b.les = S; if (id === A().id && A().P === P || store.list.some(p => p.id === id)) await save(id, P); return { n: S.length };
 }
 export const setOn = v => { K.on = v ? 1 : 0; keep(); }, setRule = (k, v) => { if (v) delete K.off[k]; else K.off[k] = 1; keep(); };
-export const rules = () => [...new Set([...Object.keys(K.active), ...Object.keys(BASE).filter(k => !tpl(k))])].map(k => { const a = K.active[k], b = BASE[k], q = a || b; return { k, n: a?.n || (b && WORDS.find(w => w.id === k)?.n) || L.titleOf(k), r: a?.r || b, was: q.was, now: q.now, mine: !!a, src: a?.src, by: a?.by, why: a?.why, off: !!K.off[k], at: a?.at || 0 }; }).sort((a, b) => b.at - a.at || b.mine - a.mine);
+export const rules = () => [...new Set([...Object.keys(K.active), ...Object.keys(BASE).filter(k => !tpl(k))])].map(k => { const a = K.active[k], b = BASE[k], q = a || b; return { k, n: a?.n || (b && WORDS.find(w => w.id === k)?.n) || L.titleOf(k), r: a?.r || b, was: q.was, now: q.now, mine: !!a, src: a?.src, pub: a?.pub || 0, by: a?.by, why: a?.why, off: !!K.off[k], at: a?.at || 0 }; }).sort((a, b) => b.at - a.at || b.mine - a.mine);
+export const setPub = v => { K.pub = v ? 1 : 0; keep(); }, pull = async o => K.on && K.pub !== 0 ? M.pull(o) : 0, market = () => ({ can: M.can(), on: K.pub !== 0, n: M.count() });
 export { K };
