@@ -4,4 +4,5 @@ export const CSS = `
 .as-l{display:grid;gap:4px}.as-l button{display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;min-height:46px;padding:8px 12px;border-radius:12px;background:var(--soft)}.as-l button[aria-pressed=true]{outline:2px solid var(--red)}.as-l b{font-weight:600}.as-l small{color:var(--mut);white-space:nowrap}
 .as-s .btns .btn{flex:1 1 auto}.as-s input[type=range]{width:100%}.as-r{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}.as-r .btn{padding:8px 4px}
 .as-t{display:grid;gap:8px}.as-t button{text-align:left;min-height:56px;padding:10px 14px;border-radius:14px;background:var(--soft);display:grid}.as-t button small{color:var(--mut)}.as-t button.go{background:var(--redbg);color:#fff}.as-t button.go small{color:#fffc}
+.as-w .as-pv img{width:100%;max-height:44vh;object-fit:contain;border-radius:14px;background:var(--soft);display:block}.as-w [role=status]{margin:12px 0}
 `;

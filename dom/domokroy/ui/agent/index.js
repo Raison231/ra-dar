@@ -26,7 +26,9 @@ new MutationObserver(hide).observe(document.documentElement, { attributes: true,
 // ---------- значок: нажать или перетащить ----------
 function seat() {
   const p = mem.get('pos', null), px = v => Math.round(v) + 'px';
-  if (phone.matches) for (const e of [pan, bar]) { e.style.left = ''; if (!p) orb.style.cssText = ''; }
+  if (phone.matches) { for (const e of [pan, bar]) e.style.left = ''; if (!p) orb.style.cssText = '';
+    // Лента каталога оказалась под значком: встаём над ней, чтобы плитки нажимались
+    if (!p) for (const e of document.querySelectorAll('#dock,[data-sh=dock],.pf-c')) { const r = e.getBoundingClientRect(); if (r.height > 40 && r.top > 160 && r.top < innerHeight - 70 && r.bottom > innerHeight - 122) { orb.style.bottom = px(Math.max(72, innerHeight - r.top + 10)); break; } } }
   // На компьютере значок стоит в правом нижнем углу сцены: там нет ни каталога, ни настроек
   else { const r = [...document.querySelectorAll('canvas')].map(c => c.getBoundingClientRect()).filter(q => q.width > 420 && q.height > 180 && q.bottom > 200 && q.bottom < innerHeight + 40 && q.top >= 0).sort((a, b) => b.width * b.height - a.width * a.height)[0], on = !!r, R = on ? Math.min(r.right, innerWidth) : innerWidth; if (!p) { orb.style.left = px(R - 60); orb.style.right = 'auto'; orb.style.bottom = px(on ? Math.max(16, innerHeight - r.bottom + 14) : 16); } for (const e of [pan, bar]) e.style.left = px(p?.l ? 16 : Math.max(16, R - 406)); }
   pan.style.setProperty('--ox', p?.l ? '10%' : '90%'); if (!p) return;
@@ -88,6 +90,6 @@ R.addEventListener('click', e => { const b = e.target.closest('button'); if (!b)
 bar.onclick = e => { if (!job && !e.target.closest('button')) { idle(true); openAgent(); } };
 addEventListener('pointerdown', e => { if (open && !job && phone.matches && !e.composedPath().includes(host)) shut(); });
 addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.code === 'KeyJ') { e.preventDefault(); open ? shut() : openAgent(); } });
-$('[data-k=snd]').setAttribute('aria-pressed', loud); $('[data-k=snd]').hidden = !window.speechSynthesis; bar.inert = true; seat(); { const v = document.querySelector('#view'), again = () => !drag && seat(); v && new ResizeObserver(again).observe(v); addEventListener('resize', again); addEventListener('hashchange', () => { setTimeout(again, 350); setTimeout(again, 1400); }); } raise(); if (!mem.get('met', 0)) { mem.set('met', 1); setTimeout(() => orb.classList.add('hi'), 2500); }
+$('[data-k=snd]').setAttribute('aria-pressed', loud); $('[data-k=snd]').hidden = !window.speechSynthesis; bar.inert = true; seat(); { const v = document.querySelector('#view'), again = () => !drag && seat(); v && new ResizeObserver(again).observe(v); addEventListener('resize', again); let tm = 0; const soon = () => { clearTimeout(tm); tm = setTimeout(again, 160); }; for (const n of ['scroll', 'pointerup', 'transitionend']) document.addEventListener(n, soon, { capture: true, passive: true }); addEventListener('hashchange', () => { setTimeout(again, 350); setTimeout(again, 1400); setTimeout(again, 4000); }); } raise(); if (!mem.get('met', 0)) { mem.set('met', 1); setTimeout(() => orb.classList.add('hi'), 2500); }
 SAY.registerAgent?.({ ask: (text, ctx) => ctx?.photo || ctx?.scope ? null : planFor(text) });
 window.__agent = { open: openAgent, send, tools: T, get busy() { return !!job; } };

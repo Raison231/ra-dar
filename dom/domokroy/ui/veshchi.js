@@ -3,6 +3,8 @@ import * as T from '../lib/three.module.min.js';
 import { attach, fresh } from './assets/house.js';
 import { library, asset, pickThing, fromFile, tile, css, esc } from './assets/library.js';
 import * as TH from '../engine/assets/things.js';
+import { toGame } from './assets/send.js';
+import { thumb as thingPic } from './assets/node.js';
 import { store, save as saveProject, listOf, projectsApi } from './store.js';
 import { openSheet } from './shell.js';
 export const TABS = [['veshchi', 'Мои вещи']];
@@ -52,6 +54,8 @@ const ACT = {
   floor(k) { const w = TH.where(cur(), B()), l = TH.levels(B(), w.x, w.z), y = k > 0 ? l.find(v => v > w.y + 300) : l.filter(v => v < w.y - 300).at(-1); if (y == null) return ctx.toast(k > 0 ? 'Выше пола над этим местом нет' : 'Ниже опоры нет'); commit(() => TH.move(P(), sel, { y, step: 20 }, B())); look(sel); },
   copy() { commit(() => { sel = TH.copy(P(), sel, B()).id; }); }, del() { commit(() => { TH.remove(P(), sel); sel = null; }); }, pin() { const q = cur(); commit(() => { if (q.pin) { delete q.pin; TH.place(P(), B(), q); } else q.pin = 1; }); },
   edit, async swap() { const a = await pickThing({ title: 'Чем заменить' }); if (a && el) commit(() => { TH.swap(P(), sel, a); TH.move(P(), sel, {}, B()); }); }, async more() { const a = await pickThing({}); if (a && el) addThing(a); }, home() { send(); },
+  game() { const a = P().things.assets[cur().a]; toGame(a.kind, a, { src: a.src, name: a.name, cover: () => thingPic(a, 480, 320) }); },
+  gamehouse() { const q = sel; sel = null; paint(); const c = V.cam.position.clone(), t = V.c.target.clone(); V.fit(); const pic = V.shot(480, 320, 'image/webp'); V.cam.position.copy(c); V.c.target.copy(t); V.c.update(); sel = q; paint(); toGame('house', P(), { src: H().id, name: P().name, cover: pic, opts: { things: false } }); },
 };
 function onClick(e) { const b = e.target.closest('button'); if (!b) return; if (b.dataset.ref) return busy(() => addThing(asset(b.dataset.ref))); const a = ACT[b.dataset.a]; if (a) { e.stopPropagation(); a(b.dataset.k); } }
 let s0 = null; function onInput(e) { const k = e.target.dataset.s; if (!k || !cur()) return; s0 ??= shot(); const v = +e.target.value, w = TH.where(cur(), B()); if (k === 'rot') TH.move(P(), sel, { rot: v }, B()); if (k === 'k') TH.move(P(), sel, { k: v / 100 }, B()); if (k === 'y') { const g = TH.support(P(), B(), w.x, w.z, w.y + 1, sel).y; TH.move(P(), sel, { y: g + v }, B()); } const o = e.target.closest('.row').querySelector('output'); if (o) o.textContent = nf(v) + e.target.dataset.u; L.touch(sel); outline(); }
@@ -81,8 +85,9 @@ function side() {
     <div class="btns" style="margin-bottom:10px"><button class="btn" data-a="floor" data-k="1">Этажом выше</button><button class="btn" data-a="floor" data-k="-1">Ниже</button></div>
     ${a.kind === 'mesh' ? `<div class="row"><label for="ask">Размер<output>${nf(o.k * 100)} %</output></label><input type="range" id="ask" data-s="k" data-u=" %" min="10" max="300" step="5" value="${Math.round(o.k * 100)}"></div>` : ''}
     ${a.kind !== 'cars' ? `<button class="btn" data-a="pin" aria-pressed="${!!q.pin}" style="width:100%;margin-bottom:10px">${q.pin ? 'Поставить на пол' : 'Повесить на высоте'}</button>${q.pin ? `<div class="row"><label for="asy">Высота от пола<output>${nf(Math.max(0, o.y - g))} мм</output></label><input type="range" id="asy" data-s="y" data-u=" мм" min="0" max="2600" step="10" value="${Math.max(0, Math.round(o.y - g))}"></div>` : ''}` : ''}
-    <button class="btn go" data-a="edit" style="width:100%;margin-bottom:8px">${a.kind === 'cars' ? 'Открыть в «Технике»' : 'Открыть в «Предметах»'}</button><div class="btns"><button class="btn" data-a="copy">Копия</button><button class="btn" data-a="swap">Заменить</button><button class="btn" data-a="del">Убрать</button></div></div>`; }
+    <button class="btn go" data-a="edit" style="width:100%;margin-bottom:8px">${a.kind === 'cars' ? 'Открыть в «Технике»' : 'Открыть в «Предметах»'}</button><div class="btns"><button class="btn" data-a="copy">Копия</button><button class="btn" data-a="swap">Заменить</button><button class="btn" data-a="del">Убрать</button></div><button class="btn" data-a="game" style="width:100%;margin-top:8px">В игру Weekend</button></div>`; }
   h += `<div data-open><h2>${A.length ? 'Стоит в проекте' : 'Ваш дом, ваши вещи'}</h2>${A.length ? `<div class="as-l">${A.map(x => `<button data-a="pick" data-k="${x.place.id}" aria-pressed="${x.place.id === sel}"><b>${esc(x.asset.name)}</b><small>${x.place.mod ? 'в доме' : 'на участке'}</small></button>`).join('')}</div>` : '<p class="note">Нажмите на машину или предмет внизу. Машина встанет у дома, предмет внутри. Дальше их можно двигать прямо в сцене.</p>'}</div>`;
+  h += '<button class="btn" data-a="gamehouse" style="width:100%;margin-top:12px">Весь дом в игру Weekend</button>';
   e.innerHTML = h; e.scrollTop = o ? 0 : y;
 }
 function paint() { if (!el) return; L.set(P(), B(), { fix: false }); outline(); hud(); side(); }

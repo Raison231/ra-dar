@@ -88,7 +88,9 @@ const need = (v, m) => { if (!v) throw bad(404, m); return v; };
 const mime = b => b[0] === 0xff && b[1] === 0xd8 ? 'image/jpeg' : b.subarray(0, 4).toString('latin1') === '\x89PNG' ? 'image/png' : b.subarray(0, 4).toString('latin1') === 'RIFF' && b.subarray(8, 12).toString('latin1') === 'WEBP' ? 'image/webp' : '';
 /* проект чужого человека открывается в чужом браузере: убираем из строк и ключей всё, из чего собирается разметка */
 const SWAP = { '<': '‹', '>': '›', '"': '″', "'": '’', '`': '’' };
-const clean = (v, d = 0) => { if (d > 60) throw bad(400, 'Слишком сложный проект'); if (typeof v === 'string') return v.replace(/[<>"'`]/g, c => SWAP[c]).replace(/javascript:/gi, ''); if (Array.isArray(v)) return v.map(x => clean(x, d + 1)); if (v && typeof v === 'object') { const o = {}; for (const [k, x] of Object.entries(v)) if (k !== '__proto__' && k !== 'constructor' && k !== 'prototype') o[clean(k)] = clean(x, d + 1); return o; } return v; };
+/* просьбы человека к нейросети (P.variants, P.learn, договор learn.md) наружу не выходят */
+const secret = (k, x) => !!x && typeof x === 'object' && !Array.isArray(x) && (k === 'learn' || (k === 'variants' && 'cur' in x));
+const clean = (v, d = 0) => { if (d > 60) throw bad(400, 'Слишком сложный проект'); if (typeof v === 'string') return v.replace(/[<>"'`]/g, c => SWAP[c]).replace(/javascript:/gi, ''); if (Array.isArray(v)) return v.map(x => clean(x, d + 1)); if (v && typeof v === 'object') { const o = {}; for (const [k, x] of Object.entries(v)) if (k !== '__proto__' && k !== 'constructor' && k !== 'prototype' && !secret(k, x)) o[clean(k)] = clean(x, d + 1); return o; } return v; };
 const intOf = (v, a, b, d = 0) => { if (v == null || v === '') return d; const n = Math.trunc(Number(v)); return Number.isFinite(n) ? Math.max(a, Math.min(b, n)) : d; };
 
 /* ---------- баллы: запись в журнале и баланс меняются вместе ---------- */

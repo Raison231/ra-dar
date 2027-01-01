@@ -86,7 +86,7 @@
 
   /* готовые модели GLB для игры Weekend и карты; повтор с тем же src заменяет модель */
   const models = {
-    async save({ glb, cover, ...d }) { const f = glb.type === 'model/gltf-binary' ? glb : new Blob([glb], { type: 'model/gltf-binary' }), m = await media.upload(f, { name: (d.name || 'model') + '.glb', onProgress: d.onProgress }); delete d.onProgress; return call('POST', '/models', { ...d, media: m.id, cover }, { timeout: 40000 }); },
+    async save({ glb, far, cover, ...d }) { const bin = x => x.type === 'model/gltf-binary' ? x : new Blob([x], { type: 'model/gltf-binary' }), fr = far ? (await media.upload(bin(far), { name: 'far.glb' })).id : undefined, f = glb.type === 'model/gltf-binary' ? glb : new Blob([glb], { type: 'model/gltf-binary' }), m = await media.upload(f, { name: (d.name || 'model') + '.glb', onProgress: d.onProgress }); delete d.onProgress; return call('POST', '/models', { ...d, media: m.id, far: fr, cover }, { timeout: 40000 }); },
     list: async () => (await call('GET', '/models')).list, lib: async () => (await call('GET', '/models/lib')).list, remove: id => call('DELETE', '/models/' + E(id))
   };
   /* единый аккаунт с Weekend: согласие человек даёт на сайте игры, state не даёт подсунуть чужой вход */
