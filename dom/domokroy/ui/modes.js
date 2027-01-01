@@ -11,6 +11,7 @@ export const MODES = [
   { id: 'veshchi', n: 'Мои вещи', src: './veshchi.js', key: 'things', stay: 1, scene: './assets/house.js', on: 1 },
   { id: 'uchastok', n: 'Участок', src: './yard/index.js', key: 'yard', stay: 1, stage: 1, scene: './yard/scene.js', on: 1 },
   { id: 'postroyki', n: 'Постройки', src: './outbuild/index.js', key: '_out', stage: 1, on: 1 },
+  { id: 'podzemnoe', n: 'Под землёй', src: './under/index.js', key: '_under', stage: 1, on: 1 },
   { id: 'elektrika', n: 'Электрика', src: './seti/power.js', key: 'seti', stage: 1, on: 1 },
   { id: 'voda', n: 'Вода', src: './seti/water.js', key: 'seti', stage: 1, on: 1 },
   { id: 'ceny', n: 'Цены', src: './prices/index.js', key: 'ceny', stage: 1, on: 1 },

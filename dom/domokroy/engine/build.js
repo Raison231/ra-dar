@@ -108,7 +108,7 @@ export function build(project, { only = null, marks, mods: pick = null } = {}) {
   if (box[0] > box[3]) box.splice(0, 6, -3000, 0, -3000, 3000, 3000, 3000);
   parts.sort((a, b) => a.stage - b.stage || 0); parts.forEach((p, i) => p.i = i); const md = mods.map((m, i) => m || { ops: { header: [], stud: [], joist: [], rafter: [] }, fam: ms[i].fam, p: ms[i].p, cx: [0, 0], skip: 1 });
   const groups = mark(parts, marks);
-  const pits = parts.filter(p => p.pit).map(pitOf); if (pits.length) ms.pads.pits = pits; // ямы под подземными помещениями: сцена вырезает над ними землю
+  const pits = parts.filter(p => p.pit === 1).map(pitOf); if (pits.length) ms.pads.pits = pits; // ямы под подземными помещениями: сцена вырезает над ними землю
   return { site: project.site, parts, pads: ms.pads, T: ms.T, items: mergeItems(items), groups, warnings, holes, env, walls, mods: md, stats: stats(parts, env, md, box) };
 }
 const pitOf = p => { const V = [...new Map(solid(p.g).verts.map(v => [Math.round(v[0] / 5) + ',' + Math.round(v[2] / 5), [v[0], v[2]]])).values()], c = [0, 1].map(i => V.reduce((s, v) => s + v[i], 0) / V.length), e = V.map((v, i) => V.map((w, k) => k > i ? [Math.hypot(w[0] - v[0], w[1] - v[1]), w[0] - v[0], w[1] - v[1]] : null)).flat().filter(Boolean).sort((a, b) => a[0] - b[0])[0], a = Math.atan2(e[2], e[1]), C = Math.cos(a), N = Math.sin(a); return { x: c[0], z: c[1], c: C, s: N, hw: Math.max(...V.map(v => Math.abs((v[0] - c[0]) * C + (v[1] - c[1]) * N))), hd: Math.max(...V.map(v => Math.abs(-(v[0] - c[0]) * N + (v[1] - c[1]) * C))) }; };
