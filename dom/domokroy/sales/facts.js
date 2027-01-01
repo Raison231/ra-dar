@@ -103,4 +103,4 @@ export const prices = (f, markup = f.markup) => f.tiers.map(({ cost, ...t }) => 
 // Проект для публикации: без себестоимости, своих цен, наценки и рабочих заметок продавца
 export function clean(d) { const { prices, cost, ledger, sales, refText, film, films, ...r } = structuredClone(d); void films; void prices; void ledger; void sales; void refText; void film; if (cost?.crew) r.crew = cost.crew; return r; }
 // Открыть вторую наценку нельзя: наружу уходят только готовые цены
-export function pub(d, f, sale = {}) { const { markup, ...s } = sale; return { v: 1, kind: f.kind, name: s.title || f.name, project: clean(d), sale: s, prices: prices(f, markup ?? f.markup), at: Date.now() }; }
+export function pub(d, f, sale = {}) { const { markup, base, ...s } = sale; void base; return { v: 1, kind: f.kind, name: s.title || f.name, project: clean(d), sale: s, prices: prices(f, markup ?? f.markup), at: Date.now() }; }

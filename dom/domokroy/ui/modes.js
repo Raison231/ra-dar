@@ -7,7 +7,7 @@ export const MODES = [
   { id: 'veshchi', n: 'Мои вещи', src: './veshchi.js', key: 'things', stay: 1, scene: './assets/house.js', on: 1 },
   { id: 'uchastok', n: 'Участок', src: './yard/index.js', key: 'yard', stay: 1, stage: 1, scene: './yard/scene.js', on: 0 },
   { id: 'syomka', n: 'Съёмка', src: './film.js', key: 'films', stay: 1, on: 0 },
-  { id: 'proekt', n: 'Страница проекта', src: './sales.js', key: 'sales', on: 0 },
+  { id: 'proekt', n: 'Страница проекта', src: './sales.js', key: 'sales', stay: 1, on: 1 },
 ];
 // Поля проекта, у которых своя история: отмена в «Домах» их не откатывает
 export const KEEP = MODES.map(m => m.key);
