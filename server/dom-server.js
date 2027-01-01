@@ -444,8 +444,9 @@ async function handle(req, res) {
     if (!e.http) console.error('dom', req.method, req.url.split('?')[0], e); if (!res.headersSent) json(res, e.http || 500, { error: e.http ? e.message : 'Ошибка сервера', ...(e.x || {}) }); else res.end(); req.resume(); }
 }
 (async () => {
-  const stats = require('./dom-stats'), ai = require('./dom-ai'); await DB.open(DB_PATH, SCHEMA + stats.SCHEMA + ai.SCHEMA); await stats({ DB, one, rows: all, run, route, A, json, body, clip, limited, ipOf, uidOfToken });
+  const stats = require('./dom-stats'), ai = require('./dom-ai'), perf = require('./dom-perf'); await DB.open(DB_PATH, SCHEMA + stats.SCHEMA + ai.SCHEMA + perf.SCHEMA); await stats({ DB, one, rows: all, run, route, A, json, body, clip, limited, ipOf, uidOfToken });
   ai({ DB, one, all, run, kv, kvSet, U, G, A, json, body, bad, line, guard, ipOf, intOf, userOf });
+  await perf({ one, rows: all, run, route, A, json, body, clip, limited, ipOf });
   DB.backup().catch(e => console.error('dom: копия базы', e.message));
   const srv = http.createServer(handle); srv.requestTimeout = 120000;
   srv.listen(+process.env.DOM_PORT || 0, '127.0.0.1', () => { const port = srv.address().port; if (process.send) process.send({ port }); else console.log(`Дом API: http://127.0.0.1:${port}  база: ${DB.kind}`); });

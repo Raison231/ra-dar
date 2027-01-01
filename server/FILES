@@ -35,3 +35,4 @@ dom-ai.js
 dom-geo.js
 dom-voice.js
 dom-common.js
+dom-perf.js
