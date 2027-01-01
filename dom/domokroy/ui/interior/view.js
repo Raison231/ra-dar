@@ -49,7 +49,7 @@ export class Scene3 {
   }
   // Вещи из «Моих вещей»: общий слой проекта, здесь только показ. Верхний этаж прячется вместе с домом
   setThings() { if (!this.P.things?.list?.length && !this.things) return; this.things ||= new Things(this.s, { onReady: () => { this.seeThings(); this.mark(1); } }); this.things.set(this.P, this.B); this.seeThings(); }
-  seeThings() { if (!this.things) return; const up = this.S.levels[this.lv + 1], y = this.mode === 'walk' || !up ? 1e9 : (up.Y - 300) * S; for (const o of this.things.m.values()) o.box.visible = o.box.position.y < y; }
+  seeThings() { if (!this.things) return; const up = this.S.levels.filter(l => l.Y > this.S.levels[this.lv].Y + 1000).sort((a, b) => a.Y - b.Y)[0], y = this.mode === 'walk' || !up ? 1e9 : (up.Y - 300) * S; for (const o of this.things.m.values()) o.box.visible = o.box.position.y < y; }
   site() { const s = this.P.site || {}; return { ...s, hour: this.hour, sky: this.sky || s.sky, light: undefined }; }
   setHour(h, sky) { this.hour = h; if (sky !== undefined) this.sky = sky; if (!this.B) return; this.env.set(this.site(), this.B.stats.box, this.B.pads || []); this.env.lamp.visible = false; W.uNight.value = this.env.night; this.mark(1); }
   setLevel(f) {

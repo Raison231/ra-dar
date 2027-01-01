@@ -1,7 +1,7 @@
 // «Где купить»: лист с магазинами и поставщиками рядом, добавка к карточке любой детали, форма заявки. Общее для «Цен» и «Комплектов».
 import { openSheet } from '../shell.js';
 import { shopLinks, refUrl, COUNTRIES, CN } from '../../engine/prices/shops.js';
-import { catOf, textOf, offers, known } from '../../engine/prices/match.js';
+import { catOf, textOf, offers, alike, known } from '../../engine/prices/match.js';
 import { MATS } from '../../engine/catalog.js';
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])), nf = (v, d = 0) => Number(v).toLocaleString('ru-RU', { maximumFractionDigits: d });
 export const ev = (n, v) => { try { window.DOMP?.ev?.(n, v); } catch { /* без аналитики */ } };
@@ -27,12 +27,12 @@ export async function openBuy(q, P) {
   const draw = () => {
     const L = shopLinks({ cats, text, c: H.c, city: H.n }), any = L.some(l => l.ref);
     box.innerHTML = `<div><h2>${esc(q.title)}</h2>${q.qty ? `<p class="note">${esc(q.qty)}</p>` : ''}</div>${q.price ? `<div class="by-p"><b>${esc(q.price)}</b><span class="note">${esc(q.note || 'ориентир, цену назовёт магазин')}</span></div>` : ''}
-    ${off?.list.length ? `<div><h3>Цены, которые мы нашли ${CN[H.c]}</h3><ul class="by-l">${off.list.slice(0, 4).map(o => { const r = refUrl(o.o.url); return `<li><a href="${esc(r.url)}" target="_blank" rel="noopener${r.ref ? ' sponsored' : ''}" data-shop="price"><span>${esc(o.o.shop || off.S.places?.find(p => p.id === o.o.place)?.name || o.o.item)}<small>${esc(o.o.item)}, ${esc(date(o.o.srcAt || o.o.at))}</small></span><b>${nf(o.o.price, 2)}${o.o.max ? '–' + nf(o.o.max, 2) : ''} ${esc({ GEL: '₾', RUB: '₽', BYN: 'Br' }[o.o.cur] || o.o.cur)}${UN[o.o.unit] ? ' за ' + UN[o.o.unit] : ''}</b></a></li>`; }).join('')}</ul></div>` : ''}
+    ${off?.list.length ? `<div><h3>${off.like ? `Похожее в магазинах ${CN[H.c]}` : `Цены, которые мы нашли ${CN[H.c]}`}</h3>${off.like ? '<p class="note">Это замена, а не та же вещь. В цену комплекта не входит, наличие уточните в магазине.</p>' : ''}<ul class="by-l">${off.list.slice(0, 4).map(o => { const r = refUrl(o.o.url); return `<li><a href="${esc(r.url)}" target="_blank" rel="noopener${r.ref ? ' sponsored' : ''}" data-shop="price"><span>${esc(off.like ? o.o.item : o.o.shop || off.S.places?.find(p => p.id === o.o.place)?.name || o.o.item)}<small>${esc(off.like ? o.o.shop || '' : o.o.item)}, ${esc(date(o.o.srcAt || o.o.at))}</small></span><b>${nf(o.o.price, 2)}${o.o.max ? '–' + nf(o.o.max, 2) : ''} ${esc({ GEL: '₾', RUB: '₽', BYN: 'Br' }[o.o.cur] || o.o.cur)}${UN[o.o.unit] ? ' за ' + UN[o.o.unit] : ''}</b></a></li>`; }).join('')}</ul></div>` : ''}
     <div><h3>Магазины</h3>${countrySeg('data-byc')}<ul class="by-l">${L.map(l => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener${l.ref ? ' sponsored' : ''}" data-shop="${l.id}"><span>${esc(l.n)}${BADGE(l.ref)}</span>${OUT}</a></li>`).join('')}</ul></div>
     ${box.near ? `<ul class="by-l"><li><button class="go" data-near><span>Производства и склады рядом${H.n ? `<small>от города ${esc(H.n)}</small>` : ''}</span>${PIN}</button></li></ul>` : ''}
     ${any ? '<p class="note">С покупки по партнёрской ссылке магазин может заплатить нам комиссию. Для вас цена та же.</p>' : ''}`;
   };
-  const real = async () => { const S = q.mat && known(q.mat) ? await sup() : null, r = S && offers(S, q.mat, { c: H.c, city: H.n, rate: P?.rate || 31.95 }); off = r ? { ...r, S } : null; draw(); };
+  const real = async () => { const S = q.mat ? known(q.mat) ? await sup() : null : await sup(), r = S && !q.mat ? alike(S, q.title, { c: H.c }) : S && offers(S, q.mat, { c: H.c, city: H.n, rate: P?.rate || 31.95 }); off = r ? { ...r, S } : null; draw(); };
   box.addEventListener('click', async e => { const c = e.target.closest('[data-byc]'); if (c) { setCountry(c.dataset.byc); return real(); } const a = e.target.closest('[data-shop]'); if (a) ev('buy:click', a.dataset.shop); if (e.target.closest('[data-near]')) { const m = await import('../suppliers/open.js'); sh.close(); m.openNear({ title: q.title, mat: q.mat, cats: cats.map(k => KNOWN.includes(k) ? k : MAPC[k] || 'hyper'), qty: q.qty }); } });
   draw(); real(); import('../suppliers/open.js').then(m => { if (m.openNear) { box.near = 1; draw(); } }).catch(() => {}); ev('buy:open', cats[0]);
 }

@@ -2,9 +2,10 @@
 // Комната: { f этаж, n имя, x, z, w, d в мм от левого заднего угла, u назначение, o: 1 — открыта к соседней комнате с o: 1 }
 import { add, sub, mul, dist, norm, beam, plate, bbox2, tiles } from './geom.js';
 import { makeWall, buildWall, T } from './walls.js';
-import { ROOFS, isSlab } from './catalog.js';
+import { ROOFS, CLADS, isSlab } from './catalog.js';
 import { lineLoad, baseSys } from './loads.js';
 import { pileAt, railing, porch } from './foundation.js';
+import { skinOf } from './portico.js';
 
 const UP = [0, 1, 0], X = [1, 0, 0], Z = [0, 0, 1], FX = [1, 0, 0], FY = [0, 0, -1], E = 1.5;
 const flat = (poly, y, t) => plate([0, y, 0], FX, FY, poly.map(([x, z]) => [x, -z]), t);
@@ -15,17 +16,23 @@ export function roomsOf(p) {
   const R = p.rooms || [], W0 = Math.max(...R.map(r => r.x + r.w)), L0 = Math.max(...R.map(r => r.z + r.d)), kx = p.W / W0, kz = p.L / L0, r1 = v => Math.round(v / 10) * 10;
   const fit = R.map((r, i) => { const x = r1(r.x * kx), z = r1(r.z * kz); return { ...r, i, x, z, w: r1((r.x + r.w) * kx) - x, d: r1((r.z + r.d) * kz) - z }; }), out = [];
   for (let f = 0; f < (p.floors || 1); f++) { const l = fit.filter(r => (r.f || 0) === f); out.push(...(l.length ? l : out.filter(r => r.f === f - 1).map(r => ({ ...r, f })))); }
+  if (p.found === 'basement') out.push(...fit.filter(r => r.f === -1));
   return out;
 }
+// Отделка по частям: p.clads = { front, back, left, right, up }, up — этажи выше первого
+export const cladAt = (p, side, f) => { const c = p.clads, k = c && ((f > 0 && c.up) || c[side]); return CLADS[k] ? k : p.clad; };
+// Подвал с комнатами: толщина его стен, высота от пола до низа балок, отметка пола от верха фундамента
+export const BW = 300, hasBase = p => p.found === 'basement' && !!p.rooms?.some(r => r.f === -1), baseH = p => (p.bh || 2400) + 217, floorsOf = p => [...Array(p.floors || 1).keys(), ...(hasBase(p) ? [-1] : [])];
 // Перегородки этажа: общие стороны комнат. Стена поперёк всего дома держит балки
 export function lay(p) {
-  const R = roomsOf(p), D = p.D, out = [];
-  for (let f = 0; f < (p.floors || 1); f++) {
+  const R = roomsOf(p), out = [];
+  for (const f of floorsOf(p)) {
+    const D = f < 0 ? BW : p.D, Db = f < 0 ? 200 : 145, Dn = f < 0 ? 100 : 95;
     const F = R.filter(r => r.f === f), find = (c0, s0, c1, s1) => { // c — координата линии, s — вдоль неё
       const S = []; for (const a of F) for (const b of F) { if (Math.abs(a[c0] + a[c1] - b[c0]) > E || a.o && b.o) continue; const lo = Math.max(a[s0], b[s0]), hi = Math.min(a[s0] + a[s1], b[s0] + b[s1]); if (hi - lo > 200) S.push({ c: b[c0], a: lo, b: hi }); } return S.sort((q, w) => q.c - w.c || q.a - w.a); };
     const join = (S, ok) => { const o = []; for (const s of S) { const l = o[o.length - 1]; if (l && Math.abs(l.c - s.c) < E && s.a - l.b < E && ok(s.c, s.a)) l.b = Math.max(l.b, s.b); else o.push({ ...s }); } return o; };
-    const xs = join(find('z', 'x', 'd', 'w'), () => true).map(s => ({ ...s, ax: 'x', bear: s.b - s.a > p.W * .9, D: s.b - s.a > p.W * .9 ? 145 : 95 }));
-    const zs = join(find('x', 'z', 'w', 'd'), (c, z) => !xs.some(w => Math.abs(w.c - z) < E && w.a <= c && w.b >= c)).map(s => ({ ...s, ax: 'z', bear: 0, D: 95 }));
+    const xs = join(find('z', 'x', 'd', 'w'), () => true).map(s => ({ ...s, ax: 'x', bear: s.b - s.a > p.W * .9, D: s.b - s.a > p.W * .9 ? Db : Dn }));
+    const zs = join(find('x', 'z', 'w', 'd'), (c, z) => !xs.some(w => Math.abs(w.c - z) < E && w.a <= c && w.b >= c)).map(s => ({ ...s, ax: 'z', bear: 0, D: Dn }));
     for (const w of xs) { w.a = Math.max(w.a, D + 13); w.b = Math.min(w.b, p.W - D - 13); }
     for (const w of zs) { const at = v => xs.find(q => Math.abs(q.c - v) < E && q.a < w.c + E + D && q.b > w.c - E - D), a = at(w.a), b = at(w.b); w.a = a ? a.c + a.D / 2 + 25 : Math.max(w.a, D + 13); w.b = b ? b.c - b.D / 2 - 25 : Math.min(w.b, p.L - D - 13); }
     [...xs, ...zs, ...(p.walls || []).filter(w => (w.f || 0) === f).map(w => ({ ...w, bear: 0, D: 95 }))].filter(w => w.b - w.a > 300).forEach((w, i) => out.push({ ...w, f, side: 'wP' + (i + 1) }));
@@ -39,16 +46,16 @@ const spansOf = (p, l) => { const q = [0, ...l, p.L]; return q.slice(1).map((v, 
 export const flatUp = p => { const k = Math.tan(2 * Math.PI / 180), y0 = p.H - p.D * k; return z => y0 + z * k; };
 
 export function partitions(ctx, m, f, y, last) {
-  const p = m.p, all = lay(p), L = all.filter(w => w.f === f), up = flatUp(p), fl = p.form === 'flat', above = (p.floors || 1) - 1 - f, lines = L.filter(w => w.bear).map(w => w.c), sh = ctx.ops.shear ||= { x: 0, z: 0 };
+  const p = m.p, all = lay(p), L = all.filter(w => w.f === f), up = flatUp(p), fl = p.form === 'flat', above = (p.floors || 1) - 1 - f, bs = f < 0, HF = bs ? baseH(p) : p.H, lines = L.filter(w => w.bear).map(w => w.c), sh = ctx.ops.shear ||= { x: 0, z: 0 };
   for (const q of L) {
     const xw = q.ax === 'x', U = xw ? X : Z, O = xw ? [0, y, q.c + q.D / 2] : [q.c - q.D / 2, y, 0], i = lines.indexOf(q.c), nb = [i ? lines[i - 1] : 0, i < lines.length - 1 ? lines[i + 1] : p.L], trib = q.bear ? (nb[1] - nb[0]) / 2 : 0;
-    const hz = v => last && fl ? xw ? up(q.c - q.D / 2) : up(v) - 15 : p.H - (q.bear ? 0 : 5), ql = q.bear ? lineLoad(p, ctx.Sg ?? 1, trib, above) + (last ? 0 : 0) : .5, id = `f${f}-${q.side}`, nh = ctx.ops.header.length, np = ctx.parts.length, ne = ctx.env.length, ni = ctx.items.length;
-    const w = makeWall({ id, side: q.side, floor: f, O, U, outline: [[q.a, 0], [q.b, 0], [q.b, hz(q.b)], [q.a, hz(q.a)]], sys: 'frame', D: q.D, step: p.step, stage: f ? 5 : 3, clad: 'none', inner: false, insul: false, tint: 0, warn: s => ctx.warn(s), trib, q: ql, openings: m.openings.filter(o => o.wall === q.side && (o.floor || 0) === f) });
-    buildWall(ctx, w); ctx.env.length = ne; if (!q.bear) ctx.ops.header.length = nh; const holes = (w.ops || []).map(o => [o.u0, o.v0, o.u1, o.v1]), out = q.bear ? 12 : 0;
+    const hz = v => last && fl ? xw ? up(q.c - q.D / 2) : up(v) - 15 : HF - (q.bear ? 0 : 5), ql = q.bear ? lineLoad(p, ctx.Sg ?? 1, trib, above) + (last ? 0 : 0) : .5, id = `f${f}-${q.side}`, nh = ctx.ops.header.length, np = ctx.parts.length, ne = ctx.env.length, ni = ctx.items.length;
+    const w = makeWall({ id, side: q.side, floor: f, O, U, outline: [[q.a, 0], [q.b, 0], [q.b, hz(q.b)], [q.a, hz(q.a)]], sys: bs ? q.bear ? 'mono' : 'gas' : 'frame', D: q.D, step: p.step, stage: bs ? q.bear ? 1 : 3 : f ? 5 : 3, clad: 'none', inner: false, insul: false, tint: 0, warn: s => ctx.warn(s), trib, q: ql, openings: m.openings.filter(o => o.wall === q.side && (o.floor || 0) === f) });
+    buildWall(ctx, w); ctx.env.length = ne; if (!q.bear) ctx.ops.header.length = nh; const holes = (w.ops || []).map(o => [o.u0, o.v0, o.u1, o.v1]), out = q.bear && !bs ? 12 : 0;
     ctx.parts.push(...ctx.parts.splice(np).filter(x => q.bear || x.layer !== 'skin').map(x => x.kind === 'item' && x.code === 'ДВ' ? { ...x, inner: 1 } : x)); void ni;
-    if (q.bear) { for (const s of tiles(w.outline, holes, 1220, 2440)) ctx.add({ wall: id, stage: f ? 5 : 3, code: 'ДФР', name: 'Диафрагма, фанера 12 мм, гвозди через 75 мм', mat: 'ply12', kind: 'sheet', layer: 'skin', g: plate(w.at(0, 0, -q.D - 12), U, UP, s, 12) }); ctx.parts.forEach((x, k) => { if (k >= np && x.wall === id && x.layer === 'skin' && x.mat === 'osb') { x.mat = 'ply12'; x.name = 'Диафрагма, фанера 12 мм, гвозди через 75 мм'; x.code = 'ДФР'; } }); }
+    if (q.bear && !bs) { for (const s of tiles(w.outline, holes, 1220, 2440)) ctx.add({ wall: id, stage: f ? 5 : 3, code: 'ДФР', name: 'Диафрагма, фанера 12 мм, гвозди через 75 мм', mat: 'ply12', kind: 'sheet', layer: 'skin', g: plate(w.at(0, 0, -q.D - 12), U, UP, s, 12) }); ctx.parts.forEach((x, k) => { if (k >= np && x.wall === id && x.layer === 'skin' && x.mat === 'osb') { x.mat = 'ply12'; x.name = 'Диафрагма, фанера 12 мм, гвозди через 75 мм'; x.code = 'ДФР'; } }); }
     if (p.inner) for (const n of [out, -q.D - 12.5 - out]) for (const s of tiles(w.outline, holes, 1200, 2500)) ctx.add({ wall: id, stage: 11, code: 'ГКЛ', name: 'Обшивка перегородки', mat: 'gyps', kind: 'sheet', layer: 'inner', g: plate(w.at(0, 0, n), U, UP, s, 12.5) });
-    if (p.insul) for (const s of tiles(w.outline, holes, 1200, 1e5)) ctx.add({ wall: id, stage: 8, code: 'УТ', name: 'Звукоизоляция перегородки', mat: 'wool', kind: 'fill', layer: 'insul', g: plate(w.at(0, 0, -q.D + 8), U, UP, s, q.D - 16) });
+    if (p.insul && !bs) for (const s of tiles(w.outline, holes, 1200, 1e5)) ctx.add({ wall: id, stage: 8, code: 'УТ', name: 'Звукоизоляция перегородки', mat: 'wool', kind: 'fill', layer: 'insul', g: plate(w.at(0, 0, -q.D + 8), U, UP, s, q.D - 16) });
     if (!f && q.bear) sh.x += Math.max(0, q.b - q.a - (w.ops || []).reduce((s, o) => s + o.W + 300, 0)) / 1000 * 2.4; // две диафрагмы с частым гвоздём против одной ОСП
   }
 }
@@ -73,11 +80,11 @@ export function flatRoof(ctx, p, yR, skin) {
 
 // Лестница в два марша с площадкой. Возвращает проём в перекрытии и функцию сборки
 export function uStair(p, f, H) {
-  const r = roomsOf(p).find(q => q.f === f && q.u === 'stair'); if (!r) return null; const D = p.D, xa = r.x < E ? D + 20 : r.x + 65, xb = r.x + r.w > p.W - E ? p.W - D - 20 : r.x + r.w - 65, za = r.z < E ? D + 20 : r.z + 90, zb = r.z + r.d > p.L - E ? p.L - D - 20 : r.z + r.d - 90, rot = r.d > r.w, [x0, x1, z0, z1] = rot ? [za, zb, xa, xb] : [xa, xb, za, zb]; // rot: марши вдоль дома, вход спереди
+  const r = roomsOf(p).find(q => q.f === f && q.u === 'stair'); if (!r) return null; const D = hasBase(p) ? Math.max(p.D, BW) : p.D, xa = r.x < E ? D + 20 : r.x + 65, xb = r.x + r.w > p.W - E ? p.W - D - 20 : r.x + r.w - 65, za = r.z < E ? D + 20 : r.z + 90, zb = r.z + r.d > p.L - E ? p.L - D - 20 : r.z + r.d - 90, rot = r.d > r.w, [x0, x1, z0, z1] = rot ? [za, zb, xa, xb] : [xa, xb, za, zb]; // rot: марши вдоль дома, вход спереди
   const n = 2 * Math.ceil(H / 2 / 178), rs = H / n, w = Math.min(1150, (z1 - z0 - 90) / 2), ld = Math.max(950, w), k = n / 2 - 1, g = Math.min(290, Math.max(240, (x1 - x0 - ld - 750) / k)), xe = x0 + ld + g * k, h = [x0 - 20, z0 - 20, xe + 30, z0 + 2 * w + 90]; // площадка в начале, вход в конце
   return { hole: rot ? [h[1], h[0], h[3], h[2]] : h, h, rot, ok: xe < x1 - 550 && w > 850, r, n, rs, w, g, k, x0, z0, ld, xe };
 }
-export function buildStair(ctx, s, y, H) {
+export function buildStair(ctx, s, y, H, next, yFoot = y) { // next: выше начинается следующий марш, проход к нему не закрываем
   const { rs, w, g, k, x0, z0, ld, xe, n, rot } = s, P = ([a, b, c]) => rot ? [c, b, a] : [a, b, c], X = rot ? [0, 0, 1] : [1, 0, 0], o = { stage: 11, layer: 'inner', kind: 'bar' }, bm = (a, b, ...q) => beam(P(a), P(b), ...q), yl = y + rs * n / 2, zA = z0 + w + 70, zB = z0, xs = x0 + ld;
   if (!s.ok) ctx.warn('Лестница не помещается в комнату: сделайте её длиннее или шире'); if (Math.abs(2 * rs + g - 630) > 45) ctx.warn(`Лестница: 2h+b = ${Math.round(2 * rs + g)} мм, норма 600–660`);
   const step = (x, yt, z) => ctx.add({ ...o, code: 'СТУ', name: 'Ступень', mat: 'larch', sec: [40, Math.round(g + 30)], g: bm([x, yt - 20, z], [x, yt - 20, z + w], X, 40, Math.round(g + 30)) });
@@ -87,10 +94,10 @@ export function buildStair(ctx, s, y, H) {
   for (const z of [zA + 30, zA + w - 75]) string(-1, xe, y + 40, z); for (const z of [zB + 30, zB + w - 75]) string(1, xs, yl, z);
   // площадка: рама, стойки, настил
   const zE = z0 + 2 * w + 70; for (const x of [x0 + 25, xs - 25]) ctx.add({ ...o, code: 'РМП', name: 'Рама площадки', mat: 'board', sec: [45, 195], g: bm([x, yl - 40 - 98, z0], [x, yl - 40 - 98, zE], UP, 45, 195) }); for (let i = 0; i <= 3; i++) { const z = z0 + 23 + (zE - z0 - 46) * i / 3; ctx.add({ ...o, code: 'РМП', name: 'Лага площадки', mat: 'board', sec: [45, 195], g: bm([x0 + 48, yl - 40 - 98, z], [xs - 48, yl - 40 - 98, z], UP, 45, 195) }); }
-  for (const x of [x0 + 50, xs - 50]) for (const z of [z0 + 50, zE - 50]) ctx.add({ ...o, code: 'СТП', name: 'Стойка площадки', mat: 'beamT', sec: [95, 95], g: bm([x, y, z], [x, yl - 40 - 195, z], X, 95, 95) });
+  for (const x of [x0 + 50, xs - 50]) for (const z of [z0 + 50, zE - 50]) ctx.add({ ...o, code: 'СТП', name: 'Стойка площадки', mat: 'beamT', sec: [95, 95], g: bm([x, yFoot, z], [x, yl - 40 - 195, z], X, 95, 95) });
   const m = Math.round(ld / 145); for (let i = 0; i < m; i++) ctx.add({ ...o, code: 'НПЛ', name: 'Доска площадки', mat: 'larch', sec: [40, Math.round(ld / m - 3)], g: bm([x0 + ld * (i + .5) / m, yl - 20, z0], [x0 + ld * (i + .5) / m, yl - 20, zE], X, 40, Math.round(ld / m - 3)) });
   const zr = zA - 35, rail = (A, B) => { const Lr = dist(A, B), q = Math.max(1, Math.ceil(Lr / 1100)), h = 950; for (let i = 0; i <= q; i++) { const a = add(A, mul(sub(B, A), i / q)); ctx.add({ ...o, code: 'СПЛ', name: 'Стойка перил лестницы', mat: 'larch', sec: [45, 45], g: bm(a, add(a, [0, h, 0]), X, 45, 45) }); } ctx.add({ ...o, code: 'ПРЛ', name: 'Поручень лестницы', mat: 'larch', sec: [45, 70], g: bm(add(A, [0, h + 20, 0]), add(B, [0, h + 20, 0]), UP, 70, 40) }); };
-  rail([xe - 60, y + rs, zr], [xs + 60, yl, zr]); const y2 = y + H; rail([xs + 40, yl + rs, zr], [xe - 60, y2, zr]); const zh = s.h[3] + 45, xh = s.h[2] + 45; rail([x0 + 40, y2, zh], [xh, y2, zh]); rail([xh, y2, zh], [xh, y2, zA + 0]);
+  rail([xe - 60, y + rs, zr], [xs + 60, yl, zr]); const y2 = y + H; rail([xs + 40, yl + rs, zr], [xe - 60, y2, zr]); const zh = s.h[3] + 45, xh = s.h[2] + 45; rail([x0 + 40, y2, zh], [xh, y2, zh]); if (!next) rail([xh, y2, zh], [xh, y2, zA + 0]);
 }
 
 // Балкон второго этажа перед фасадом: прогон на колоннах, лаги на стене и прогоне
@@ -202,10 +209,12 @@ export function spiral(ctx, p, b, y, H) {
 // Угловые столбики и пояс между этажами: закрывают торцы стен и перекрытия снаружи
 export function edging(ctx, p, y0, fh) {
   if (!p.clad || p.clad === 'none') return; const { W, L, H } = p, o = { stage: 10, layer: 'clad', kind: 'bar', trim: 1, mat: 'larch' }, n = p.floors || 1, up = flatUp(p), B = baysOf(p).filter(b => b.floors > 1);
-  for (const [x, z, sx, sz] of [[0, 0, -1, -1], [W, 0, 1, -1], [W, L, 1, 1], [0, L, -1, 1]]) for (let f = 0; f < n; f++) { const a = y0 + f * (H + fh) + (f ? 0 : 10), b = f < n - 1 ? y0 + (f + 1) * (H + fh) : y0 + f * (H + fh) + (z ? up(L) : up(0)) - 25; ctx.add({ ...o, code: 'УГС', name: 'Угловой столбик фасада', sec: [80, 80], g: beam([x + sx * 41, a, z + sz * 41], [x + sx * 41, b, z + sz * 41], X, 80, 80) }); }
-  if (baseSys(p.wall) !== 'log') for (const z of [0, L]) for (const x of [0, W - p.D]) for (let f = 0; f < n; f++) { const a = y0 + f * (H + fh) + (f ? 0 : 10), b = f < n - 1 ? y0 + (f + 1) * (H + fh) : y0 + f * (H + fh) + (z ? up(L) : up(0)) - 25, w = p.D / 2, bl = z && f < n - 1 && (p.balcony > 0 || B.length || p.bays?.length) ? 260 : 0; for (const k of [0, 1]) ctx.add({ ...o, code: 'НЩУ', name: 'Нащельник угла фасада', sec: [20, Math.round(w - 3)], g: beam([x + w * (k + .5), a, z + (z ? 1 : -1) * 68], [x + w * (k + .5), b - bl, z + (z ? 1 : -1) * 68], X, 20, w - 3) }); }
-  for (let f = 0; f + 1 < n; f++) { const y = y0 + (f + 1) * H + f * fh + fh / 2, run = (a, b, N) => { const l = dist(a, b), k = Math.ceil(l / 5900), d = norm(sub(b, a)); for (let j = 0; j < k; j++) for (const s of [-1, 1]) ctx.add({ ...o, code: 'ПЯС', name: 'Пояс между этажами', sec: [27, Math.round(fh / 2)], g: beam(add(add(a, [0, s * fh / 4, 0]), mul(d, l * j / k)), add(add(a, [0, s * fh / 4, 0]), mul(d, l * (j + 1) / k)), N, fh / 2, 27) }); };
-    run([-66, y, 0], [-66, y, L], X); run([W + 66, y, 0], [W + 66, y, L], X); let S = [[p.D + 2, W - p.D - 2]]; for (const b of B) if (b.side === 'back') S = S.flatMap(([q, r]) => [[q, Math.min(r, W - (W - b.at) - b.r - 10)], [Math.max(q, b.at + b.r + 10), r]].filter(k => k[1] - k[0] > 100)); for (const [a, b] of S) run([a, y, -66], [b, y, -66], Z); }
+  const em = (f, sd = 'front') => { const c = p.clads && CLADS[cladAt(p, sd, f)]?.mat; return c ? { mat: c } : {}; };
+  const k0 = p.clads && skinOf(p) === 205 ? 205 : 0, ps = k0 || 80, po = k0 ? 102 : 41, br = k0 ? k0 + 2 : 66; // толстое наружное утепление: угол закрывает сплошной элемент
+  for (const [x, z, sx, sz] of [[0, 0, -1, -1], [W, 0, 1, -1], [W, L, 1, 1], [0, L, -1, 1]]) for (let f = 0; f < n; f++) { const a = y0 + f * (H + fh) + (f ? 0 : 10), b = f < n - 1 ? y0 + (f + 1) * (H + fh) : y0 + f * (H + fh) + (z ? up(L) : up(0)) - 25; ctx.add({ ...o, ...em(f), code: 'УГС', name: 'Угловой столбик фасада', sec: [ps, ps], g: beam([x + sx * po, a, z + sz * po], [x + sx * po, b, z + sz * po], X, ps, ps) }); }
+  if (!k0 && baseSys(p.wall) !== 'log') for (const z of [0, L]) for (const x of [0, W - p.D]) for (let f = 0; f < n; f++) { const a = y0 + f * (H + fh) + (f ? 0 : 10), b = f < n - 1 ? y0 + (f + 1) * (H + fh) : y0 + f * (H + fh) + (z ? up(L) : up(0)) - 25, w = p.D / 2, bl = z && f < n - 1 && (p.balcony > 0 || B.length || p.bays?.length) ? 260 : 0; for (const k of [0, 1]) ctx.add({ ...o, ...em(f, z ? 'front' : 'back'), code: 'НЩУ', name: 'Нащельник угла фасада', sec: [20, Math.round(w - 3)], g: beam([x + w * (k + .5), a, z + (z ? 1 : -1) * 68], [x + w * (k + .5), b - bl, z + (z ? 1 : -1) * 68], X, 20, w - 3) }); }
+  for (let f = 0; f + 1 < n; f++) { const y = y0 + (f + 1) * H + f * fh + fh / 2, run = (a, b, N) => { const l = dist(a, b), k = Math.ceil(l / 5900), d = norm(sub(b, a)); for (let j = 0; j < k; j++) for (const s of [-1, 1]) ctx.add({ ...o, ...em(f), code: 'ПЯС', name: 'Пояс между этажами', sec: [27, Math.round(fh / 2)], g: beam(add(add(a, [0, s * fh / 4, 0]), mul(d, l * j / k)), add(add(a, [0, s * fh / 4, 0]), mul(d, l * (j + 1) / k)), N, fh / 2, 27) }); };
+    run([-br, y, 0], [-br, y, L], X); run([W + br, y, 0], [W + br, y, L], X); let S = [[p.D + 2, W - p.D - 2]]; for (const b of B) if (b.side === 'back') S = S.flatMap(([q, r]) => [[q, Math.min(r, W - (W - b.at) - b.r - 10)], [Math.max(q, b.at + b.r + 10), r]].filter(k => k[1] - k[0] > 100)); for (const [a, b] of S) run([a, y, -br], [b, y, -br], Z); }
 }
 
 // Обшивка фасада не заходит под стены эркера
@@ -219,9 +228,9 @@ export function trimClad(ctx, m, f, from) {
 // Площади комнат по осям стен с учётом дуг и эркеров. Ключ — номер комнаты в roomsOf
 export function roomAreas(p) {
   const R = roomsOf(p), A = R.map(() => 0), s = 100, q = s * s / 1e6;
-  for (let f = 0; f < (p.floors || 1); f++) { const F = R.map((r, k) => ({ r, k })).filter(({ r }) => r.f === f), at = (x, z) => F.find(({ r }) => x > r.x && x < r.x + r.w && z > r.z && z < r.z + r.d), arcs = (p.arcs || []).filter(a => (a.f || 0) === f), Wl = (p.walls || []).filter(w => (w.f || 0) === f).map(w => w.c).sort((a, b) => a - b);
+  for (const f of floorsOf(p)) { const F = R.map((r, k) => ({ r, k })).filter(({ r }) => r.f === f), at = (x, z) => F.find(({ r }) => x > r.x && x < r.x + r.w && z > r.z && z < r.z + r.d), arcs = (p.arcs || []).filter(a => (a.f || 0) === f), Wl = (p.walls || []).filter(w => (w.f || 0) === f).map(w => w.c).sort((a, b) => a - b);
     for (let x = s / 2; x < p.W; x += s) for (let z = s / 2; z < p.L; z += s) { let h = at(x, z); if (!h) continue; for (const a of arcs) { const o = at(a.cx, Math.max(60, Math.min(p.L - 60, a.cz))); if (!o || o.k !== h.k) continue; const an = ((Math.atan2(a.cz - z, x - a.cx) / D2 - a.a0) % 360 + 360) % 360; if (an > a.a1 - a.a0 + 6 && a.a1 - a.a0 < 359 || Math.hypot(x - a.cx, z - a.cz) < a.r) continue; if (Wl.length > 1 && x > Wl[0] && x < Wl[Wl.length - 1]) continue; const n = F.filter(({ r, k }) => k !== h.k && z > r.z && z < r.z + r.d && r.o).sort((m, l) => Math.abs(m.r.x + m.r.w / 2 - x) - Math.abs(l.r.x + l.r.w / 2 - x))[0]; if (n) h = n; } A[h.k] += q; }
-    for (const b of baysOf(p)) { if (f >= b.floors || b.void && f) continue; const F2 = frameOf(p, b), h = at(F2.O[0] - F2.N[0] * 300, F2.O[1] - F2.N[1] * 300); if (h) A[h.k] += b.r * b.r / 2 * b.n * Math.sin(Math.PI / b.n) / 1e6; } }
+    for (const b of baysOf(p)) { if (f < 0 || f >= b.floors || b.void && f) continue; const F2 = frameOf(p, b), h = at(F2.O[0] - F2.N[0] * 300, F2.O[1] - F2.N[1] * 300); if (h) A[h.k] += b.r * b.r / 2 * b.n * Math.sin(Math.PI / b.n) / 1e6; } }
   return A;
 }
 // Окна со стороны комнаты: подписи для чертежа, центр комнаты без эркера

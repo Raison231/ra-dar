@@ -1,9 +1,11 @@
 // Каталог: материалы, сечения, проёмы, отделка, районы, готовые дома.
 import { garHomes } from './garhomes.js';
+import { bastion } from './bastion.js';
 import { more } from './presets.js';
 import { villa } from './villa.js';
 import { MORE, LIFE } from './materials.js';
 import { MATS_OUT, FAMS_OUT, DEF_OUT } from './outbuild/mats.js';
+import { MATS_UND, FAMS_UND, DEF_UND } from './under/reg.js';
 // Цены редактируются в интерфейсе. src:'p' — из открытых прайсов 2026 г., src:'e' — ориентир, замените своими.
 
 export const MATS = {
@@ -44,7 +46,7 @@ export const MATS = {
   pumice:  { n: 'Пемзоблок 390×190×190', dens: 900, unit: 'м³', price: 5200, src: 'e', col: 0xb3aaa0 }, shellst: { n: 'Ракушечник, пильный блок', dens: 1300, unit: 'м³', price: 7400, src: 'e', col: 0xe3cf9f }, tuff: { n: 'Туф, пильный камень', dens: 1500, unit: 'м³', price: 12500, src: 'e', col: 0xc58f7a }, arbolit: { n: 'Арболит D600', dens: 600, unit: 'м³', price: 8800, src: 'e', col: 0xb7a98c },
   straw:   { n: 'Солома прессованная', dens: 110, unit: 'м³', price: 1900, src: 'e', col: 0xe4c565, lam: .052 }, eco: { n: 'Эковата задувная', dens: 55, unit: 'м³', price: 3300, src: 'e', col: 0xb9b6ac, lam: .040 }, pir: { n: 'Сэндвич-панель PIR', dens: 110, unit: 'м²', price: 3600, src: 'e', col: 0xd8dcdc },
   tile:    { n: 'Керамическая черепица', dens: 1900, unit: 'м²', price: 2900, src: 'e', col: 0xb4552f, t: 22 }, slate: { n: 'Сланец', dens: 2700, unit: 'м²', price: 6200, src: 'e', col: 0x4a4f55, t: 14 }, thatch: { n: 'Камыш, 300 мм', dens: 150, unit: 'м²', price: 7800, src: 'e', col: 0xb39a62, t: 300 }, copper: { n: 'Медь, фальц', dens: 8900, unit: 'м²', price: 14500, src: 'e', col: 0xa65f3a, t: 3 }, ondulin: { n: 'Битумные волнистые листы', dens: 900, unit: 'м²', price: 620, src: 'e', col: 0x6e2f28, t: 8 }, membrane: { n: 'ПВХ-мембрана с утеплением', dens: 900, unit: 'м²', price: 1650, src: 'e', col: 0xc9cccb, t: 6 }, solar: { n: 'Солнечные панели на кровле', dens: 300, unit: 'м²', price: 13500, src: 'e', col: 0x1c2b44, t: 40 },
-  clinker: { n: 'Клинкерная плитка на клею', dens: 2000, unit: 'м²', price: 4200, src: 'e', col: 0x9a4a36, t: 14 }, stonec: { n: 'Облицовка натуральным камнем', dens: 2400, unit: 'м²', price: 5400, src: 'e', col: 0x9b9489, t: 35 }, fibre: { n: 'Фиброцементные панели', dens: 1650, unit: 'м²', price: 2700, src: 'e', col: 0xbfc4c4, t: 10 }, corten: { n: 'Кортен, листы 2 мм', dens: 7850, unit: 'м²', price: 5200, src: 'e', col: 0x9b5230, t: 2 }, hpl: { n: 'HPL-панели', dens: 1400, unit: 'м²', price: 6900, src: 'e', col: 0x55636b, t: 8 },
+  clinker: { n: 'Клинкерная плитка на клею', dens: 2000, unit: 'м²', price: 4200, src: 'e', col: 0x9a4a36, t: 14 }, stonec: { n: 'Облицовка натуральным камнем', dens: 2400, unit: 'м²', price: 5400, src: 'e', col: 0x9b9489, t: 35 }, grc: { n: 'Стеклофибробетон, фасадная панель', dens: 2000, unit: 'м²', price: 4600, src: 'e', col: 0xaeb0ad, t: 13 }, fibre: { n: 'Фиброцементные панели', dens: 1650, unit: 'м²', price: 2700, src: 'e', col: 0xbfc4c4, t: 10 }, corten: { n: 'Кортен, листы 2 мм', dens: 7850, unit: 'м²', price: 5200, src: 'e', col: 0x9b5230, t: 2 }, hpl: { n: 'HPL-панели', dens: 1400, unit: 'м²', price: 6900, src: 'e', col: 0x55636b, t: 8 },
   sillw:   { n: 'Подоконник, клеёный щит', dens: 0, unit: 'м', price: 1650, src: 'e', col: 0xe2c79a }, flash: { n: 'Отлив, оцинковка с покрытием', dens: 0, unit: 'м', price: 620, src: 'e', col: 0x4b5357 },
   win:     { n: 'Оконный блок', dens: 0, unit: 'м²', price: 15500, src: 'e', col: 0x2f3437 },
   glassr:  { n: 'Триплекс 8+8 для перил', dens: 2500, unit: 'м²', price: 14500, src: 'e', col: 0xbfdde4 },
@@ -65,7 +67,7 @@ export const MATS = {
   flame:   { n: 'Огонь', dens: 0, unit: 'шт', price: 0, src: 'e', col: 0xff8a2a }, flame2: { n: 'Огонь', dens: 0, unit: 'шт', price: 0, src: 'e', col: 0xffc04a }, fl1: { n: 'Цветы', dens: 0, unit: 'шт', price: 0, src: 'e', col: 0xe06a8a }, fl2: { n: 'Цветы', dens: 0, unit: 'шт', price: 0, src: 'e', col: 0xf2d05a }, fl3: { n: 'Цветы', dens: 0, unit: 'шт', price: 0, src: 'e', col: 0xa98be0 },
 };
 
-Object.assign(MATS, MORE, MATS_OUT); for (const k in LIFE) MATS[k].life = LIFE[k];
+Object.assign(MATS, MORE, MATS_OUT, MATS_UND); for (const k in LIFE) MATS[k].life = LIFE[k];
 
 export const WALLS = {
   frame:  { n: 'Каркас', sub: 'стойки 45 мм + утеплитель', D: 145, opts: [95, 145, 195, 245], fam: 'wood' },
@@ -106,6 +108,7 @@ export const CLADS = {
   stone:  { n: 'Натуральный камень', mat: 'stonec', w: 4000, gap: 0, t: 35, dir: 'v', glue: 1 },
   fibre:  { n: 'Фиброцемент', mat: 'fibre', w: 1190, gap: 10, t: 10, dir: 'v' },
   hpl:    { n: 'HPL-панели', mat: 'hpl', w: 1290, gap: 8, t: 8, dir: 'v' },
+  arcon:  { n: 'Архитектурный бетон', mat: 'grc', w: 1190, gap: 8, t: 13, dir: 'v' },
   corten: { n: 'Кортен', mat: 'corten', w: 1000, gap: 8, t: 3, dir: 'v' },
   shake:  { n: 'Гонт на фасаде', mat: 'shake', w: 4000, gap: 0, t: 18, dir: 'v' },
 };
@@ -203,7 +206,7 @@ export const FAMS = {
   path: { n: 'Дорожка', d: 'Гравий, доска, плиты, ручей', site: 1, g: 'land' }, zone: { n: 'Покрытие', d: 'Песок, гравий, газон, луг', site: 1, g: 'land' }, grove: { n: 'Деревья', d: 'Лес, хвойные, пальмы, кусты', site: 1, g: 'land' }, hill: { n: 'Холм', d: 'Рельеф уступами', site: 1, g: 'land' }, fence: { n: 'Забор', d: 'По границе участка', site: 1, g: 'land' },
 };
 
-Object.assign(FAMS, FAMS_OUT);
+Object.assign(FAMS, FAMS_OUT, FAMS_UND);
 const F = (wall, u, type, floor = 0) => ({ wall, u, type, floor });
 export const DEFAULTS = {
   house: { W: 6000, L: 8000, H: 2700, floors: 1, tside: 'front', balcony: 0, wall: 'frame', D: 145, sys: {}, form: 'gable', pitch: 40, eave: 400, over: 300, step: 600, found: 'piles', clad: 'vert', inner: true, roof: 'metal', insul: true, terrace: 0, stair: false, tint: 0, roofTint: 0 },
@@ -220,7 +223,7 @@ export const DEFAULTS = {
   fire: { R: 3000, pit: 480, seats: 5, seat: 'bench', ground: 'gravel', flame: true }, gazebo: { n: 6, R: 2200, H: 2300, pitch: 30, eave: 450, rail: true, fill: 'table', roof: 'shingle', roofTint: 0 }, canopy: { W: 3200, L: 5600, H: 2400, pitch: 8, eave: 300, roof: 'metal', floor: 'gravel', roofTint: 0 }, deck: { W: 4000, L: 3000, h: 300, rail: false, beds: 0 }, play: { R: 4000, sand: true, swing: true, tower: true, ground: 'sand' }, platform: { W: 6400, L: 6400, H: 2700, rail: true, stairs: true, trees: 2 },
   path: { from: null, to: null, via: [], pts: null, closed: false, w: 1400, mat: 'gravel', lamps: false }, zone: { rx: 5000, rz: 4000, shape: 'free', mat: 'sand', seed: 2 }, grove: { n: 7, R: 4200, h: 7500, kind: 'mix', seed: 1 }, hill: { rx: 5000, rz: 4000, h: 900, seed: 5 }, fence: { W: 40000, L: 30000, H: 1100, kind: 'ranch', gate: 3600 },
 };
-Object.assign(DEFAULTS, DEF_OUT);
+Object.assign(DEFAULTS, DEF_OUT, DEF_UND);
 export const mod = (fam, p = {}, openings = [], x = 0, z = 0, rot = 0) => ({ id: newId(), fam, x, z, rot, p: { ...structuredClone(DEFAULTS[fam]), ...p }, openings });
 let nid = 0; export const newId = () => 'm' + Date.now().toString(36).slice(-5) + (nid++).toString(36);
 export const isSite = m => !!(FAMS[m.fam].site || FAMS[m.fam].link);
@@ -253,6 +256,7 @@ export const PRESETS = [
 PRESETS.push(...more(mod));
 PRESETS.push(...garHomes(newId));
 PRESETS.unshift({ id: 'villa', n: 'Вилла в Батуми, 670 м²', d: '3 корпуса, 6 спален, круглый холл, спа, бассейн', g: 'sea frame big form', site: { loc: 'batumi', light: 'day', slope: 0, dir: 0, sea: 12 }, m: () => villa(mod) });
+PRESETS.splice(1, 0, { id: 'bastion', n: 'Дом с колоннами, подвал и два этажа', d: 'Бетон, дерево и стекло, кинозал, бильярд, 4 спальни', g: 'stone valley big', site: { loc: 'kakheti', light: 'gold', slope: 0, dir: 0 }, m: () => bastion(mod) });
 // Цены Грузии, пересчитанные в рубли по 31,95 ₽ за лари (курс НБГ на 31.12.2026). Источник: recount.ge, медианы по доске
 export const GEO = { board: 50300, beamT: 50300, clad: 64000, larch: 80000, c30: 56300, screw: 420 };
 export const CUR = { RUB: ['₽', 1], GEL: ['₾', 31.95] };

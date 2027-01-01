@@ -3,7 +3,7 @@
 import { ALIAS } from './biz-names.js';
 import { solid, section } from '../geom.js';
 import { FAMS, OPENINGS } from '../catalog.js';
-import { roomsOf, hasRooms } from '../rooms.js';
+import { roomsOf, hasRooms, hasBase, baseH } from '../rooms.js';
 
 export const C = 100;                                          // клетка сетки
 export const BANDS = [120, 350, 650, 950, 1300, 1700, 2100, 2500]; // высоты сечений над полом
@@ -27,6 +27,7 @@ export function space(B, P) {
   const T = B.T, house = P.mods.map((m, i) => ({ m, i, at: B.mods[i]?.at || m })).filter(q => !isSite(q.m) && q.m.fam !== 'path' && !['deck', 'gazebo', 'canopy', 'platform', 'pier', 'bridge', 'tub'].includes(q.m.fam));
   const by = new Map(); for (const p of B.parts) { if (skip(p)) continue; if (!by.has(p.mod)) by.set(p.mod, []); by.get(p.mod).push(p); }
   const FL = {}; let nl = 1; for (const q of house) { const f = floorsOf(by.get(q.i) || [], B, q.at); FL[q.i] = f; nl = Math.max(nl, f.length); }
+  const bl = house.some(q => hasRooms(q.m) && hasBase(q.m.p)) ? nl++ : -1; if (bl > 0) for (const q of house) if (hasRooms(q.m) && hasBase(q.m.p)) { FL[q.i].length = bl; FL[q.i][bl] = (q.at.y || 0) - baseH(q.m.p); } // подвал: последний уровень
   const base = Math.min(...Object.values(FL).map(f => f[0]), 1e9); const y0 = base > 1e8 ? 0 : base;
   // границы сетки: дома и всё, что стоит рядом
   let bx = [1e9, 1e9, -1e9, -1e9]; for (const [mi, l] of by) { if (isSite(P.mods[mi]) && P.mods[mi].fam !== 'deck') continue; for (const p of l) for (const v of solid(p.g).verts) { bx[0] = Math.min(bx[0], v[0]); bx[1] = Math.min(bx[1], v[2]); bx[2] = Math.max(bx[2], v[0]); bx[3] = Math.max(bx[3], v[2]); } }
@@ -35,6 +36,7 @@ export function space(B, P) {
   return { levels, T, bx, nx, nz, FL };
 
   function level(f) {
+    const rf = f === bl ? -1 : f, BL = f === bl; // этаж в описании дома: у подвала -1
     const yOf = {}; for (const q of house) if (FL[q.i][f] != null) yOf[q.i] = FL[q.i][f]; const Y = f ? Math.min(...Object.values(yOf)) : y0;
     // отрезки сечений: стены, перегородки, лестницы, колонны
     const segs = [], doors = [], wins = [], up = new Float32Array(N).fill(-1e9), wall = new Uint8Array(N);
@@ -45,7 +47,7 @@ export function space(B, P) {
         if (p.layer === 'open' && b > fy + 200) opening(p, fy, a, b);
         if (b > fy + 110) BANDS.forEach((h, k) => { const y = fy + h; if (y <= a || y >= b) return; for (const [s, t] of section(p.g, { p: [0, y, 0], n: [0, 1, 0] })) segs.push([s[0], s[2], t[0], t[2], 1 << k]); }); } }
     // проёмы без двери
-    for (const q of house) (q.m.openings || []).forEach(o => { if ((o.floor || 0) !== f) return; const O = OPENINGS[o.type]; if (O?.k !== 'hole') return; const w = B.walls.find(w => w.mod === q.i && w.side === o.wall && (w.floor || 0) === f); if (w) doors.push({ x: w.O[0] + w.U[0] * o.u, z: w.O[2] + w.U[2] * o.u, ux: w.U[0], uz: w.U[2], w: o.w || O.w, open: 1 }); });
+    for (const q of house) (q.m.openings || []).forEach(o => { if ((o.floor || 0) !== rf) return; const O = OPENINGS[o.type]; if (O?.k !== 'hole') return; const w = B.walls.find(w => w.mod === q.i && w.side === o.wall && (w.floor || 0) === rf); if (w) doors.push({ x: w.O[0] + w.U[0] * o.u, z: w.O[2] + w.U[2] * o.u, ux: w.U[0], uz: w.U[2], w: o.w || O.w, open: 1 }); });
     function opening(p, fy, a, b) { if (!['ДВ', 'ОК', 'СТП'].includes(p.code)) return; const V = solid(p.g).verts, c = V.reduce((s, v) => [s[0] + v[0] / V.length, s[1] + v[2] / V.length], [0, 0]); let d = 0, u = [1, 0]; for (const v of V) for (const w of V) { const q = Math.hypot(v[0] - w[0], v[2] - w[2]); if (q > d) { d = q; u = [(w[0] - v[0]) / q, (w[2] - v[2]) / q]; } } const nm = OPENINGS[p.op?.type], o = { x: c[0], z: c[1], ux: u[0], uz: u[1], w: nm ? p.op.w || nm.w : d, sill: Math.max(0, a - fy), top: b - fy }; if (nm) { const w = B.walls.find(w => w.mod === p.mod && w.side === p.op.wall && (w.floor || 0) === (p.op.floor || 0)); if (w) { o.ux = w.U[0]; o.uz = w.U[2]; } }
       if (p.code === 'ДВ') { if (a < fy + 400 && !doors.some(q => Math.hypot(q.x - o.x, q.z - o.z) < 200)) doors.push(o); if (p.mat === 'win' && b - a > 1500) wins.push({ ...o, door: 1 }); } else if (b < fy + 4000) wins.push(o); }
     // пространственный указатель отрезков
@@ -60,7 +62,7 @@ export function space(B, P) {
     // полость стены комнатой не считается: нужна клетка, вокруг которой свободно 0,35 м
     const wide = new Set(); for (let j = 4; j < nz - 4; j++) for (let i = 4; i < nx - 4; i++) { const c = j * nx + i, k = lab[c]; if (k < 2 || wide.has(k)) continue; let ok = 1; for (let a = -3; a <= 3 && ok; a++) for (let b = -3; b <= 3; b++) if (lab[c + a * nx + b] !== k) { ok = 0; break; } if (ok) wide.add(k); }
     const good = new Set(comps.filter(k => wide.has(k))), add = r => { rooms.push(r); return rooms.length; }, key = new Map();
-    const HR = house.filter(q => yOf[q.i] != null).map(q => { const a = -(q.at.rot || 0) * Math.PI / 180, R = hasRooms(q.m) ? roomsOf(q.m.p).filter(r => r.f === f) : null, p = q.m.p; return { q, R, loc: (x, z) => { const dx = x - q.at.x, dz = z - q.at.z, c = Math.cos(a), s = Math.sin(a); return [dx * c + dz * s + (p.W || 0) / 2, -dx * s + dz * c + (p.L || 0) / 2]; } }; });
+    const HR = house.filter(q => yOf[q.i] != null).map(q => { const a = -(q.at.rot || 0) * Math.PI / 180, R = hasRooms(q.m) ? roomsOf(q.m.p).filter(r => r.f === rf) : null, p = q.m.p; return { q, R, loc: (x, z) => { const dx = x - q.at.x, dz = z - q.at.z, c = Math.cos(a), s = Math.sin(a); return [dx * c + dz * s + (p.W || 0) / 2, -dx * s + dz * c + (p.L || 0) / 2]; } }; });
     const own = (x, z) => { let best = null, bd = 1e18; for (const h of HR) { const [u, w] = h.loc(x, z), p = h.q.m.p, d = p.W ? Math.hypot(Math.max(0, -u, u - p.W), Math.max(0, -w, w - p.L)) : Math.max(0, Math.hypot(u, w) - (p.R || p.edge || 2500)); if (d < bd) { bd = d; best = [h, u, w]; } } return best; };
     // замкнутый перилами кусок снаружи контура дома — балкон или терраса, а не комната
     const cin = {}; for (let c = 0; c < N; c++) { const k = lab[c]; if (!good.has(k)) continue; const x = bx[0] + (c % nx + .5) * C, z = bx[1] + (Math.floor(c / nx) + .5) * C, o = own(x, z), q = cin[k] ||= [0, 0]; q[0]++; if (o) { const p = o[0].q.m.p; if (o[0].q.m.fam !== 'house' || o[1] > 0 && o[1] < p.W && o[2] > 0 && o[2] < p.L) q[1]++; } }
@@ -73,8 +75,8 @@ export function space(B, P) {
       if (!key.has(kk)) key.set(kk, add({ key: kk, mod: h.q.i, f, y: yOf[h.q.i], n0: 0, sx: 0, sz: 0, b: [1e9, 1e9, -1e9, -1e9], ...mk() })); const ri = key.get(kk), r = rooms[ri - 1]; room[c] = ri; r.n0++; r.sx += x; r.sz += z; r.b = [Math.min(r.b[0], x - C / 2), Math.min(r.b[1], z - C / 2), Math.max(r.b[2], x + C / 2), Math.max(r.b[3], z + C / 2)]; }
     // терраса: настил снаружи рядом с уровнем пола
     const seen = new Uint8Array(N), deckOk = c => lab[c] === -1 && up[c] > Y - 900 && up[c] > (T ? T.h(bx[0] + (c % nx + .5) * C, bx[1] + (Math.floor(c / nx) + .5) * C) : 0) + 60 && !wall[c];
-    for (let c = 0; c < N; c++) if (!seen[c] && !room[c] && deckOk(c)) { const l = [], q = [c]; seen[c] = 1; while (q.length) { const a = q.pop(); l.push(a); for (const d of [a - 1, a + 1, a - nx, a + nx]) if (d >= 0 && d < N && !seen[d] && deckOk(d) && Math.abs(up[d] - up[a]) < 60) { seen[d] = 1; q.push(d); } } if (l.length < 260) continue; const r = { key: '', f, out: 1, n: f ? 'Балкон' : 'Терраса', u: 'terrace', n0: 0, sx: 0, sz: 0, b: [1e9, 1e9, -1e9, -1e9], y: 0 }; const id = add(r); for (const a of l) { const x = bx[0] + (a % nx + .5) * C, z = bx[1] + (Math.floor(a / nx) + .5) * C; room[a] = id; r.n0++; r.sx += x; r.sz += z; r.y += up[a]; r.b = [Math.min(r.b[0], x - C / 2), Math.min(r.b[1], z - C / 2), Math.max(r.b[2], x + C / 2), Math.max(r.b[3], z + C / 2)]; } r.y /= r.n0; const o = own(r.sx / r.n0, r.sz / r.n0); r.mod = o ? o[0].q.i : 0; r.key = `${o ? o[0].q.m.id : 'x'}:${f}:t${rooms.filter(q => q.out && q.mod === r.mod).length}`; }
-    for (let i = rooms.length; i--;) if (rooms[i].n0 < 100) rooms[i].bad = 1; const cnt = {}; const LV = { f, Y, yOf, segs, doors, wins, up, wall, lab, room, rooms, near, cell, cx: i => bx[0] + (i % nx + .5) * C, cz: i => bx[1] + (Math.floor(i / nx) + .5) * C, nx, nz, bx };
+    for (let c = 0; c < N; c++) if (!seen[c] && !room[c] && deckOk(c)) { const l = [], q = [c]; seen[c] = 1; while (q.length) { const a = q.pop(); l.push(a); for (const d of [a - 1, a + 1, a - nx, a + nx]) if (d >= 0 && d < N && !seen[d] && deckOk(d) && Math.abs(up[d] - up[a]) < 60) { seen[d] = 1; q.push(d); } } if (l.length < 260) continue; { let a = 1e9, b = -1e9, c0 = 1e9, d = -1e9; for (const q of l) { const i = q % nx, j = Math.floor(q / nx); a = Math.min(a, i); b = Math.max(b, i); c0 = Math.min(c0, j); d = Math.max(d, j); } if (Math.min(b - a, d - c0) < 5) continue; } /* ступень входа не терраса */ const r = { key: '', f, out: 1, n: f ? 'Балкон' : 'Терраса', u: 'terrace', n0: 0, sx: 0, sz: 0, b: [1e9, 1e9, -1e9, -1e9], y: 0 }; const id = add(r); for (const a of l) { const x = bx[0] + (a % nx + .5) * C, z = bx[1] + (Math.floor(a / nx) + .5) * C; room[a] = id; r.n0++; r.sx += x; r.sz += z; r.y += up[a]; r.b = [Math.min(r.b[0], x - C / 2), Math.min(r.b[1], z - C / 2), Math.max(r.b[2], x + C / 2), Math.max(r.b[3], z + C / 2)]; } r.y /= r.n0; const o = own(r.sx / r.n0, r.sz / r.n0); r.mod = o ? o[0].q.i : 0; r.key = `${o ? o[0].q.m.id : 'x'}:${f}:t${rooms.filter(q => q.out && q.mod === r.mod).length}`; }
+    for (let i = rooms.length; i--;) if (rooms[i].n0 < 100) rooms[i].bad = 1; const cnt = {}; const LV = { f, ...(BL ? { base: 1, n: 'Подвал' } : {}), Y, yOf, segs, doors, wins, up, wall, lab, room, rooms, near, cell, cx: i => bx[0] + (i % nx + .5) * C, cz: i => bx[1] + (Math.floor(i / nx) + .5) * C, nx, nz, bx };
     for (const r of rooms) { if (r.bad) continue; r.area = r.n0 * C * C / 1e6; r.cx = r.sx / r.n0; r.cz = r.sz / r.n0; r.min = Math.min(r.b[2] - r.b[0], r.b[3] - r.b[1]); r.ceil = ceil(LV, r); if (!r.ceil && !r.out) { r.out = 1; r.n = f ? 'Балкон' : 'Терраса'; r.u = 'terrace'; } if (r.out && P.mods[r.mod]?.fam === 'tipi') { r.n = 'Внутри'; r.u = 'sleep'; } if (!r.n) { r.n = r.whole && !r.pre ? r.area < 7 ? 'Комната' : nl > 1 && f ? 'Верхний этаж' : 'Общая комната' : { sauna: 'Баня', sleep: 'Спальня', live: 'Гостиная', kitchen: 'Кухня', dine: 'Кафе', work: 'Мастерская', kids: 'Детская', gym: 'Зал' }[r.pre] || 'Комната'; r.u = r.pre || (r.whole ? r.area < 7 ? 'work' : f ? 'sleep' : 'studio' : 'hall'); } cnt[r.n] = (cnt[r.n] || 0) + 1; if (cnt[r.n] > 1) r.n += ' ' + cnt[r.n]; }
     LV.list = rooms.filter(r => !r.bad).sort((a, b) => !!a.out - !!b.out || b.area - a.area); return LV;
   }

@@ -41,7 +41,7 @@ export function resolveLinks(mods, warn) {
     if (l.fam !== 'link') continue; const a = by.get(l.p.a), b = by.get(l.p.b); l.R = null; if (!a || !b || a === b) { warn('Переход ни с чем не соединён: выберите для него два дома'); continue; }
     const fail = why => { l.R = null; warn(`Переход «${nm(a)}» – «${nm(b)}»: ${why}`); };
     if (![a, b].every(m => LINKABLE.includes(m.fam) && !m.p.bare)) { l.R = { walk: [a.id, b.id] }; continue; }
-    if (Math.abs((a.y || 0) - (b.y || 0)) > 10) { fail('дома на разной высоте, нужен мост или лестница'); continue; }
+    if (Math.abs(floorAt(a) - floorAt(b)) > 10) { fail('дома на разной высоте, нужен мост или лестница'); continue; }
     let w = l.p.w, A = anchor(a, [b.x, b.z], w), B = A && anchor(b, A.N ? A.P : [a.x, a.z], w); if (A?.N && B?.N) A = anchor(a, B.P, w);
     if (!A || !B) { fail('стены не смотрят друг на друга, поверните один из домов'); continue; }
     const d = [B.P[0] - A.P[0], B.P[1] - A.P[1]], L = Math.hypot(...d), D = [d[0] / L, 0, d[1] / L], sk = q => q.N ? (Math.abs(q.N[0] * D[0] + q.N[1] * D[2])) : 1;

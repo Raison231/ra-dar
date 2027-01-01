@@ -4,8 +4,8 @@ import { FAMS, newId, isSite } from './catalog.js';
 import { poly, push, turn, cap } from './rayon.js';
 import { toW, toL } from './links.js';
 
-export const BKIND = { house: 'Дом', bath: 'Баня', guest: 'Гостевой дом', util: 'Хозпостройка', sport: 'Спорт', work: 'Мастерская', rest: 'Отдых' };
-const USE = { bath: 'bath', work: 'work', shop: 'work' }, BODY = new Set(['gazebo', 'canopy', 'court', 'hall']);
+export const BKIND = { house: 'Дом', bath: 'Баня', guest: 'Гостевой дом', util: 'Хозпостройка', sport: 'Спорт', work: 'Мастерская', rest: 'Отдых', under: 'Под землёй' };
+const USE = { bath: 'bath', work: 'work', shop: 'work' }, BODY = new Set(['gazebo', 'canopy', 'court', 'hall', 'under']);
 const body = m => m.fam !== 'link' && (!isSite(m) || BODY.has(m.fam));
 const D2R = Math.PI / 180, mid = L => cap(L).c, r10 = v => Math.round(v / 10) * 10, tidy = L => L.forEach(m => { m.x = r10(m.x); m.z = r10(m.z); m.rot = Math.round((m.rot || 0) + 360) % 360; });
 
@@ -20,7 +20,7 @@ export function bldIds(P) {
 export function buildings(P) {
   const ids = bldIds(P), G = new Map(); ids.forEach((id, i) => id && (G.get(id) || G.set(id, []).get(id)).push(i));
   const size = L => L.reduce((s, m) => s + (isSite(m) || m.fam === 'link' ? 0 : (m.p.W || 2 * (m.p.R || 2500)) * (m.p.L || 2 * (m.p.R || 2500)) * (m.p.floors || 1)), 0);
-  const out = [...G].map(([id, I]) => { I.sort((a, b) => lead(P.mods[b]) - lead(P.mods[a])); const L = I.map(i => P.mods[i]), m = L[0], d = P.blds?.[id] || {}, W = L.filter(q => q.fam !== 'link'), c = mid(W), Q = W.flatMap(q => poly(q)).map(q => toL({ x: c[0], z: c[1], rot: m.rot }, q)), e = k => { const v = Q.map(q => q[k]); return Math.round(Math.max(...v) - Math.min(...v)); };
+  const out = [...G].map(([id, I]) => { I.sort((a, b) => lead(P.mods[b]) - lead(P.mods[a])); const L = I.map(i => P.mods[i]), m = L[0], d = P.blds?.[id] || {}, up = L.filter(q => q.fam !== 'link' && q.fam !== 'under'), W = up.length ? up : L.filter(q => q.fam !== 'link'), c = mid(W), Q = W.flatMap(q => poly(q)).map(q => toL({ x: c[0], z: c[1], rot: m.rot }, q)), e = k => { const v = Q.map(q => q[k]); return Math.round(Math.max(...v) - Math.min(...v)); };
     return { id, n: d.n || (id === 'villa' ? 'Вилла' : m.name) || FAMS[m.fam].n, kind: d.kind || m.kind || (m.fam === 'court' || m.fam === 'hall' ? 'sport' : isSite(m) ? 'rest' : USE[m.use] || 'house'), out: d.out || m.out || null, mods: I, x: Math.round(c[0]), z: Math.round(c[1]), rot: m.rot || 0, w: e(0), l: e(1), s: size(L) }; });
   const H = out.filter(b => b.kind === 'house' || b.kind === 'guest'), main = out.find(b => b.id === P.main) || (H.length ? H : out).reduce((a, b) => !a || b.s > a.s ? b : a, null); if (main) { main.main = true; const m = P.mods[main.mods[0]]; if (!m.name && !P.blds?.[main.id] && main.id !== 'villa' && P.name) main.n = P.name; }
   return out.sort((a, b) => !!b.main - !!a.main);
@@ -29,8 +29,9 @@ const lead = m => m.fam === 'link' ? -1 : isSite(m) ? 0 : (m.p.W || 2 * (m.p.R |
 export const findB = (P, id) => { const L = buildings(P); return L.find(b => b.id === id) || L.find(b => b.mods.some(i => P.mods[i].id === id)) || null; };
 // Закрепить метку на модулях: нужно перед правкой старого проекта
 export function tag(P, b) { const d = (P.blds ||= {})[b.id] ||= { n: b.n, kind: b.kind, ...(b.out ? { out: b.out } : {}) }; for (const i of b.mods) P.mods[i].bld = b.id; return d; }
+const sunk = m => m.fam === 'under' && m.p.of && m.p.kind !== 'ramp'; // короб у дома не мешает тому, что стоит сверху
 const LOOSE = ['path', 'link', 'zone', 'fence', 'pier', 'bridge', 'grove'];
-const clash = (L, rest, g) => { const A = L.filter(m => m.fam !== 'link' && !m.on).map(m => poly(m, g)), B = rest.filter(m => !LOOSE.includes(m.fam) && !m.on).map(m => poly(m)); return A.some(a => B.some(b => push(a, b))); };
+const clash = (L, rest, g) => { const A = L.filter(m => m.fam !== 'link' && !m.on).map(m => poly(m, g)), B = rest.filter(m => !LOOSE.includes(m.fam) && !m.on && (!sunk(m) || L.some(q => q.fam === 'under'))).map(m => poly(m)); return A.some(a => B.some(b => push(a, b))); };
 const shift = (L, dx, dz) => L.forEach(m => { m.x += dx; m.z += dz; });
 // Ближайшее свободное место для группы модулей
 export function spotB(ms, L, at, g = 2500) {
@@ -43,7 +44,7 @@ export function addB(P, { n, kind = 'house', out, mods }, { at, rot = 0, id = 'b
   const L = renew(mods); if (rot) turn(L.filter(m => m.fam !== 'link'), rot * D2R, [0, 0], [0, 0]); for (const m of L) m.bld = id; spotB(P.mods, L, at || aside(P)); P.mods.push(...L); (P.blds ||= {})[id] = { n: String(n || BKIND[kind] || 'Здание').slice(0, 60), kind, ...(out ? { out } : {}) }; return id;
 }
 // Копия модулей с новыми id и исправленными ссылками между ними
-function renew(mods) { const M = new Map(), L = structuredClone(mods); for (const m of L) { const o = m.id; m.id = newId(); if (o) M.set(o, m.id); delete m.auto; } for (const m of L) { for (const k of ['a', 'b', 'from', 'to']) if (M.has(m.p?.[k])) m.p[k] = M.get(m.p[k]); if (m.on) { if (M.has(m.on)) m.on = M.get(m.on); else delete m.on; } } return L; }
+function renew(mods) { const M = new Map(), L = structuredClone(mods); for (const m of L) { const o = m.id; m.id = newId(); if (o) M.set(o, m.id); delete m.auto; } for (const m of L) { for (const k of ['a', 'b', 'from', 'to', 'of']) if (M.has(m.p?.[k])) m.p[k] = M.get(m.p[k]); if (m.on) { if (M.has(m.on)) m.on = M.get(m.on); else delete m.on; } } return L; }
 // Перенести и повернуть здание целиком. to: { x, z, rot } центр и угол главного модуля; free: 1 искать свободное место рядом
 export function moveB(P, id, to = {}, { free = 0 } = {}) { const b = findB(P, id); if (!b) return null; const L = b.mods.map(i => P.mods[i]).filter(m => m.fam !== 'link' && !m.on), c = [b.x, b.z]; if (!L.length) return null; turn(L, ((to.rot ?? b.rot) - b.rot) * D2R, c, [to.x ?? c[0], to.z ?? c[1]]); if (free && clash(L, P.mods.filter(m => !b.mods.includes(P.mods.indexOf(m))), 600)) spotB(P.mods, L, [to.x ?? c[0], to.z ?? c[1]]); else tidy(L); return findB(P, b.id); }
 export function copyB(P, id) { const b = findB(P, id); if (!b) return null; tag(P, b); const d = P.blds[b.id], base = d.n.replace(/ \d+$/, ''), N = new Set(buildings(P).map(q => q.n)); let k = 2; while (N.has(`${base} ${k}`)) k++; return addB(P, { ...d, n: `${base} ${k}`, mods: b.mods.map(i => P.mods[i]) }, { at: [b.x + b.w + 3000, b.z] }); }

@@ -25,12 +25,21 @@ export function perUnit(o, mat) {
   if (U === 'кг') return u === 'kg' ? p : u === 't' ? p / 1000 : null;
   return U === 'шт' && u === 'pcs' ? p : U === 'м' && u === 'm' ? p : null;
 }
+const old = o => o.srcAt && Date.now() - Date.parse(o.srcAt) > 200 * 864e5; // страница давно не обновлялась: в смету не берём
 // S: общая копия базы. gel: сколько лари стоит единица валюты. Возвращает рубли сметы: лари × rate
 export function offers(S, mat, { c = 'ge', city = '', rate = 31.95 } = {}) {
   const R = RE[mat]; if (!R || !S?.prices) return null; const [yes, no] = R, k = { GEL: 1, ...(S.fx?.rates || {}) }, L = [];
-  const old = o => o.srcAt && Date.now() - Date.parse(o.srcAt) > 200 * 864e5; // страница давно не обновлялась: в смету не берём
   for (const o of S.prices) { if (old(o) || o.c !== c || o.key && o.key !== mat && MATS[o.key] || !(k[o.cur] > 0) || !yes.test(o.item) || no?.test(o.item)) continue; const u = perUnit(o, mat); if (!u) continue; const gel = u * k[o.cur], v = gel * rate, e = MATS[mat].price; if (v < e * .2 || v > e * 5) continue; L.push({ o, gel, v, near: !!city && o.city === city }); }
   if (!L.length) return null; const near = L.filter(q => q.near), A = (near.length ? near : L).sort((a, b) => a.v - b.v), m = A[A.length - 1 >> 1]; return { v: Math.round(m.v), gel: m.gel, best: m.o, lo: A[0].v, hi: A.at(-1).v, n: A.length, list: A.slice(0, 6), near: !!near.length };
 }
 // Ключи материалов, у которых цену стоит искать
 export const known = mat => !!RE[mat];
+
+// ---------- похожие вещи для комнаты ----------
+// Вещь комплекта → готовый товар магазина того же вида. Это замена для выбора, в цену комплекта она не входит
+const LIKE = [[/^диван угловой/i, /^диван угловой/i], [/^(диван|кушетка)/i, /^(диван|кушетка)/i], [/^кровать/i, /^кровать/i, /двухъярус|90×200/i], [/^шкаф/i, /^шкаф/i], [/^тумба под тв/i, /^тумба под телевизор/i], [/^стеллаж/i, /^стеллаж/i], [/^стол обеденный/i, /^стол обеденный/i], [/^стол рабочий/i, /^стол письменный/i], [/^(столик|приставной столик|пара столиков)/i, /^столик/i], [/^стул барный/i, /^стул барный/i], [/^стул/i, /^стул/i, /барный/i], [/^комод/i, /^комод/i], [/^лампа/i, /^лампа настольная/i]];
+export function alike(S, name, { c = 'ge', n = 4 } = {}) {
+  const R = LIKE.find(([a]) => a.test(name)); if (!R || !S?.prices) return null; const k = { GEL: 1, ...(S.fx?.rates || {}) };
+  const L = S.prices.filter(o => o.c === c && o.price > 0 && o.url && k[o.cur] > 0 && !old(o) && R[1].test(o.item) && !R[2]?.test(o.item)).sort((a, b) => a.price * k[a.cur] - b.price * k[b.cur]).slice(0, n).map(o => ({ o, gel: o.price * k[o.cur] }));
+  return L.length ? { list: L, like: 1 } : null;
+}
