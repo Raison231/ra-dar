@@ -44,6 +44,12 @@ export const PLACES = {
   'sad': { n: 'Сад', t: 'pano', f: 'l-kakheti', deck: 2 },
 };
 for (const k of ['terrasa', 'sad']) PLACES[k] = { ...PLACES[PLACES[k].f], ...PLACES[k] };
+// Стоянки техники из ui/cars/spots.js: гаражи, паркинг, двор, причалы. Здесь они с приставкой «s-», потому что «loft» есть и у предметов
+for (const [k, n, w] of [['garage', 'Домашний гараж'], ['loft', 'Лофт-мастерская'], ['parking', 'Подземный паркинг'], ['show', 'Тёмный шоурум'], ['yard', 'Двор у дома'], ['carport', 'Навес в саду'], ['roof', 'Крыша с видом на город'], ['pit', 'Боксы у трассы'], ['night', 'Ночная улица'], ['pier', 'Деревянный пирс', 1], ['marina', 'Марина на закате', 1], ['slip', 'Песчаный берег'], ['boathouse', 'Лодочный ангар']]) PLACES['s-' + k] = { n, t: 'spot', f: 's-' + k, spot: k, ...(w ? { water: 1 } : {}) };
+// Имя места в разделе → ключ здесь ('' если такого нет)
+export const resolve = (kind, p) => !p ? '' : kind === 'cars' && PLACES['s-' + p] ? 's-' + p : PLACES[p] ? p : '';
+// Своё место машины назначает ветка техники; если файла нет, место выберется по типу
+export const homeFor = c => import('../../ui/cars/spots.js').then(m => m.homeOf(c || {})).catch(() => '');
 const CAR = { super: ['serpantin', 'track', 'beach', 'salt'], buggy: ['dunes', 'kazbegi', 'canyon', 'beach', 'gareji'], quad: ['forest', 'river'], tadpole: ['serpantin', 'salt'], trike: ['autumn', 'gareji'], moto: ['serpantin', 'canyon', 'autumn', 'forest'], jet: ['lagoon', 'blacksea', 'lake'], jetcar: ['lagoon', 'sunset'], jetboat: ['lake', 'lagoon', 'blacksea'] };
 const ITEM = { 'Столы': 'okno', 'Сиденья': 'zelen', 'Хранение': 'okno', 'Спальня': 'zelen', 'Свет': 'terrakota', 'Сад': 'sad', 'Питомцам': 'okno', 'Декор': 'terrakota', 'Кухня': 'okno', 'Рабочее место': 'loft', 'Детям': 'detskaya' };
 const hash = s => { let h = 7; for (const c of String(s)) h = h * 31 + c.charCodeAt(0) >>> 0; return h; };
@@ -51,7 +57,7 @@ const hash = s => { let h = 7; for (const c of String(s)) h = h * 31 + c.charCod
 const FON = { okno: 'okno', zelen: 'zelen', terrakota: 'terrakota', loft: 'loft', detskaya: 'detskaya', masterskaya: 'masterskaya', studio: 'okno', grafit: 'loft', stol: 'okno', dvor: 'sad', more: 'terrasa', gory: 'sad', vecher: 'sad' };
 // Место по умолчанию. cat: раздел предмета, head: сведения из модели (вид машины, участок дома)
 export function placeFor(kind, id, data, head = {}) {
-  const own = data?.place ?? head.place; if (own && PLACES[own]) return own;
+  const own = resolve(kind, data?.place ?? head.place) || kind === 'cars' && resolve(kind, head.home); if (own) return own;
   if (kind === 'house' || kind === 'build') { const l = 'l-' + (head.loc || data?.site?.loc || 'flat'); return PLACES[l] ? l : 'l-flat'; }
   if (kind === 'cars') { const l = CAR[data?.type || head.type] || CAR.buggy; return l[hash(id || head.name || '') % l.length]; }
   const m = head.b ? Math.max(...[0, 1, 2].map(k => head.b[1][k] - head.b[0][k])) : 1; if (kind === 'mesh') return m > 3 ? 'l-flat' : 'okno'; return FON[data?.bg ?? head.bg] || (m > 2.6 ? 'sad' : ITEM[head.cat]) || ['okno', 'zelen', 'terrakota'][hash(id || head.name) % 3];

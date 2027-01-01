@@ -59,7 +59,7 @@ export function snap(name, speed = 0) {
   const to = heights()[name], root = cur.root, done = () => document.dispatchEvent(new CustomEvent('sh:snap', { detail: { snap: name, height: to } }));
   cancelAnimationFrame(anim); if (calm.matches || Math.abs(to - vh) < 1) { setH(to); return done(); }
   let v = clamp(speed, -3000, 3000), last = performance.now(); // пружина с лёгким затуханием, без отскока за край
-  const tick = now => { if (cur?.root !== root) return; const dt = Math.min(.032, (now - last) / 1000); last = now; for (let i = 0; i < 4; i++) { v += (-260 * (vh - to) - 31 * v) * dt / 4; vh += v * dt / 4; } if (Math.abs(vh - to) < .6 && Math.abs(v) < 12) { setH(to); done(); } else { setH(Math.max(0, vh)); anim = requestAnimationFrame(tick); } };
+  const tick = now => { if (cur?.root !== root) return; const dt = Math.max(0, Math.min(.032, (now - last) / 1000)); last = now; for (let i = 0; i < 4; i++) { v += (-260 * (vh - to) - 31 * v) * dt / 4; vh += v * dt / 4; } if (Math.abs(vh - to) < .6 && Math.abs(v) < 12) { setH(to); done(); } else { setH(Math.max(0, vh)); anim = requestAnimationFrame(tick); } };
   anim = requestAnimationFrame(tick); if (moved) navigator.vibrate?.(6);
 }
 function settle(speed) { // куда доехать после отпускания: учитываем скорость пальца

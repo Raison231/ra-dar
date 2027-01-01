@@ -98,6 +98,7 @@ export function build(project, { only = null, marks, mods: pick = null } = {}) {
     mods[mi] = { ops: r.ops, truss: r.truss, shell: r.shell && { ...r.shell, V: r.shell.V.map(q => tq(tw(q))) }, plan: r.plan, found: r.found, fin: r.fin, cells: r.cells, fam: m.fam, p: r.p, cx: r.cx, name: m.name, id: m.id, at: m };
   };
   ms.forEach((m, i) => m.fam !== 'link' && one(m, i)); ms.forEach((m, i) => m.fam === 'link' && one(m, i));
+  if (only == null && !pick) for (const w of ms.T.works || []) items.push({ ...w, mod: 0 });
   if (box[0] > box[3]) box.splice(0, 6, -3000, 0, -3000, 3000, 3000, 3000);
   parts.sort((a, b) => a.stage - b.stage || 0); parts.forEach((p, i) => p.i = i); const md = mods.map((m, i) => m || { ops: { header: [], stud: [], joist: [], rafter: [] }, fam: ms[i].fam, p: ms[i].p, cx: [0, 0], skip: 1 });
   const groups = mark(parts, marks);

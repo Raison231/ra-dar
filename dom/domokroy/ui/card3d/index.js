@@ -1,10 +1,11 @@
 // Живая 3D-карточка. Договор: update-2027/card3d.md. three.js и модели грузятся, только когда карточка на экране.
-import { PLACES, placeFor } from '../../engine/card3d/places.js';
+import { PLACES, placeFor, resolve, homeFor } from '../../engine/card3d/places.js';
 export { PLACES, placeFor };
 const ROOT = new URL('../../', import.meta.url).href, KINDS = ['house', 'build', 'cars', 'items'], cards = new Set(), still = matchMedia('(prefers-reduced-motion:reduce)'), save = navigator.connection?.saveData;
 export const posterUrl = (kind, id) => `${ROOT}card3d/p/${kind}-${id}.webp`;
 // На claude.ai картинки лежат пакетами: слишком много отдельных файлов страница не держит
-const packed = !!document.querySelector('script[data-mode=claude]'), packs = {}; const unpackImg = (file, name) => (packs[name] ||= new Promise(r => { const t = document.createElement('script'); t.src = `${ROOT}card3d/pack/${name}.js`; t.onload = t.onerror = r; document.head.append(t); })).then(() => window.C3D?.[file] || '');
+let packed = !!document.querySelector('script[data-mode=claude]'), packs = {}; const unpackImg = (file, name) => (packs[name] ||= new Promise(r => { const t = document.createElement('script'); t.src = `${ROOT}card3d/pack/${name}.js`; t.onload = r; t.onerror = () => { packed = false; r(); }; // исходники открыты без сборки: берём файлы
+  document.head.append(t); })).then(() => window.C3D?.[file] || (packed ? '' : `${ROOT}card3d/${file}`));
 export const fileUrl = f => packed ? unpackImg(f, f[0] === 'l' ? f.slice(2).replace(/(-g)?\.webp$/, '') : 'p-' + f.slice(2).split('-')[0]) : Promise.resolve(`${ROOT}card3d/${f}`);
 // Первые кадры своих проектов помним между заходами: список сразу открывается красивым
 let DB; const db = () => DB ||= new Promise(r => { try { const q = indexedDB.open('card3d', 1); q.onupgradeneeded = () => q.result.createObjectStore('p').createIndex('t', 't'); q.onsuccess = () => r(q.result); q.onerror = () => r(null); } catch { r(null); } });
@@ -30,7 +31,7 @@ async function load(o) {
 }
 let uid = 0; const ids = new WeakMap(), idOf = d => { if (!ids.has(d)) ids.set(d, 'd' + ++uid); return ids.get(d); };
 const keyOf = o => o.glb || (o.data ? `${o.key || idOf(o.data)}@${o.at ?? idOf(o.data)}` : `${o.kind}:${o.id}`);
-async function ready(s, o) { const k = keyOf(o), model = await s.model(k, () => load(o)), head = o.id && !o.data ? { ...model.head, name: o.id } : model.head, pid = PLACES[o.place] ? o.place : placeFor(o.kind, o.id, o.data, { ...head, cat: o.cat || head.cat }), place = await s.place(pid, model.size, k); return { place, model, pid, kind: o.kind === 'build' ? 'house' : o.kind }; }
+async function ready(s, o) { const k = keyOf(o), model = await s.model(k, () => load(o)), head = o.id && !o.data ? { ...model.head, name: o.id } : model.head, pid = resolve(o.kind, o.place) || placeFor(o.kind, o.id, o.data, { ...head, cat: o.cat || head.cat, home: o.kind === 'cars' ? await homeFor(o.data || { preset: o.id, type: model.head.type }) : '' }), place = await s.place(pid, model.size, k, model.head); return { place, model, pid, kind: o.kind === 'build' ? 'house' : o.kind }; }
 
 // ---------- очередь загрузки: по одной, ближние к середине экрана первыми ----------
 let busy = false, tm = 0, moved = 0; addEventListener('scroll', () => { moved = performance.now(); }, { passive: true, capture: true });
@@ -73,7 +74,7 @@ class Card {
     on(el, 'pointerdown', e => { if (e.button || id != null || this.err || bad || !this.want) return; if (this.el.classList.contains('strip') && e.pointerType !== 'mouse' && !this.grip.contains(e.target)) return; id = e.pointerId; x = lx = e.clientX; y = ly = e.clientY; lt = performance.now(); far = 0; mouse = e.pointerType === 'mouse'; this.v = 0; if (!this.ok) { this.hot = true; plan(); } });
     on(el, 'pointermove', e => { if (e.pointerId !== id) return; const X = e.clientX, Y = e.clientY; if (!this.hold) { if (Math.hypot(X - x, Y - y) < 6) return; this.hold = true; this.sw = null; el.classList.add('hold', 'seen'); try { el.setPointerCapture(id); } catch { /* палец уже поднят */ } lx = X; ly = Y; } far = 1; const t = performance.now(), dx = X - lx, k = 210 / Math.max(160, el.clientWidth); this.a -= dx * k; if (mouse) this.e = Math.max(-7, Math.min(38, this.e + (Y - ly) * .22)); this.v = this.v * .6 + -dx * k / Math.max(.008, (t - lt) / 1000) * .4; lx = X; ly = Y; lt = t; if (this.ok) this.go(); });
     const end = e => { if (e.pointerId !== id) return; id = null; if (far) no = performance.now(); if (this.hold) { this.hold = false; el.classList.remove('hold'); if (performance.now() - lt > 90) this.v = 0; this.v = Math.max(-420, Math.min(420, this.v)); if (this.ok) this.go(); } }; on(el, 'pointerup', end); on(el, 'pointercancel', end);
-    on(el, 'click', e => { if (performance.now() - no < 350) { e.preventDefault(); e.stopPropagation(); } }, { capture: true }); on(el, 'dragstart', e => e.preventDefault());
+    on(el, 'click', e => { if (performance.now() - no < 350) { e.preventDefault(); e.stopPropagation(); } }, { capture: true }); on(el, 'dragstart', e => e.preventDefault()); const link = el.closest('a'); if (link) on(link, 'dragstart', e => { if (id != null) e.preventDefault(); }); // иначе мышь потащит саму ссылку
     if (matchMedia('(hover:hover)').matches) { on(el, 'pointerenter', e => { if (e.pointerType !== 'mouse' || still.matches || this.o.spin === false) return; this.over = true; if (this.ok) this.go(); }); on(el, 'pointerleave', () => { this.over = false; }); }
     const host = el.closest('a,button,[tabindex]') || el; on(host, 'keydown', e => { if (e.target !== host || !this.ok || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return; e.preventDefault(); this.turn(e.key === 'ArrowLeft' ? 15 : -15); });
   }

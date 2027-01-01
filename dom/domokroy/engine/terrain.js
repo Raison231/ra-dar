@@ -1,6 +1,7 @@
 // Рельеф участка: чистая функция высоты земли. Без three.js и без случайности: один и тот же site даёт одну и ту же землю.
 // site = {loc, light, slope 0..35°, dir 0..359° (куда спуск, 0 = к +Z, 90 = к +X), relief 0..1, hour, sky, season}
 // Высоты и типы местности приняты условно, это не изыскания: перед стройкой нужна топосъёмка и геология.
+import { realLoc, realTerrain, realSun, okGeo } from './map/real.js'; // настоящее место: site.geo
 const loc = (id, n, why, slope, dir, relief, alt, zone, o = {}) => [id, { id, n, why, slope, dir, relief, alt, zone, ...o }];
 // zone: open поле, valley долина, forest лес, coast берег, mountain открытый горный склон
 // scene: land — цвета, hills [высота фона, м; начало, м], water [вид, направление, расстояние], trees {вид: густота}
@@ -37,18 +38,18 @@ const ridge = (x, y, n = 5) => { let s = 0, a = .5, w = 1; for (let i = 0; i < n
 
 // Приводит site к полному виду: незаданное берётся из локации
 export function norm(site) {
-  if (!site) site = {}; const l = LOCS[site.loc] || LOCS.flat, g = LIGHTS[site.light] || LIGHTS.day;
+  if (!site) site = {}; const real = okGeo(site.geo), l = real ? realLoc(site.geo) : LOCS[site.loc] || LOCS.flat, g = LIGHTS[site.light] || LIGHTS.day;
   const season = SEASONS[site.season] ? site.season : g.season || (l.id === 'gudauri' ? 'winter' : 'summer');
   const hour = num(site.hour, g.h ?? hourAt(g.el, g.eve, season));
-  return { loc: l.id, L: l, light: g.id, slope: clamp(num(site.slope, l.slope), 0, 35), dir: ((num(site.dir, l.dir) % 360) + 360) % 360, relief: clamp(num(site.relief, l.relief), 0, 1), sea: Number.isFinite(site.sea) ? site.sea : undefined, season, hour: ((hour % 24) + 24) % 24, sky: SKIES[site.sky] ? site.sky : g.sky || 'clear' };
+  return { loc: l.id, L: l, light: g.id, slope: real ? Math.min(60, l.slope) : clamp(num(site.slope, l.slope), 0, 35), dir: real ? l.dir : ((num(site.dir, l.dir) % 360) + 360) % 360, relief: real ? l.relief : clamp(num(site.relief, l.relief), 0, 1), sea: Number.isFinite(site.sea) ? site.sea : undefined, season, hour: ((hour % 24) + 24) % 24, sky: SKIES[site.sky] ? site.sky : g.sky || 'clear' };
 }
 // Солнце над Грузией (41,7° с. ш.), солнечное время. Север = −Z, восток = +X. Возвращает направление на солнце и высоту в градусах
-export function sun(hour, season = 'summer') { const d = DECL[season] * D, H = (hour - 12) * 15 * D, y = Math.sin(LAT) * Math.sin(d) + Math.cos(LAT) * Math.cos(d) * Math.cos(H), e = -Math.cos(d) * Math.sin(H), s = Math.sin(LAT) * Math.cos(d) * Math.cos(H) - Math.cos(LAT) * Math.sin(d); return { v: [e, y, s], el: Math.asin(clamp(y, -1, 1)) / D }; }
+export function sun(hour, season = 'summer', geo) { if (geo) return realSun(hour, season, geo); const d = DECL[season] * D, H = (hour - 12) * 15 * D, y = Math.sin(LAT) * Math.sin(d) + Math.cos(LAT) * Math.cos(d) * Math.cos(H), e = -Math.cos(d) * Math.sin(H), s = Math.sin(LAT) * Math.cos(d) * Math.cos(H) - Math.cos(LAT) * Math.sin(d); return { v: [e, y, s], el: Math.asin(clamp(y, -1, 1)) / D }; }
 export function hourAt(el, eve, season = 'summer') { const d = DECL[season] * D, c = clamp((Math.sin(el * D) - Math.sin(LAT) * Math.sin(d)) / (Math.cos(LAT) * Math.cos(d)), -1, 1), H = Math.acos(c) / D / 15; return Math.round((12 + (eve ? H : -H)) * 10) / 10; }
 
 // zone — радиус застройки в мм: внутри него земля = склон + неровности, дальше начинается пейзаж. На высоты под домом zone не влияет, пока дом внутри.
 export function terrain(site, zone = 30000) {
-  const s = norm(site), L = s.L, R0 = Math.max(24, zone / 1000), tan = Math.tan(s.slope * D), dx = Math.sin(s.dir * D), dz = Math.cos(s.dir * D), flat = s.slope < .05 && s.relief < .005;
+  const s = norm(site); if (s.L.geo) return realTerrain(s, zone); const L = s.L, R0 = Math.max(24, zone / 1000), tan = Math.tan(s.slope * D), dx = Math.sin(s.dir * D), dz = Math.cos(s.dir * D), flat = s.slope < .05 && s.relief < .005;
   const bump = (x, z) => s.relief ? s.relief * (.95 * noise(x / 11 + 3.7, z / 11 + 9.2) + .3 * noise(x / 4.1 + 1.3, z / 4.1 + 5.5)) : 0, b0 = bump(0, 0);
   const near = (x, z) => -tan * (x * dx + z * dz) + bump(x, z) - b0; // метры
   const plane = (x, z) => { const q = x * dx + z * dz, a = Math.abs(q), e = a < R0 ? a : R0 + 55 * (1 - Math.exp((R0 - a) / 55)); return -tan * Math.sign(q) * e + bump(x, z) - b0; };

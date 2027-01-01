@@ -105,7 +105,7 @@ float up=mix(.55,1.,clamp(vWN.y*.5+.5,0.,1.)),fall=dy<2.?1.:mix(1.,.55,clamp(dy-
 function body(house) { return s => s.replace('#include <common>', HEAD + (house ? FIN : ITM)).replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
 gH=0.;gEm=vec3(0.);gCap=false;
 ${house ? 'if(uCut>.5&&vW.y>vF+limit())discard;gCap=uCut>.5&&!gl_FrontFacing;' : 'if(uCut>.5&&uCutIt>.5&&vW.y>uY+limit())discard;'}`)
-    .replace('#include <map_fragment>', house ? `
+    .replace(house ? '#include <color_fragment>' : '#include <map_fragment>', house ? `#include <color_fragment>
 gRo=roughness;{vec3 n=normalize(vWN);if(!gl_FrontFacing)n=-n;float dy=vW.y-vF;if(uCut>.5&&dy>max(.13,limit()-.14)&&!gCap&&vF<1e3){vec2 o=abs(n.y)>.7?vec2(0.):normalize(n.xz)*.05;if(texture2D(uRoom,uvR(vW.xz+o)).g>.5&&(abs(n.y)>.7||texture2D(uRoom,uvR(vW.xz+o*2.)).g>.5))gCap=dy>.4||abs(n.y)<.7;}if(uPaint>.5&&dy>-.09&&!gCap){int f=-1;if(n.y>.7&&dy<.12)f=0;else if(n.y<-.42&&dy>1.3)f=2;else if(abs(n.y)<.9&&dy>-.02)f=1;
 if(f>=0){vec2 o=f==1?normalize(n.xz)*.13:f==2&&n.y>-.96?normalize(n.xz)*.1:vec2(0.);float r=floor(texture2D(uRoom,uvR(vW.xz+o)).r*255.+.5);if(r<.5&&f==1)r=floor(texture2D(uRoom,uvR(vW.xz+o*1.7)).r*255.+.5);
 if(r>.5){vec2 c=vec2((r+.5)/256.,(float(f)*3.+.5)/9.),d=vec2(0.,1./9.);vec4 K=texture2D(uFin,c);int k=int(K.r+.5);
