@@ -1,4 +1,5 @@
 // Каталог: материалы, сечения, проёмы, отделка, районы, готовые дома.
+import { garHomes } from './garhomes.js';
 import { more } from './presets.js';
 import { villa } from './villa.js';
 import { MORE, LIFE } from './materials.js';
@@ -238,7 +239,7 @@ export const PRESETS = [
   { id: 'mono', g: 'stone', n: 'Бетонный куб', d: 'Монолит, плоская крыша', m: () => [mod('house', { W: 7000, L: 9000, H: 3100, wall: 'mono', D: 200, form: 'flat', eave: 900, over: 900, clad: 'none', found: 'slab', roof: 'sod', sys: { front: 'glass' }, terrace: 2500, step: 400 }, [F('front', 3500, 'dsl'), F('left', 3000, 'wfr'), F('left', 6500, 'wpan'), F('right', 4500, 'wfr')])] },
   { id: 'zome', g: 'round form', n: 'Зом', d: 'Ромбовый купол из одинаковых рёбер', m: () => [mod('zome')] },
   { id: 'gothic', g: 'form frame', n: 'Готическая арка', d: 'Гнутый профиль из доски', m: () => [mod('house', { W: 5000, L: 7000, form: 'gothic', pitch: 60, over: 500, eave: 0, roof: 'shake', sys: { front: 'glass' }, H: 2500, terrace: 1200 }, [F('front', 2500, 'd9g'), F('back', 2500, 'wrd')])] },
-  { id: 'comb', g: 'form frame', n: 'Соты', d: 'Три шестигранных модуля', m: () => { const R = 2400, a = R * R3 / 2; return [mod('ngon', { R, roof: 'sod', pitch: 18 }, [F('w0', 1200, 'd9g'), F('w1', 1200, 'w9')]), mod('ngon', { R, roof: 'sod', pitch: 18 }, [F('w4', 1200, 'w9'), F('w5', 1200, 'w12')], 2 * a + 20, 0), mod('ngon', { R, roof: 'sod', pitch: 18 }, [F('w0', 1200, 'whex'), F('w3', 1200, 'whex')], a + 10, -1.5 * R - 20)]; } },
+  { id: 'comb', g: 'form frame', n: 'Соты', d: 'Три шестигранных модуля', m: () => { const R = 2400, a = R * R3 / 2, d = 2 * a + 20, o = { R, roof: 'sod', pitch: 18 }, hole = w => ({ ...F(w, 1200, 'hole'), w: 1300 }), L = [mod('ngon', { ...o }, [F('w0', 1200, 'd9g'), F('w1', 1200, 'w9'), F('w3', 1200, 'w9'), hole('w5'), hole('w4')]), mod('ngon', { ...o }, [F('w0', 1200, 'w12'), F('w4', 1200, 'w9'), F('w5', 1200, 'w12'), hole('w2'), hole('w3')], d * R3 / 2, d / 2), mod('ngon', { ...o }, [F('w5', 1200, 'whex'), F('w3', 1200, 'whex'), hole('w1'), hole('w0')], d * R3 / 2, -d / 2)]; ['Гостиная', 'Спальня', 'Кабинет'].forEach((n, i) => { L[i].name = n; L[i].bld = 'comb'; }); return L; } },
   { id: 'hobbit', g: 'form round', n: 'Дом хоббита', d: 'Арка под зелёной кровлей', m: () => [mod('house', { W: 6000, L: 7000, form: 'arch', over: 300, eave: 0, roof: 'sod', H: 2500, clad: 'horiz' }, [F('front', 3000, 'drd'), F('back', 3000, 'wrd')])] },
   { id: 'barrel', g: 'small round', n: 'Бочка', d: 'Глэмпинг или баня, 4,5 м', m: () => [mod('barrel')] },
   { id: 'crystal', g: 'form', n: 'Кристалл', d: 'Скрученная шестигранная призма', m: () => [mod('crystal')] },
@@ -250,6 +251,7 @@ export const PRESETS = [
   { id: 'okta', g: 'wood round', n: 'Восьмигранник', d: 'Брус, шатровая крыша', m: () => [mod('ngon', { n: 8, R: 3400, wall: 'timber', D: 140, clad: 'none', inner: false, pitch: 40, roof: 'shake' }, [F('w0', 1300, 'd9g'), F('w2', 1300, 'w9'), F('w4', 1300, 'w9'), F('w6', 1300, 'w9')])] },
 ];
 PRESETS.push(...more(mod));
+PRESETS.push(...garHomes(newId));
 PRESETS.unshift({ id: 'villa', n: 'Вилла в Батуми, 670 м²', d: '3 корпуса, 6 спален, круглый холл, спа, бассейн', g: 'sea frame big form', site: { loc: 'batumi', light: 'day', slope: 0, dir: 0, sea: 12 }, m: () => villa(mod) });
 // Цены Грузии, пересчитанные в рубли по 31,95 ₽ за лари (курс НБГ на 31.12.2026). Источник: recount.ge, медианы по доске
 export const GEO = { board: 50300, beamT: 50300, clad: 64000, larch: 80000, c30: 56300, screw: 420 };

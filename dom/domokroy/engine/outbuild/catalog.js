@@ -1,18 +1,21 @@
 // Каталог построек: бани, сауны, хозпостройки, гостевые, рабочие и спортивные. Без интерфейса. Договор: /mnt/project-files/update-2027/postroyki.md
-import { mod } from '../catalog.js';
+import { mod, WALLS } from '../catalog.js';
 import { build } from '../build.js';
 import { checks } from '../checks.js';
 import { makeRooms, addRoom, removeRoom, canRooms } from './layout.js';
 import { USE, useKey } from './uses.js';
 import { COURTS, SURFS, courtSize } from './court.js';
 import { COVERS, frameSize } from './hall.js';
+import { BIZ, GROUPS, STYLES, SEATS, FACADES, OBJECTS, variantOf, bizLook, dressBiz, toBusiness, backBusiness, restyle, applyFacade, signOk } from './bizcat.js';
+export { BIZ, GROUPS, STYLES, SEATS, FACADES, OBJECTS, variantOf, toBusiness, backBusiness, restyle, applyFacade, signOk };
+export { slots, PSURF } from './park.js';
 export { makeRooms, addRoom, removeRoom, canRooms, USE, useKey, COURTS, SURFS, COVERS, courtSize, frameSize };
-export const CATS = [['bath', 'Бани и сауны'], ['util', 'Хозяйство'], ['guest', 'Гости и отдых'], ['work', 'Работа и залы'], ['sport', 'Спорт']];
+export const CATS = [['biz', 'Бизнес'], ['bath', 'Бани и сауны'], ['util', 'Хозяйство'], ['auto', 'Гаражи и парковки'], ['guest', 'Гости и отдых'], ['work', 'Работа и залы'], ['sport', 'Спорт']];
 const R = (...u) => u.map(q => typeof q === 'string' ? q.includes(':') ? { u: q.split(':')[0], area: +q.split(':')[1] } : { u: q } : q);
 const LOG = { wall: 'log', D: 200, roof: 'shake', pitch: 34 }, TIM = { wall: 'timber', roof: 'shingle', pitch: 32 }, GLU = { wall: 'glulam', roof: 'metal', roofTint: 1 }, DARK = { clad: 'vert', tint: 1, roof: 'metal', roofTint: 1 }, LAR = { clad: 'larchV', roof: 'metal' }, STONE = { wall: 'shellst', clad: 'none', roof: 'tile', found: 'strip' };
 // Дополнения вокруг здания. s: сторона, d: отступ, z: сдвиг вперёд от середины фасада
 const ext = (fam, p, s = 'right', o = {}) => ({ fam, p, s, ...o }), hot = o => ext('tub', { R: 900, H: 1000 }, 'right', { n: 'Горячий чан', ...o }), ice = o => ext('tub', { R: 750, H: 1000, cold: true }, 'right', { n: 'Ледяная купель', ...o }), pool = o => ext('pond', { shape: 'rect', rx: 4000, rz: 2000, depth: 1500, beach: 600 }, 'front', { n: 'Бассейн', ...o });
-const B = (id, n, d, words, rooms, o = {}) => ({ id, n, d, cat: 'bath', words, rooms: R(...rooms), o }), U = (...a) => ({ ...B(...a), cat: 'util' }), G = (...a) => ({ ...B(...a), cat: 'guest' }), W = (...a) => ({ ...B(...a), cat: 'work' });
+const B = (id, n, d, words, rooms, o = {}) => ({ id, n, d, cat: 'bath', words, rooms: R(...rooms), o }), U = (...a) => ({ ...B(...a), cat: 'util' }), G = (...a) => ({ ...B(...a), cat: 'guest' }), W = (...a) => ({ ...B(...a), cat: 'work' }), A = (...a) => ({ ...B(...a), cat: 'auto' }), can = (n, W, L, o = {}, x = 0) => ({ ...nm(mod('canopy', { W, L, H: 2500, ...o }), n), x }), lot = (n, p) => [nm(mod('court', { kind: 'park', fence: 0, lamps: 0, ...p }), n)];
 const V = (cat, id, n, d, words, ms, size) => ({ id, n, d, cat, words, ms, size });
 const C = (k, d, words) => ({ id: 'court-' + k, n: COURTS[k].n, d, cat: 'sport', words, court: k });
 export const OUT = [
@@ -52,11 +55,36 @@ export const OUT = [
   U('shed', 'Сарай', 'Стеллажи, ворота, 9 м²', 'сарай хозблок кладовка инвентарь бытовка', ['store:9'], { clad: 'horiz', form: 'shed', insul: false, found: 'skids', door: 'd12' }),
   U('hoz', 'Хозблок с дровяником', 'Кладовая, мастерская, дрова', 'хозблок хозпостройка дровяник мастерская', ['store:7', 'shop:13', 'wood:5'], { ...LAR, form: 'shed', insul: false }),
   U('woodsh', 'Дровник', 'Сушка и хранение дров, 8 м³', 'дровник дрова поленница дровяная', ['wood:8'], { clad: 'slim', form: 'shed', insul: false, found: 'skids' }),
-  U('gar1', 'Гараж', 'На одну машину, ворота, стеллажи', 'гараж машина автомобиль бокс', ['garage'], { clad: 'metal', tint: 1, form: 'shed' }),
-  U('gar2', 'Гараж на две машины', 'Два бокса и кладовая', 'гараж на две машины двойной гараж', ['garage', 'garage', 'store:8'], { clad: 'metal', tint: 1 }),
-  U('garw', 'Гараж с мастерской', 'Бокс, мастерская, кладовая', 'гараж с мастерской автомастерская ремонт', ['garage', 'shop:22', 'store:8'], { clad: 'vert', tint: 1 }),
-  V('util', 'carport', 'Навес для машины', 'Столбы, стропила, фальц', 'навес для машины автомобиля карпорт стоянка', () => [nm(mod('canopy', { W: 3600, L: 6000, H: 2500 }), 'Навес для машины')], [3600, 6000]),
-  V('util', 'carport2', 'Навес на две машины', '6×6 м', 'навес на две машины', () => [nm(mod('canopy', { W: 6000, L: 6000, H: 2600 }), 'Навес на две машины')], [6000, 6000]),
+  A('gar1', 'Гараж', 'На одну машину, ворота, стеллажи', 'гараж машина автомобиль бокс', ['garage'], { clad: 'metal', tint: 1, form: 'shed' }),
+  A('gar2', 'Гараж на две машины', 'Два бокса и кладовая', 'гараж на две машины двойной гараж', ['garage', 'garage', 'store:8'], { clad: 'metal', tint: 1 }),
+  A('garw', 'Гараж с мастерской', 'Бокс, мастерская, кладовая', 'гараж с мастерской автомастерская ремонт', ['garage', 'shop:22', 'store:8'], { clad: 'vert', tint: 1 }),
+  // ----- гаражи, навесы, парковки
+  A('gar3', 'Гараж на три машины', 'Три бокса, ворота в ряд', 'гараж на три машины тройной', ['garage', 'garage', 'garage'], { clad: 'fibre', tint: 1, H: 2900 }),
+  A('garbrick', 'Каменный гараж', 'Газобетон, зелёная крыша', 'каменный гараж кирпичный газобетон зелёная крыша', ['garage:26', 'store:7'], { wall: 'gas', clad: 'stone', form: 'flat', roof: 'sod' }),
+  A('garlog', 'Гараж из бруса', 'К деревянному дому', 'гараж из бруса деревянный', ['garage:26'], { wall: 'timber', roof: 'shingle', pitch: 32, clad: 'none' }),
+  A('garmod', 'Гараж с рейками', 'Лиственница, плоская крыша', 'современный гараж минимализм рейки', ['garage:28'], { clad: 'slim', form: 'flat' }),
+  A('garclub', 'Гараж-клуб', 'Бокс, лаунж, бар, неон', 'гараж клуб берлога мужская пещера коллекция', ['garage:30', 'blounge:24', 'wc'], { clad: 'fibre', tint: 7, form: 'flat', H: 3000, fac: { id: 'neon', text: 'GARAGE', out: 0 }, terrace: 2000 }),
+  A('garlift', 'Гараж механика', 'Подъёмник, верстак, склад шин', 'гараж механика подъёмник автосервис дома ремонт', ['bauto:34', 'shop:20', 'store:9'], { clad: 'metal', tint: 5, H: 3600, form: 'flat' }),
+  A('garwash', 'Гараж с мойкой', 'Бокс и моечный пост', 'гараж с мойкой автомойка дома', ['garage', 'bjet:30', 'tech:6'], { clad: 'fibre', tint: 3, form: 'flat', H: 3200 }),
+  A('garflat', 'Гараж с квартирой', 'Внизу машины, наверху жильё', 'гараж с квартирой студия над гаражом жильё второй этаж гостевая', [{ u: 'garage', area: 25, f: 0 }, { u: 'garage', area: 25, f: 0 }, { u: 'store', area: 7, f: 0 }, { u: 'live', area: 24, f: 1 }, { u: 'sleep', area: 14, f: 1 }, { u: 'bathroom', area: 6, f: 1 }], { clad: 'larchV', floors: 2, form: 'flat' }),
+  A('garmoto', 'Бокс для мотоциклов', 'Мотоциклы, квадроциклы, верстак', 'мотогараж мотоцикл квадроцикл багги бокс', ['garage:21', 'shop:12'], { clad: 'metal', tint: 7 }),
+  A('garboat', 'Эллинг', 'Катер, гидроциклы, мастерская', 'эллинг катер лодка гидроцикл яхта', ['garage:40', 'shop:16', 'shower'], { clad: 'larchV', H: 3600, form: 'flat', terrace: 2600 }),
+  V('auto', 'carsun', 'Навес с солнечными панелями', 'Две машины под станцией', 'солнечный навес панели зарядка электромобиль', () => [can('Навес с солнечными панелями', 6000, 6000, { roof: 'solar', pitch: 12 })], [6000, 6000]),
+  V('auto', 'carsod', 'Навес с зелёной крышей', 'Кровля с травой, две машины', 'навес зелёная крыша трава', () => [can('Навес с зелёной крышей', 5600, 6000, { roof: 'sod', pitch: 6 })], [5600, 6000]),
+  V('auto', 'carpoly', 'Прозрачный навес', 'Поликарбонат, одна машина', 'прозрачный навес поликарбонат', () => [can('Прозрачный навес', 3600, 6000, { roof: 'polyc', pitch: 10 })], [3600, 6000]),
+  V('auto', 'car4', 'Навес на четыре машины', 'Две секции в ряд', 'навес на четыре машины', () => [can('Навес, секция 1', 5800, 6000, { pitch: 6 }, -3300), can('Навес, секция 2', 5800, 6000, { pitch: 6 }, 3300)], [12400, 6000]),
+  V('auto', 'cararch', 'Навес-арка', 'Клеёные арки, две машины', 'арочный навес арка', () => [nm(mod('hall', { W: 6600, L: 6400, H: 2600, bay: 3200, shape: 'arch', cover: 'polyc', floor: 'gravel', park: 1 }), 'Навес-арка')], [6600, 6400]),
+  V('auto', 'carbig', 'Крытая стоянка', 'До 14 машин, рамы без колонн внутри', 'крытая стоянка большая парковка паркинг', () => [nm(mod('hall', { W: 17000, L: 20000, H: 3200, bay: 4000, shape: 'gable', cover: 'metal', floor: 'conc', park: 1 }), 'Крытая стоянка')], [17000, 20000]),
+  V('auto', 'park1', 'Место у дома', 'Брусчатка, свет, одна машина', 'парковка место для машины стоянка парковочное', () => lot('Место у дома', { n: 1, surf: 'paver' })),
+  V('auto', 'park2', 'Зелёная парковка', 'Травяная решётка, две машины', 'парковка эко трава решётка две', () => lot('Зелёная парковка', { n: 2, surf: 'eco', green: 1 })),
+  V('auto', 'parkev', 'Парковка с зарядкой', 'Три места для электромобилей', 'зарядка электромобиль парковка станция', () => lot('Парковка с зарядкой', { n: 3, surf: 'paver', ev: 2 })),
+  V('auto', 'parkwood', 'Стоянка на природе', 'Настил из лиственницы и валуны', 'на природе стоянка настил лес валуны', () => lot('Стоянка на природе', { n: 1, surf: 'wood', rock: 1, edge: 1100 })),
+  V('auto', 'parkstone', 'Каменный двор', 'Плиты, деревья, три места', 'каменный двор плиты парковка', () => lot('Каменный двор', { n: 3, surf: 'stone', green: 1, rock: 1 })),
+  V('auto', 'parkshow', 'Подиум для машины', 'Круглый, с контурным светом', 'подиум выставка показать машину круг витрина', () => lot('Подиум для машины', { round: 1, surf: 'stone' })),
+  V('auto', 'park6', 'Парковка для гостей', 'Шесть мест, фонари, деревья', 'гостевая парковка шесть мест кафе', () => lot('Парковка для гостей', { n: 6, surf: 'asph', green: 1 })),
+  V('auto', 'park16', 'Парковка для бизнеса', '16 мест в два ряда, зарядки', 'парковка бизнес кафе ресторан отель большая', () => lot('Парковка для бизнеса', { n: 8, rows: 2, surf: 'asph', ev: 1, green: 1 })),
+  V('auto', 'carport', 'Навес для машины', 'Столбы, стропила, фальц', 'навес для машины автомобиля карпорт стоянка', () => [nm(mod('canopy', { W: 3600, L: 6000, H: 2500 }), 'Навес для машины')], [3600, 6000]),
+  V('auto', 'carport2', 'Навес на две машины', '6×6 м', 'навес на две машины', () => [nm(mod('canopy', { W: 6000, L: 6000, H: 2600 }), 'Навес на две машины')], [6000, 6000]),
   U('works', 'Мастерская', 'Верстак, станок, панель с инструментом', 'мастерская столярка столярная верстак', ['shop:24'], { clad: 'vert', tint: 5, roof: 'metal' }),
   U('cell', 'Погреб', 'Камень, зелёная крыша, стеллажи', 'погреб подвал хранилище овощи соленья', ['cellar:10'], { wall: 'tuff', clad: 'none', roof: 'sod', found: 'strip', pitch: 22, H: 2400 }),
   U('wineh', 'Винный погреб', 'Ракушечник, винная и дегустационная', 'винный погреб винотека дегустация марани', ['wine:10', 'cellar:8', { u: 'dine', n: 'Дегустационная', area: 22 }], { ...STONE, H: 3100, form: 'hip', pitch: 22 }),
@@ -99,6 +127,7 @@ export const OUT = [
   V('sport', 'hangar', 'Ангар', 'Сэндвич-панели, бетонный пол, ворота', 'ангар склад производственный цех', () => [nm(mod('hall', { W: 15000, L: 25000, H: 5000, shape: 'gable', cover: 'pir', walls: 'pir', floor: 'conc' }), 'Ангар')], [15000, 25000]),
   V('sport', 'bigcan', 'Большой навес', 'Рамы 12×20 м, поликарбонат', 'большой навес сцена мероприятия парковка', () => [nm(mod('hall', { W: 12000, L: 20000, H: 4000, shape: 'arch', cover: 'polyc', floor: 'gravel' }), 'Большой навес')], [12000, 20000]),
 ];
+OUT.push(...BIZ);
 function as(m, use, name) { m.use = use; m.name = name; return m; } function nm(m, name) { m.name = name; return m; } function at(m, x, z) { m.x = x; m.z = z; return m; }
 const by = new Map(OUT.map(q => [q.id, q])); export const outOf = id => by.get(id);
 const SIDE = { tub: p => p.R + 1700, fire: p => p.R, pond: p => (p.beach || 0) + 500 };
@@ -109,9 +138,10 @@ export function makeBuilding(id, opts = {}) {
   const t = by.get(id); if (!t) return null; const kind = t.cat, name = String(opts.name || t.n).slice(0, 60), o = opts || {};
   if (t.court) { const m = mod('court', { kind: t.court }); for (const k of ['W', 'L', 'fence', 'lamps']) if (Number.isFinite(+o[k]) && o[k] !== '' && o[k] != null) m.p[k] = +o[k]; if (SURFS[o.surf]) m.p.surf = o.surf; m.name = name; m.kind = kind; m.out = id; return { n: name, name, kind, out: id, mods: [m], size: courtSize(m.p), notes: [] }; }
   if (t.ms) { const ms = t.ms(); for (const m of ms) { m.kind = kind; m.out = id; if (!m.name) m.name = name; if (m.fam !== 'platform' && !m.on) for (const k of ['W', 'L', 'H', 'R']) if (+o[k] && k in m.p && ms.length < 3) m.p[k] = +o[k]; for (const k of ['roof', 'clad', 'wall', 'cover', 'shape', 'walls', 'floor']) if (o[k] && k in m.p) m.p[k] = o[k]; } if (ms.length === 1) ms[0].name = name; return { n: name, name, kind, out: id, mods: ms, size: t.size, notes: [] }; }
+  if (t.variants) { const v = variantOf(t, o.variant), L = bizLook(t, o); const q = { ...t.o, ...v.o, ...L.look, name, kind: 'biz', out: id, rooms: structuredClone(Array.isArray(o.rooms) && o.rooms.length ? o.rooms : v.rooms) }; for (const k of NUMS) if (o[k] != null && Number.isFinite(+o[k])) q[k] = +o[k]; for (const k of STRS) if (o[k]) q[k] = o[k]; if (o.glassFront != null) q.glassFront = o.glassFront; for (const a of o.add || []) q.rooms.push(typeof a === 'string' ? { u: a } : a); for (const a of o.remove || []) { const i = q.rooms.findIndex(r => useKey(r.u) === useKey(a)); if (i >= 0 && q.rooms.length > 1) q.rooms.splice(i, 1); } if (q.wall && WALLS[q.wall]?.fam !== 'stone' && q.wall !== 'frame' && !o.clad) q.clad = 'none'; const r = makeRooms(q); dressBiz(r.mods[0], t, o); if (o.out === 0) r.mods[0].p.fac.out = 0; return { ...r, kind: 'biz', out: id, variant: v.id }; }
   const q = { ...t.o, name, kind, out: id, rooms: structuredClone(Array.isArray(o.rooms) && o.rooms.length ? o.rooms : t.rooms) }; for (const k of NUMS) if (o[k] != null && Number.isFinite(+o[k])) q[k] = +o[k]; for (const k of STRS) if (o[k]) q[k] = o[k]; if (o.wall && o.wall !== t.o.wall) { if (o.D == null) delete q.D; if (!o.clad) delete q.clad; } if (o.glassFront != null) q.glassFront = o.glassFront; if (o.insul != null) q.insul = o.insul;
   for (const a of o.add || []) q.rooms.push(typeof a === 'string' ? { u: a } : a); for (const a of o.remove || []) { const i = q.rooms.findIndex(r => useKey(r.u) === useKey(a)); if (i >= 0 && q.rooms.length > 1) q.rooms.splice(i, 1); } if (o.add?.length || o.remove?.length || o.rooms) { if (o.W == null) delete q.W; }
-  if (t.o.door) q.doors = Object.fromEntries(q.rooms.map((_, i) => [i, t.o.door])); const r = makeRooms(q), m = r.mods[0]; if (t.o.bare) { m.p.inner = false; m.p.fin = { main: 'tile', wet: 'tile' }; } return { ...r, out: id, mods: around(m, o.extras === false ? [] : t.o.x).map(k => Object.assign(k, { kind, out: id })) };
+  if (t.o.door) q.doors = Object.fromEntries(q.rooms.map((_, i) => [i, t.o.door])); const r = makeRooms(q), m = r.mods[0]; if (t.o.fac) m.p.fac = structuredClone(t.o.fac); if (t.o.bare) { m.p.inner = false; m.p.fin = { main: 'tile', wet: 'tile' }; } return { ...r, out: id, mods: around(m, o.extras === false ? [] : t.o.x).map(k => Object.assign(k, { kind, out: id })) };
 }
 // Баня по описанию. o: { saunas:['russian','finn','hamam','infra','salt'], showers, wash, plunge, relax, dress, wc, massage, pool, bar, sleep, people, tub, ice, name, …поля makeRooms }
 export function makeBath(o = {}) {

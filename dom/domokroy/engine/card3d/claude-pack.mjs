@@ -1,0 +1,4 @@
+// Только для сборки под claude.ai: node claude-pack.mjs <папка domokroy>. Картинки карточек складываются в пакеты, готовые модели убираются (соберутся на месте)
+import fs from 'fs'; import path from 'path'; const D = path.join(process.argv[2], 'card3d'), P = {};
+for (const d of ['l', 'p']) for (const f of fs.readdirSync(path.join(D, d))) if (f.endsWith('.webp')) { const n = d === 'l' ? f.replace(/(-g)?\.webp$/, '') : 'p-' + f.split('-')[0]; (P[n] ||= {})[`${d}/${f}`] = 'data:image/webp;base64,' + fs.readFileSync(path.join(D, d, f)).toString('base64'); }
+fs.mkdirSync(path.join(D, 'pack'), { recursive: true }); for (const n in P) fs.writeFileSync(path.join(D, 'pack', n + '.js'), `Object.assign(window.C3D??={},${JSON.stringify(P[n])})`); for (const d of ['l', 'p', 'm']) fs.rmSync(path.join(D, d), { recursive: true }); console.log('пакетов:', Object.keys(P).length);

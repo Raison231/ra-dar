@@ -15,7 +15,8 @@ export const groupOf = id => Object.keys(GROUPS).find(g => GROUPS[g][1].includes
 // что предложить для слота: своя группа и соседние
 export const SLOT = { wood: ['wood', 'paint', 'stone'], top: ['wood', 'stone', 'paint', 'other'], front: ['paint', 'wood', 'other'], cloth: ['cloth'], pillow: ['cloth'], accent: ['paint', 'wood', 'cloth', 'metal'], metal: ['metal', 'paint', 'wood'], leg: ['wood', 'metal', 'paint'], stone: ['stone', 'paint', 'wood', 'metal'], shade: ['cloth', 'paint', 'other', 'metal'], rug: ['rug', 'cloth'], leaf: ['leaf'], pot: ['stone', 'paint', 'other', 'metal'], glass: ['other'], any: ['paint', 'wood', 'metal', 'stone', 'cloth', 'other', 'glow', 'leaf'] };
 export const SLOTN = { wood: 'Дерево', top: 'Столешница', front: 'Фасады', cloth: 'Обивка', pillow: 'Подушки', accent: 'Акцент', metal: 'Металл', leg: 'Ножки', stone: 'Камень', shade: 'Абажур', rug: 'Ковёр', leaf: 'Зелень', pot: 'Кашпо', glass: 'Стекло', any: 'Материал', bed: 'Бельё', art: 'Картина', screen: 'Экран', glow: 'Свет', soil: 'Грунт', fire: 'Огонь', water: 'Вода', ceram: 'Керамика', mirror: 'Зеркало' };
-export const FIXED = { glow: 'glow', screen: 'screen', soil: 'soil', fire: 'fire', water: 'water', ceram: 'ceram', mirror: 'mirror' };
+export const FIXED = { glow: 'glow', screen: 'screen', soil: 'soil', fire: 'fire', water: 'water', ceram: 'ceram', mirror: 'mirror', dark: 'graphite', steel: 'steel' };
+SLOT.bloom = ['leaf']; SLOT.dark = ['metal', 'paint']; SLOT.steel = ['metal']; SLOTN.bloom = 'Цветы'; SLOTN.dark = 'Тёмные детали'; SLOTN.steel = 'Сталь';
 SLOT.bed = ['cloth']; SLOT.glow = ['glow']; SLOT.ceram = ['stone', 'paint'];
 // Отделка комнат. kind: рисунок пола и стен
 const F = (n, k, a, b, pr, r = .6) => ({ n, k, a, b, pr, r });

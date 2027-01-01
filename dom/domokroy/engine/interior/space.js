@@ -1,5 +1,6 @@
 // Пространство дома для обстановки: этажи, комнаты, террасы, стены, двери и окна вычисляются из деталей build(P).
 // Поэтому режим работает с любым домом: купол, юрта, сруб, вилла по комнатам. Все размеры в мм, мировые координаты.
+import { ALIAS } from './biz-names.js';
 import { solid, section } from '../geom.js';
 import { FAMS, OPENINGS } from '../catalog.js';
 import { roomsOf, hasRooms } from '../rooms.js';
@@ -18,7 +19,8 @@ function floorsOf(parts, B, m) {
   const H = new Map(); for (const p of parts) { if (!['floor', 'found', 'finish'].includes(p.layer) && p.kind !== 'pour') continue; if (p.kind === 'bar' && p.layer === 'found') continue; for (const [y, , a] of tops(p)) { const k = Math.round(y / 10) * 10; H.set(k, (H.get(k) || 0) + a); } }
   let L = [...H].filter(q => q[1] > 2.5).sort((a, b) => a[0] - b[0]); const mx = Math.max(0, ...L.map(q => q[1])); L = L.filter(q => q[1] > mx * .22);
   const out = []; for (const [y] of L) { if (out.length && y - out[out.length - 1] < 1700) out[out.length - 1] = y; else out.push(y); }
-  if (!out.length) out.push(m.y || 0); const n = m.fam === 'house' ? Math.max(1, m.p.floors || 1) : 1; return out.slice(0, n);
+  if (!out.length) out.push(m.y || 0); const n = m.fam === 'house' ? Math.max(1, m.p.floors || 1) : 1; // подвал ниже пола дома на этаж: обстановка в него не ставится
+  const up = out.filter(y => y > (m.y || 0) - 900); return (up.length ? up : out).slice(0, n);
 }
 
 export function space(B, P) {
@@ -63,8 +65,11 @@ export function space(B, P) {
     // замкнутый перилами кусок снаружи контура дома — балкон или терраса, а не комната
     const cin = {}; for (let c = 0; c < N; c++) { const k = lab[c]; if (!good.has(k)) continue; const x = bx[0] + (c % nx + .5) * C, z = bx[1] + (Math.floor(c / nx) + .5) * C, o = own(x, z), q = cin[k] ||= [0, 0]; q[0]++; if (o) { const p = o[0].q.m.p; if (o[0].q.m.fam !== 'house' || o[1] > 0 && o[1] < p.W && o[2] > 0 && o[2] < p.L) q[1]++; } }
     const usesOf = q => ({ bath: 'sauna', kids: 'kids', cafe: 'dine', yoga: 'gym' })[q.m.use] || (q.m.use && q.m.use !== 'none' ? q.m.use : null);
-    for (let c = 0; c < N; c++) { const k = lab[c]; if (!good.has(k)) continue; const x = bx[0] + (c % nx + .5) * C, z = bx[1] + (Math.floor(c / nx) + .5) * C, o = own(x, z); if (!o) continue; const [h, u, w] = o, id = h.q.m.id;
-      let kk, mk; if (cin[k][1] < cin[k][0] * .3) { kk = `${id}:${f}:b${k}`; mk = () => ({ n: f ? 'Балкон' : 'Терраса', u: 'terrace', out: 1 }); } else if (h.R) { const p = h.q.m.p, U = Math.min(p.W - 1, Math.max(1, u)), W = Math.min(p.L - 1, Math.max(1, w)), r = h.R.find(r => U >= r.x && U < r.x + r.w && W >= r.z && W < r.z + r.d); if (!r) continue; kk = `${id}:${f}:${h.R.indexOf(r)}`; mk = () => ({ n: r.n, u: r.u || 'hall' }); } else { kk = `${id}:${f}:c${k}`; mk = () => ({ n: '', u: null, whole: 1, pre: usesOf(h.q) }); }
+    // переход между домами: не комната, мебель там не стоит; у круглых домов вход из него без двери, проход держим свободным
+    const LK = []; if (!f) for (const m of B.mods) { const l = m?.at, r = l?.fam === 'link' && l.R; if (!r?.A?.P || !r?.B?.P) continue; const e = [[r.A, r.a], [r.B, r.b]].map(([e, h]) => { const k = h?.mouth?.[l.id]; if (!k || e.az == null) return e.P; const sx = Math.sin(e.az), sz = Math.cos(e.az), q = [e.P[0] + sx * k.zIn, e.P[1] + sz * k.zIn]; doors.push({ x: q[0], z: q[1], ux: sz, uz: -sx, w: r.w || 1200, open: 1 }); return q; }), dx = e[1][0] - e[0][0], dz = e[1][1] - e[0][1], L = Math.hypot(dx, dz); if (L > 100) LK.push({ p: e[0], ux: dx / L, uz: dz / L, L, w: (r.w || 1200) / 2 + 150 }); }
+    const inLink = (x, z) => LK.some(l => { const a = (x - l.p[0]) * l.ux + (z - l.p[1]) * l.uz; return a > 0 && a < l.L && Math.abs((z - l.p[1]) * l.ux - (x - l.p[0]) * l.uz) < l.w; });
+    for (let c = 0; c < N; c++) { const k = lab[c]; if (!good.has(k)) continue; const x = bx[0] + (c % nx + .5) * C, z = bx[1] + (Math.floor(c / nx) + .5) * C, o = inLink(x, z) ? null : own(x, z); if (!o) continue; const [h, u, w] = o, id = h.q.m.id;
+      let kk, mk; if (cin[k][1] < cin[k][0] * .3) { kk = `${id}:${f}:b${k}`; mk = () => ({ n: f ? 'Балкон' : 'Терраса', u: 'terrace', out: 1 }); } else if (h.R) { const p = h.q.m.p, U = Math.min(p.W - 1, Math.max(1, u)), W = Math.min(p.L - 1, Math.max(1, w)), r = h.R.find(r => U >= r.x && U < r.x + r.w && W >= r.z && W < r.z + r.d); if (!r) continue; kk = `${id}:${f}:${h.R.indexOf(r)}`; mk = () => ({ n: r.n, u: ALIAS[r.u] || r.u || 'hall' }); } else { kk = `${id}:${f}:c${k}`; mk = () => ({ n: '', u: null, whole: 1, pre: usesOf(h.q) }); }
       if (!key.has(kk)) key.set(kk, add({ key: kk, mod: h.q.i, f, y: yOf[h.q.i], n0: 0, sx: 0, sz: 0, b: [1e9, 1e9, -1e9, -1e9], ...mk() })); const ri = key.get(kk), r = rooms[ri - 1]; room[c] = ri; r.n0++; r.sx += x; r.sz += z; r.b = [Math.min(r.b[0], x - C / 2), Math.min(r.b[1], z - C / 2), Math.max(r.b[2], x + C / 2), Math.max(r.b[3], z + C / 2)]; }
     // терраса: настил снаружи рядом с уровнем пола
     const seen = new Uint8Array(N), deckOk = c => lab[c] === -1 && up[c] > Y - 900 && up[c] > (T ? T.h(bx[0] + (c % nx + .5) * C, bx[1] + (Math.floor(c / nx) + .5) * C) : 0) + 60 && !wall[c];

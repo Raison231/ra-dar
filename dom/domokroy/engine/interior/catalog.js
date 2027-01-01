@@ -1,6 +1,7 @@
 // Каталог обстановки. s: размер по умолчанию [ширина, высота, глубина]; lim: пределы; at: floor | wall | ceil | top (на столешницу); y: высота крепления;
 // fr: свободно перед вещью; pr: ориентир цены готовой вещи, ₽; dy: можно сделать самому (есть щиты для раскроя); m: слоты материалов
 import { Kit, arc, rrect, blob } from './shapes.js';
+import { bizItems, BCATS } from './biz-items.js';
 const D = [], add = (c, id, n, s, m, b, o = {}) => D.push({ c, id, n, s, m, b, at: 'floor', fr: 0, ...o });
 export const CATS = { sofa: 'Диваны и кресла', bed: 'Кровати', table: 'Столы', chair: 'Стулья', store: 'Хранение', kitchen: 'Кухня', bath: 'Ванная', light: 'Свет', rug: 'Ковры', decor: 'Декор', plant: 'Растения', curtain: 'Шторы', tech: 'Техника', fire: 'Камины и печи', spa: 'Сауна и спа', play: 'Спорт и игры', kids: 'Детская', wall: 'Перегородки', out: 'Терраса и двор', form: 'Формы' };
 const legs4 = (g, w, d, h, r = 16, k = .06, slot = 'leg') => { for (const a of [-1, 1]) for (const b of [-1, 1]) g.leg(slot, a * (w / 2 - 40 + w * k * .3), 0, b * (d / 2 - 40 + d * k * .3), a * (w / 2 - 70), h, b * (d / 2 - 70), r * .75, r); };
@@ -193,9 +194,16 @@ add('form', 'fwave', 'Волна', [1600, 800, 300], FM, (g, w, h, d) => { const
 // контур, нарисованный пальцем: pts в долях 0..1
 add('form', 'fdraw', 'По рисунку', [800, 800, 200], FM, (g, w, h, d, o) => { const p = (o.pts || [[0, 0], [1, 0], [.5, 1]]); if (o.how === 'spin') return g.lathe('any', p.map(([x, y]) => [Math.max(0, x) * w / 2, y * h]), 0, 0, 0, 48); g.ext('any', p.map(([x, y]) => [(x - .5) * w, y * h]), d, 0, 0, -d / 2, 'z', { bevel: Math.min(8, d / 6) }); }, { lim: FL, form: 1, hide: 1 });
 
+// оборудование для бизнеса
+const bottle = (g, s, x, y, z, r, h) => g.lathe(s, [[0, 0], [r, 0], [r, h * .6], [r * .36, h * .78], [r * .34, h], [0, h]], x, y, z, 14);
+bizItems(add, { carc, books, vase, legs4, bottle }); Object.assign(CATS, BCATS);
+export { BCATS };
+
 export const ITEMS = Object.fromEntries(D.map(d => [d.id, d]));
 export const limOf = d => d.lim || d.s.flatMap(v => [Math.round(v * .6), Math.round(v * 1.6)]);
 const memo = new Map();
 // Собирает вещь: слоты сеток, щиты для раскроя, точки света
 export function make(it) { const d = ITEMS[it.t]; if (!d) return null; const k = JSON.stringify([it.t, it.s, it.o || 0]); let r = memo.get(k); if (r) { memo.delete(k); memo.set(k, r); return r; } const g = new Kit(it.o || {}); d.b(g, ...it.s, it.o || {}); r = g.done(); memo.set(k, r); if (memo.size > 400) memo.delete(memo.keys().next().value); return r; }
 export const matsOf = it => ({ ...(ITEMS[it.t]?.m || {}), ...(it.m || {}) });
+// под эти вещи стул заезжает; жироуловитель стоит под мойкой
+for (const k of ['orec', 'obench', 'odeskk', 'bnailt', 'kdesk', 'ogame', 'fcount', 'fcorner', 'ftab2', 'fbarrel', 'bmirr', 'fbench', 'cbench', 'ptab']) ITEMS[k].tuck = 1; ITEMS.pgrease.low = 1;

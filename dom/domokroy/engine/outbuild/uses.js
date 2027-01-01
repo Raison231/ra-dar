@@ -1,5 +1,6 @@
 // Назначения помещений: имя, нормальная и наименьшая площадь, наименьшие стороны, окно, слова. Без зависимостей.
 // day: общая комната у террасы, wet: мокрая зона, hot: парная, util: свой вход с улицы
+import { BUSE } from './biz.js';
 export const USE = {
   steam: { n: 'Русская парная', a: 7, lo: 3.6, w: 1900, hot: 1, wet: 1, win: 'wba', add: 1, words: 'парная парилка парилку русская парная веник' },
   sauna: { n: 'Финская сауна', a: 6, lo: 3.2, w: 1800, hot: 1, wet: 1, win: 'wba', words: 'сауна сауну финская сухая' },
@@ -30,7 +31,7 @@ export const USE = {
   studio: { n: 'Студия', a: 22, lo: 12, w: 3000, day: 1, win: 'wp4', add: 1, words: 'студия ателье художник' },
   library: { n: 'Библиотека', a: 12, lo: 7, w: 2200, win: 'w12', words: 'библиотека' },
   shop: { n: 'Мастерская', a: 18, lo: 9, w: 2700, util: 1, win: 'w18', door: 'd15', add: 1, words: 'мастерская столярная верстак' },
-  garage: { n: 'Гараж', a: 23, lo: 20, w: 3400, d: 5800, util: 1, win: 'wfr', door: 'dgar', add: 1, words: 'гараж автомобиль машина бокс' },
+  garage: { n: 'Гараж', a: 23, lo: 20, w: 3400, d: 5800, util: 1, win: 'wfr', door: 'dgar', gate: 'dgar', add: 1, words: 'гараж автомобиль машина бокс' },
   store: { n: 'Кладовая', a: 6, lo: 2.5, w: 1400, util: 1, win: 'w6', door: 'd9', add: 1, words: 'кладовая склад хранение инвентарь сарай' },
   wood: { n: 'Дровяная', a: 4, lo: 2, w: 1200, util: 1, win: null, door: 'd9', add: 1, words: 'дрова дровник дровяная' },
   cellar: { n: 'Погреб', a: 8, lo: 4, w: 1900, util: 1, win: null, door: 'd9', add: 1, words: 'погреб закрома соленья' },
@@ -50,6 +51,7 @@ export const USE = {
   stair: { n: 'Лестница', a: 12, lo: 10, w: 2400, win: null, words: 'лестница' },
   room: { n: 'Комната', a: 14, lo: 6, w: 2200, day: 1, win: 'w18', add: 1, words: 'комната помещение пространство' },
 };
+for (const [k, q] of Object.entries(BUSE)) USE[k] = { add: 1, biz: 1, ...q }; // помещения бизнеса
 // Другие имена, которые может прислать голос или нейросеть
 const ALIAS = { russian: 'steam', finn: 'sauna', finnish: 'sauna', bath: 'steam', turkish: 'hamam', hammam: 'hamam', infrared: 'infra', toilet: 'wc', bedroom: 'sleep', living: 'live', lounge: 'relax', rest: 'relax', office: 'work', workshop: 'shop', storage: 'store', pantry: 'store', firewood: 'wood', greenhouse: 'plants', corridor: 'hall', spa: 'massage', billiard: 'game', hallway: 'hall', cafe: 'bar', kids: 'room', boiler: 'tech', washroom: 'wash', showers: 'shower', dressing: 'dress', meeting: 'class' };
 export const useKey = u => USE[u] ? u : ALIAS[u] || 'room';

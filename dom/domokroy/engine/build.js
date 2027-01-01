@@ -18,6 +18,7 @@ import { pond, path, zone, fire, gazebo, canopy, deck, pier, bridge, tub, play, 
 
 import { court, courtSize } from './outbuild/court.js';
 import { hall } from './outbuild/hall.js';
+import { facade } from './outbuild/facade.js';
 
 export const STAGES = ['Разметка', 'Фундамент', 'Пол и основание', 'Стены и каркас', 'Перекрытие', 'Второй этаж', 'Крыша, стропила', 'Кровля и настилы', 'Обшивка, утепление', 'Окна и двери', 'Фасад', 'Внутри и терраса'];
 // Ключ замены материала: вид детали и исходный материал. Утеплители меняются группой
@@ -27,11 +28,11 @@ const centre = m => m.fam === 'house' || m.fam === 'plan' ? [-m.p.W / 2, -m.p.L 
 const LIMIT = 150000; // мм от центра модуля: дальше деталь считается ошибкой геометрии
 
 // Один модуль в своих координатах. Не зависит от места на участке, поэтому запоминается
-const cache = new Map();
+const cache = new Map(); let held = 0;
 function local(m, env = {}) {
   const own = m.fam === 'link' || m.fam === 'path', key = own ? null : JSON.stringify([m.fam, m.p, m.openings, m.use || 0, m.conns || 0, m.name || 0, m.on ? 1 : 0, env.Sg, env.fr || 0, env.g ? env.g.key : 0]), hit = key && cache.get(key); if (hit) { cache.delete(key); cache.set(key, hit); return hit; }
   const warns = [], ctx = { P: m.p, fr: env.fr, perma: env.perma, Sg: env.Sg, onTop: !!m.on, pst: m.p.pst, fw: m.p.fw, jh: m.p.jh, jst: m.p.jst, gW: env.gW, gnd: env.g ? (x, z) => env.g.h(x + centre(m)[0], z + centre(m)[1]) : null, parts: [], items: [], env: [], roofs: [], walls: [], ops: { header: [], stud: [], joist: [], rafter: [] }, warn: s => { if (!warns.includes(s)) warns.push(s); }, add(p) { this.parts.push(p); }, item(i) { this.items.push(i); } };
-  try { GEN[m.fam](ctx, m); if (ctx.gnd) porches(ctx, m); finishes(ctx, m); const n0 = ctx.parts.length; if (hasRooms(m)) { if (m.use !== 'none') furnish(ctx, m); } else if (m.use && useOk(m)) interior(ctx, m); for (let k = n0; k < ctx.parts.length; k++) ctx.parts[k].inside = 1; } catch (e) { if (!FAMS[m.fam].site && m.fam !== 'link' && !m.use) throw e; console.error(e); warns.push(`${m.name || FAMS[m.fam].n}: такое сочетание размеров не собирается, измените размеры`); if (!ctx.parts.length) ctx.parts = []; }
+  try { GEN[m.fam](ctx, m); if (ctx.gnd) porches(ctx, m); finishes(ctx, m); if (m.p.fac) facade(ctx, m); const n0 = ctx.parts.length; if (hasRooms(m)) { if (m.use !== 'none') furnish(ctx, m); } else if (m.use && useOk(m)) interior(ctx, m); for (let k = n0; k < ctx.parts.length; k++) ctx.parts[k].inside = 1; } catch (e) { if (!FAMS[m.fam].site && m.fam !== 'link' && !m.use) throw e; console.error(e); warns.push(`${m.name || FAMS[m.fam].n}: такое сочетание размеров не собирается, измените размеры`); if (!ctx.parts.length) ctx.parts = []; }
   ctx.parts = ctx.parts.filter(p => p.kind !== 'bar' || p.g.loops[0].every(q => zAt(p.g, p.g.zb, ...q) - zAt(p.g, p.g.za, ...q) > 15)); // вырожденные обрезки
   for (const p of ctx.parts) for (const [i, l] of p.g.loops.entries()) if (l.some((a, k) => near(a, l[(k + 1) % l.length]))) { p.g = { ...p.g, loops: p.g.loops.map((q, j) => j === i ? q.filter((a, k) => !near(a, q[(k + 1) % q.length])) : q), _s: undefined }; }
   const sub = m.p.sub, gk = m.p.glz ? glzOf(m.p).k : 1; if (sub || gk !== 1) for (const p of ctx.parts) { if (sub) { const n = sub[subKey(p)]; if (n && MATS[n]) { p.mat0 = p.mat; p.mat = n; } } if (gk !== 1 && p.kind === 'item' && p.mat === 'win') { p.k = (p.k || 1) * gk; p.glz = m.p.glz; } }
@@ -39,7 +40,7 @@ function local(m, env = {}) {
   const c = centre(m); let bad = 0; const pt = [], y = [1e9, -1e9]; ctx.parts = ctx.parts.filter(p => { if (c[0] || c[1]) p.g = place(p.g, c[0], 0, c[1], 0); const S = solid(p.g).verts; if (!own && S.some(v => !(Math.abs(v[0]) < LIMIT && Math.abs(v[1]) < LIMIT && Math.abs(v[2]) < LIMIT))) { bad++; return false; } if (p.layer !== 'found') for (const v of S) { if (v[1] < y[0]) y[0] = v[1]; if (v[1] > y[1]) y[1] = v[1]; pt.push(v); } measure(p); if (p.kind !== 'vis') p.sig = signature(p); return true; });
   if (bad) warns.push(`${m.name || FAMS[m.fam].n}: ${bad} деталей получились с ошибкой и убраны. Измените частоту или форму`);
   const r = { parts: ctx.parts, items: ctx.items, env: ctx.env, walls: ctx.walls, ops: ctx.ops, truss: ctx.truss, shell: ctx.shell, plan: ctx.plan, found: ctx.found, mouth: ctx.mouth, fin: ctx.fin, cells: ctx.cells, p: m.p, cx: c, warns, hull: hull(pt.map(v => [v[0], v[2]])), y };
-  if (key) { cache.set(key, r); if (cache.size > 160) cache.delete(cache.keys().next().value); } return r;
+  if (key) { cache.set(key, r); held += r.parts.length; while (cache.size > 160 || held > 24000 && cache.size > 6) { const k = cache.keys().next().value; held -= cache.get(k).parts.length; cache.delete(k); } } return r;
 }
 const midOf = g => { const V = solid(g).verts, a = [1e9, 1e9, -1e9, -1e9]; for (const v of V) { a[0] = Math.min(a[0], v[0]); a[1] = Math.min(a[1], v[2]); a[2] = Math.max(a[2], v[0]); a[3] = Math.max(a[3], v[2]); } return [(a[0] + a[2]) / 2, (a[1] + a[3]) / 2]; };
 // Доска длиннее 6 м не продаётся: несущую деталь делаем из ЛВЛ, отделку и всё, что длиннее 12 м, стыкуем

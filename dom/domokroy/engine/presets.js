@@ -56,4 +56,4 @@ export const more = mod => {
     P('snezh', 'Тёплый дом для снега', 'Гудаури: крутая крыша, сваи с пятой, утепление снаружи', 'mount frame', S('gudauri', 10, 0), () => [H({ W: 7200, L: 9600, H: 2900, D: 245, pitch: 45, eave: 500, over: 900, clad: 'larchV', roof: 'metal', roofTint: 1, found: 'tise', ext: { m: 'wf', t: 100 }, rx: { m: 'pirb', t: 100 }, glz: 'pass', terrace: 2000, step: 400, raf: 245, steel: 3, pst: 1500 }, [F('front', 3600, 'dfl'), F('left', 3000, 'wfl'), F('left', 7000, 'w12'), F('right', 3000, 'wfl'), F('right', 6800, 'w12'), F('back', 3600, 'd9')])]),
   ];
 };
-export const TAGS = { all: 'Все', mount: 'Горы', sea: 'Море и вода', valley: 'Долина и степь', wood: 'Дерево', stone: 'Камень', frame: 'Каркас', form: 'Необычная форма', round: 'Круглые', small: 'Маленькие', big: 'Большие' };
+export const TAGS = { all: 'Все', gar: 'С гаражом', mount: 'Горы', sea: 'Море и вода', valley: 'Долина и степь', wood: 'Дерево', stone: 'Камень', frame: 'Каркас', form: 'Необычная форма', round: 'Круглые', small: 'Маленькие', big: 'Большие' };

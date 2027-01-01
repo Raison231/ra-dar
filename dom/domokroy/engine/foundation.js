@@ -133,8 +133,8 @@ export function railing(ctx, A, B, h = 1000, glass = 0) {
   ctx.add({ ...o, code: 'ПО', name: 'Поручень', sec: [27, 95], g: beam(up(A, h - 13), up(B, h - 13), S, 27, 95, { p: A, n: D }, { p: B, n: D }) }); for (const k of [.3, .62]) ctx.add({ ...o, code: 'ЗП', name: 'Заполнение перил', sec: [27, 95], g: beam(add(up(A, h * k), mul(S, 49)), add(up(B, h * k), mul(S, 49)), UP, 27, 95, { p: A, n: D }, { p: B, n: D }) });
 }
 // Крыльцо: P — точка на наружной грани стены по центру двери, U — вдоль стены, N — наружу, yF — уровень пола у двери
-export function porch(ctx, P, U, N, w, yF, { land = 1000, rail = true } = {}) {
-  const G = ground(ctx, 'piles'), o = { stage: 11, layer: 'deck', kind: 'bar', mat: 'larch' }, at = (u, y, n) => add(add([P[0], y, P[2]], mul(U, u)), mul(N, n)), g2 = (u, n) => { const q = at(u, 0, n); return G(q[0], q[2]); }, hw = w / 2;
+export function porch(ctx, P, U, N, w, yF, { land = 1000, rail = true, gy = null } = {}) {
+  const G = gy == null ? ground(ctx, 'piles') : () => gy, o = { stage: 11, layer: 'deck', kind: 'bar', mat: 'larch' }, at = (u, y, n) => add(add([P[0], y, P[2]], mul(U, u)), mul(N, n)), g2 = (u, n) => { const q = at(u, 0, n); return G(q[0], q[2]); }, hw = w / 2;
   const top = yF - 20, h0 = top - g2(0, 200); if (h0 < 90) return; let ld = h0 > 380 && land ? land : 0, n = 1, run = 0; for (let i = 0; i < 8; i++) { const h = top - g2(0, ld + run); n = Math.max(1, Math.ceil(h / 180)); run = 290 * (ld ? n - 1 : n); } if (n > 40) { ctx.warn('Дверь висит слишком высоко над склоном: перенесите её на верхнюю сторону дома'); return; }
   const gE = g2(0, ld + run), r = (top - gE) / n, tr = (y, n0) => { for (const d of [0, 145]) ctx.add({ ...o, code: 'СТУ', name: 'Ступень крыльца', sec: [40, 140], g: beam(at(-hw, y - 20, n0 + d + 72), at(hw, y - 20, n0 + d + 72), N, 40, 140) }); };
   if (ld) { // площадка на четырёх опорах
@@ -153,6 +153,6 @@ export function porch(ctx, P, U, N, w, yF, { land = 1000, rail = true } = {}) {
 // Крыльцо у каждой наружной двери первого этажа
 export function porches(ctx, m) {
   if (m.on || m.p.found === 'none') return; const D = m.p.D || 0;
-  for (const w of [...ctx.walls]) { if (w.floor || w.side?.startsWith('wP')) continue; for (const o of m.openings) { const t = OPENINGS[o.type]; if (o.linked || o.wall !== w.side || (o.floor || 0) || !(t?.k === 'door' || t?.door) || t.gate) continue; const tr = m.p.terrace > 0 && (m.p.rooms ? ['front'] : { corner: ['front', 'right'], wrap: ['front', 'right', 'left'], all: ['front', 'right', 'left', 'back'] }[m.p.tside] || ['front']).includes(w.side), u = o.u, off = 90 + (m.p.ext?.t || 0); const P = add(add(w.O, mul(w.U, u)), mul(w.N, off)); if (!tr) porch(ctx, P, w.U, w.N, Math.max(1000, Math.min(3000, (o.w || t.w) + 200)), w.O[1]); } }
+  for (const w of [...ctx.walls]) { if (w.floor || w.side?.startsWith('wP')) continue; for (const o of m.openings) { const t = OPENINGS[o.type]; if (o.linked || o.wall !== w.side || (o.floor || 0) || !(t?.k === 'door' || t?.door) || t.gate) continue; const tr = m.p.terrace > 0 && (m.p.rooms ? ['front'] : { corner: ['front', 'right'], wrap: ['front', 'right', 'left'], all: ['front', 'right', 'left', 'back'] }[m.p.tside] || ['front']).includes(w.side), u = o.u, off = o.gar ? o.gar.off : 90 + (m.p.ext?.t || 0); const P = add(add(w.O, mul(w.U, u)), mul(w.N, off)); if (!tr) porch(ctx, P, w.U, w.N, Math.max(1000, Math.min(3000, (o.w || t.w) + 200)), w.O[1], o.gar ? { land: 0, rail: false, gy: w.O[1] - o.gar.y } : undefined); } }
   void D; void OPENINGS;
 }

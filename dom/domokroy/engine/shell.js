@@ -129,7 +129,7 @@ export function shell(ctx, m) {
     if (p.inner) put(-h / 2 - 14, { stage: 11, layer: 'inner', kind: 'sheet', code: 'ФН', name: 'Внутренняя обшивка', mat: 'ply12', t: 12 }, 1250, 2500);
   });
   if (!bare) ctx.item({ name: 'Герметизация швов оболочки, лента', mat: 'memb', qty: edges.reduce((s, e) => s + dist(V[e.a], V[e.b]), 0) / 1000 * .15, unit: 'м²', price: 900, stage: 7 });
-  if (p.portal !== 'none' && !bare) portal(ctx, p, M, y, y0, az, rad, mark0);
+  if (p.portal !== 'none' && !bare) portal(ctx, p, M, y, y0, az, rad, mark0, ccw(insetLoop(ccw(base), -80)));
   if (m.conns && !bare) { // переходы к соседним домам: край пола в этом направлении нужен для стыка настилов
     const pf = ccw(insetLoop(ccw(base), -80)); ctx.mouth = {};
     for (const c of m.conns) { const q = mouth(ctx, M, y, y0, c.az, ccw(portalLoop(c.shape, c.w + 180, c.h + 90)), 0, mark0), d = [q.D[0], q.D[2]]; let rim = null; pf.forEach((a, i) => { const b = pf[(i + 1) % pf.length], n = [b[1] - a[1], a[0] - b[0]], l = Math.hypot(...n), k = (d[0] * n[0] + d[1] * n[1]) / l; if (k < 1e-3) return; const t = (a[0] * n[0] + a[1] * n[1]) / l / k; if (!rim || t < rim.t) rim = { t, p: [a[0], y, a[1]], n: [-n[0] / l, 0, -n[1] / l] }; }); ctx.mouth[c.link] = { zIn: q.zIn, zOut: q.zOut, rim }; }
@@ -193,7 +193,7 @@ function mouth(ctx, M, yf, y0, az, loop, pd, mark0) {
   planes.push({ p: at(0, 0, 300), n: mul(D, -1) }); planes[loop.findIndex((a, i) => Math.abs(a[1]) < 1 && Math.abs(loop[(i + 1) % loop.length][1]) < 1)].p = at(0, -5, 0);
   carve(ctx, planes, mark0); return { D, S, hw, top, zOut, zIn, at };
 }
-function portal(ctx, p, M, yf, y0, az, rad, mark0) {
+function portal(ctx, p, M, yf, y0, az, rad, mark0, pf) {
   const loop = ccw(portalLoop(p.portal, p.pw + 180, p.ph + 90)), { D, S, top, zOut, zIn, at } = mouth(ctx, M, yf, y0, az, loop, p.pd, mark0);
   const st = { stage: 6, layer: 'frame' }, L = zOut - zIn, inn = insetLoop(loop, T);
   for (const z of [zIn + 73, zOut - 73]) loop.forEach((a, i) => { const b = loop[(i + 1) % loop.length], pr = loop[(i + loop.length - 1) % loop.length], nx = loop[(i + 2) % loop.length]; const bi = (q, r, s) => { const u = norm([r[0] - q[0], r[1] - q[1], 0]), v = norm([s[0] - r[0], s[1] - r[1], 0]), w = norm(add(u, v)); return add(mul(S, w[0]), [0, w[1], 0]); };
@@ -204,6 +204,10 @@ function portal(ctx, p, M, yf, y0, az, rad, mark0) {
     for (const q of tiles([[0, 0], [w, 0], [w, L], [0, L]], [], 1250, 2500)) ctx.add({ ...st, layer: 'skin', kind: 'sheet', code: 'ОПТ', name: 'Обшивка портала', mat: 'ply', g: plate(o, Ux, D, q, 18) });
     ctx.add({ ...st, stage: 7, layer: 'cover', kind: 'panel', code: 'КР', name: 'Покрытие портала', mat: ROOFS[p.roof]?.mat || 'metal', tint: p.roofTint, g: plate(add(o, mul(nrm, 19)), Ux, D, [[0, 0], [w, 0], [w, L + 40], [0, L + 40]], 6) }); });
   if (ctx.gnd && !ctx.onTop && p.found !== 'none') { const P = at(0, 0, zOut); porch(ctx, [P[0], 0, P[2]], S, D, Math.max(1100, p.pw + 200), yf); }
+  // пол входа: от края настила до порога
+  { const d = [D[0], D[2]], hw = p.pw / 2 + 80, edge = x => { let t = 1e9; pf.forEach((a, i) => { const b = pf[(i + 1) % pf.length], n = [b[1] - a[1], a[0] - b[0]], l = Math.hypot(...n), k = (d[0] * n[0] + d[1] * n[1]) / l, h = ((a[0] - S[0] * x) * n[0] + (a[1] - S[2] * x) * n[1]) / l; if (k > 1e-3) t = Math.min(t, h / k); }); return t; }, e0 = edge(-hw), e1 = edge(hw), z1 = zOut - 2;
+    if (z1 - Math.max(e0, e1) > 120) { const q = [[-hw, e0 + 2], [hw, e1 + 2], [hw, z1], [-hw, z1]], slab = isSlab(p.found), t = slab ? 200 : 22, fr = plate(at(0, slab ? -200 : -22, 0), D, S, q.map(([x, z]) => [z, x]), t);
+      if (slab) ctx.add({ stage: 1, layer: 'found', kind: 'pour', code: 'ПЛ', name: 'Плита входа', mat: 'conc', g: fr }); else { ctx.add({ stage: 2, layer: 'floor', kind: 'sheet', code: 'НП', name: 'Настил входа', mat: 'osb22', g: fr }); for (const x of [-hw + 23, 0, hw - 23]) { const a = edge(x) + 2; if (z1 - a > 150) ctx.add({ stage: 2, layer: 'floor', kind: 'bar', mat: 'board', code: 'ЛГ', name: 'Лага входа', sec: [T, 145], g: beam(at(x, -22 - 72.5, a), at(x, -22 - 72.5, z1), UP, T, 145) }); } } } }
   const dl = insetLoop(loop, T + 6), dk = insetLoop(dl, 70), A = Math.abs(area2(dl)) / 1e6;
   ctx.add({ stage: 9, layer: 'open', kind: 'item', code: 'ДВ', name: `Дверь портала, ${PORTALS[p.portal].n.toLowerCase()}`, mat: 'door', qty: A, unit: 'м²', main: true, vis: true, g: plate(at(0, 0, zOut - 120), S, UP, dl, 60, [dk]) });
   ctx.add({ stage: 9, layer: 'open', kind: 'vis', name: 'Полотно', mat: 'glass', g: plate(at(0, 0, zOut - 100), S, UP, dk, 24) }); ctx.env.push({ kind: 'door', area: A });

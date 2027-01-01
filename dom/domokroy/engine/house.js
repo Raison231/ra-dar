@@ -148,7 +148,7 @@ export function house(ctx, m) {
       mk('front', [0, y, L], X, outl, W); mk('back', [W, y, 0], [-1, 0, 0], outl.map(([x, h]) => [W - x, h]).reverse(), W);
     }
     if (RM) { if (p.bays?.length) trimClad(ctx, m, f, 0); partitions(ctx, m, f, y, top); (p.arcs || []).forEach((a, i) => (a.f || 0) === f && arcWall(ctx, m, a, i, y, top && flatZ ? upZ(Math.max(0, a.cz - a.r - 50)) - 15 : H - 5)); for (const b of baysOf(p)) if (f < b.floors) { bay(ctx, m, b, f, y, H, { floorDeck, fh: (ctx.jh || JOIST) + PLYW }); if (b.stair && !f && b.floors > 1) spiral(ctx, p, b, y, H + (ctx.jh || JOIST) + PLYW); } } if (us && !f) buildStair(ctx, us, y, H + (ctx.jh || JOIST) + PLYW);
-    if (f < floors - 1) { y += H; y = floorDeck(ctx, poly, y, { stage: 4, dir: RM ? 'z' : W < L ? 'x' : 'z', hole: f ? null : hole, insul: false, name: 'Балка перекрытия', tag: 'mid', cuts: RM ? bearLines(p, f) : gl }); ctx.lv.push({ f: f + 1, y, poly, hole: f ? null : hole }); if (RM) for (const b of baysOf(p)) if (f + 1 < b.floors && !b.void) { const n0 = ctx.ops.joist.length; floorDeck(ctx, bayPoly(p, b), y - (ctx.jh || JOIST) - PLYW, { stage: 4, dir: ['front', 'back'].includes(b.side) ? 'z' : 'x', insul: false, name: 'Балка эркера', tag: 'mid' }); ctx.ops.joist.length = n0; }
+    if (f < floors - 1) { y += H; y = floorDeck(ctx, poly, y, { stage: 4, dir: RM ? 'z' : W < L ? 'x' : 'z', hole: f && us ? null : hole, insul: false, name: 'Балка перекрытия', tag: 'mid', cuts: RM ? bearLines(p, f) : gl }); ctx.lv.push({ f: f + 1, y, poly, hole: f && us ? null : hole }); if (RM) for (const b of baysOf(p)) if (f + 1 < b.floors && !b.void) { const n0 = ctx.ops.joist.length; floorDeck(ctx, bayPoly(p, b), y - (ctx.jh || JOIST) - PLYW, { stage: 4, dir: ['front', 'back'].includes(b.side) ? 'z' : 'x', insul: false, name: 'Балка эркера', tag: 'mid' }); ctx.ops.joist.length = n0; }
       if (!f && p.balcony > 0 && !p.nobal) balcony(ctx, p, y, p.balcony); if (ng) girders(y - (ctx.jh || JOIST) - PLYW, f); }
   }
   if (!RM && floors > 1 && Math.min(W, L) > 5200) { // средняя опора перекрытия
@@ -158,7 +158,7 @@ export function house(ctx, m) {
     const np = Math.ceil((lng - 2 * D) / 3000); for (let k = 1; k < np; k++) { const a = D + (lng - 2 * D) * k / np; ctx.add({ stage: 3, layer: 'floor', kind: 'bar', code: 'КЛ', name: 'Колонна', mat: 'beamT', sec: [145, 145], g: beam(P(a, y0), P(a, y0 + p.H - 245), X, 145, 145) }); }
     ctx.ops.joist.filter(j => j.tag === 'mid').forEach(j => j.span = sp / 2);
   }
-  if (stairs) stair(ctx, hole, y0, p.H + FH);
+  if (stairs) for (let f = 0; f < floors - 1; f++) stair(ctx, hole, ctx.lv.find(q => q.f === f)?.y ?? y0 + f * (p.H + FH), p.H + FH);
   // Крыша
   if (p.steel) for (let i = 0; i < p.steel; i++) { // стальные рамы на горизонтальную нагрузку: торцы, потом середина
     const z = i === 0 ? L - D - 110 : i === 1 ? D + 110 : D + (L - 2 * D) * (i - 1) / (p.steel - 1), x0 = D + 110, x1 = W - D - 110, yt = y0 + p.H - 260; if (ground) break; const o = { stage: 3, layer: 'frame', kind: 'item', qty: 1, unit: 'шт', mat: 'steel' }, B = (nm, a, b, k) => ctx.add({ ...o, code: 'СРМ', name: `${nm} стальной рамы, двутавр 140×140, ${Math.round(dist(a, b))} мм`, price1: Math.round(dist(a, b) / 1000 * 25 * 135), g: beam(a, b, k ? UP : Z, 140, 140) }); B('Стойка', [x0, y0, z], [x0, yt, z]); B('Стойка', [x1, y0, z], [x1, yt, z]); B('Ригель', [x0 - 70, yt + 70, z], [x1 + 70, yt + 70, z], 1); ctx.item({ name: 'Монтаж стальной рамы: анкеры, болты М20, сварка узлов', mat: 'steel', qty: 1, unit: 'компл.', price: 14500, stage: 3 }); }
