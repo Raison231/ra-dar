@@ -1,5 +1,6 @@
 // Правка проекта руками: перенос, размеры граней, повороты, растяжение без изменения толщин, сцена из предметов.
 import * as C from './core.js';
+import { sliceModel } from '../../engine/model3d.js';
 const A3 = [0, 1, 2], D = Math.PI / 180, own = ['wall', 'roof', 'floor'], r1 = v => Math.round(v * 10) / 10;
 export const bare = q => { const o = { ...q }; delete o.repeat; delete o.mirror; return o; };
 export const parts1 = q => C.expand({ parts: [q] }, []);
@@ -10,7 +11,7 @@ export function pbox(g) { const a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; for
 export function mapEntry(q, f) {
   let o; if (q.type === 'wall') { const y = +q.y || 0; o = { ...q, from: [f(+q.from[0], 0), f(+q.from[1], 2)], to: [f(+q.to[0], 0), f(+q.to[1], 2)], y: f(y, 1), h: f(y + (+q.h || 2500), 1) - f(y, 1) }; }
   else if (own.includes(q.type)) { const s = (a, b, i) => [f(+a, i), f(+b, i)], [x0, x1] = s(q.x0, q.x1, 0), [z0, z1] = s(q.z0, q.z1, 2); o = { ...q, x0, x1, z0, z1, y: f(+q.y || 0, 1) }; }
-  else { o = C.each(q, f); if (q.type === 'board') o.size = q.size.map((s, i) => f(+q.at[i] + +s, i) - f(+q.at[i], i)); if (q.type === 'sheet') { const w = { xy: 2, zy: 0, xz: 1 }[q.plane], a = +q.at || 0; o.at = f(a, w); o.t = f(a + (+q.t || 18), w) - o.at; } }
+  else { o = C.each(q, f); if (q.type === 'board' || q.type === 'mesh') o.size = q.size.map((s, i) => f(+q.at[i] + +s, i) - f(+q.at[i], i)); if (q.type === 'sheet') { const w = { xy: 2, zy: 0, xz: 1 }[q.plane], a = +q.at || 0; o.at = f(a, w); o.t = f(a + (+q.t || 18), w) - o.at; } }
   if (q.mirror) o.mirror = [].concat(q.mirror).map(m => { const a = typeof m === 'string' ? { axis: m, at: 0 } : m; return { axis: a.axis, at: f(+a.at || 0, 'xyz'.indexOf(a.axis)) }; });
   return o;
 }
@@ -39,7 +40,7 @@ function stretch(spec, ax, want) {
 // Поворот записи на 90° вокруг оси через центр c
 export function turn(q, ax, c) {
   const [u, v] = [[1, 2], [2, 0], [0, 1]][ax], T = p => { const o = [...p]; o[u] = r1(c[u] - (p[v] - c[v])); o[v] = r1(c[v] + (p[u] - c[u])); return o; }; const o = { ...q };
-  if (q.type === 'board') { if (q.rot?.some(Number)) { o.rot = A3.map(i => (+q.rot[i] || 0) + (i === ax ? 90 : 0)); return o; } const m = q.at.map((a, i) => +a + q.size[i] / 2), s = [...q.size], n = T(m); [s[u], s[v]] = [s[v], s[u]]; o.size = s; o.at = n.map((a, i) => r1(a - s[i] / 2)); return o; }
+  if (q.type === 'board' || q.type === 'mesh') { if (q.type === 'mesh') { const l = q.ops || [], n = l.length; o.ops = n > 2 && [1, 2, 3].every(i => l[n - i] === ax) ? l.slice(0, -3) : [...l, ax]; } if (q.rot?.some(Number)) { o.rot = A3.map(i => (+q.rot[i] || 0) + (i === ax ? 90 : 0)); return o; } const m = q.at.map((a, i) => +a + q.size[i] / 2), s = [...q.size], n = T(m); [s[u], s[v]] = [s[v], s[u]]; o.size = s; o.at = n.map((a, i) => r1(a - s[i] / 2)); return o; }
   if (q.type === 'bar' || q.type === 'round') { o.from = T(q.from.map(Number)); o.to = T(q.to.map(Number)); const z = [0, 0, 0], w = [...(q.up || [0, 1, 0])]; z[ax] = w[ax]; z[u] = -w[v]; z[v] = w[u]; o.up = z; if (ax !== 1) delete o.ends; return o; }
   if (q.type === 'sheet' && ax !== 1) { o.rot = A3.map(i => (+q.rot?.[i] || 0) + (i === ax ? 90 : 0)); return o; }
   if (ax !== 1 || !['sheet', 'ribs'].includes(q.type)) throw Error('Эту деталь можно повернуть только вокруг вертикали');
@@ -52,7 +53,7 @@ export function turn(q, ax, c) {
 export function drop(q, others) { const b = boxOf(parts1(bare(q)).filter(p => p.kind !== 'fast')), y = others.filter(o => o[1][1] <= b[0][1] + 1 && [0, 2].every(i => o[1][i] > b[0][i] + 1 && o[0][i] < b[1][i] - 1)).reduce((m, o) => Math.max(m, o[1][1]), 0); return move(q, [0, y - b[0][1], 0]); }
 // Ручки размера: точка, ось и новая запись при сдвиге на mm
 export function handles(q) {
-  const o = []; if (q.type === 'board' && !q.rot?.some(Number)) for (const i of A3) for (const s of [0, 1]) { const p = q.at.map((a, j) => +a + (j === i ? s * q.size[j] : q.size[j] / 2)), a = [0, 0, 0]; a[i] = 1; o.push({ p, a, i, f: d => { const z = { ...q, at: [...q.at], size: [...q.size] }; if (!s) z.at[i] = r1(+q.at[i] + d); z.size[i] = r1(+q.size[i] + (s ? d : -d)); return z.size[i] >= 3 ? z : null; } }); }
+  const o = []; if ((q.type === 'board' || q.type === 'mesh') && !q.rot?.some(Number)) for (const i of A3) for (const s of [0, 1]) { const p = q.at.map((a, j) => +a + (j === i ? s * q.size[j] : q.size[j] / 2)), a = [0, 0, 0]; a[i] = 1; o.push({ p, a, i, f: d => { const z = { ...q, at: [...q.at], size: [...q.size] }; if (!s) z.at[i] = r1(+q.at[i] + d); z.size[i] = r1(+q.size[i] + (s ? d : -d)); return z.size[i] >= 3 ? z : null; } }); }
   if (q.type === 'bar' || q.type === 'round') { const v = q.to.map((t, i) => t - q.from[i]), L = Math.hypot(...v) || 1, a = v.map(x => x / L), i = a.findIndex(x => Math.abs(x) > .999); for (const k of ['from', 'to']) o.push({ p: q[k].map(Number), a, i, f: d => { const l = k === 'to' ? L + d : L - d; return l < 10 ? null : { ...q, [k]: q[k].map((x, j) => r1(+x + a[j] * d)) }; } }); }
   if (q.type === 'ribs') { const i = 'xyz'.indexOf(q.axis || 'x'), t = +q.t || 18, g = q.gap == null ? t : +q.gap, b = boxOf(parts1(bare(q))), a = [0, 0, 0]; a[i] = 1; for (const s of [0, 1]) { const p = b[0].map((x, j) => (x + b[1][j]) / 2); p[i] = s ? +q.to : +q.from || 0; o.push({ p, a, i, f: d => { const L = +q.to - (+q.from || 0) + (s ? d : -d), n = Math.max(2, Math.round((L + g) / (t + g))), l = n * t + (n - 1) * g; return s ? { ...q, to: r1((+q.from || 0) + l) } : { ...q, from: r1(+q.to - l) }; } }); } }
   if (q.type === 'sheet' && !q.rot?.some(Number)) { const [u, v, w] = { xy: [0, 1, 2], zy: [2, 1, 0], xz: [0, 2, 1] }[q.plane], b = boxOf(parts1(bare(q))); for (const i of [u, v]) for (const s of [0, 1]) { const p = b[0].map((x, j) => (x + b[1][j]) / 2), a = [0, 0, 0]; p[i] = b[s][i]; a[i] = 1; const L = b[1][i] - b[0][i], base = b[1 - s][i]; o.push({ p, a, i, f: d => { const k = (L + (s ? d : -d)) / L; if (L * k < 10) return null; if (q.outline?.c) return { ...q, outline: { ...q.outline, d: r1(q.outline.d * k) } }; return mapEntry(q, (x, j) => j === i ? r1(base + (x - base) * k) : x); } }); } const p = b[0].map((x, j) => (x + b[1][j]) / 2), a = [0, 0, 0]; p[w] = b[1][w]; a[w] = 1; }
@@ -99,3 +100,17 @@ export function merge(items, bld, name) {
 // На какой высоте стоит предмет, поставленный на другой: самая верхняя деталь под его центром
 export function topAt(host, hb, w) { const l = toLocal(host, w); let y = null; for (const p of hb.parts) if (p.kind !== 'fast' && p.box[0][0] <= l[0] && p.box[1][0] >= l[0] && p.box[0][2] <= l[2] && p.box[1][2] >= l[2]) y = Math.max(y ?? 0, p.box[1][1]); return y == null ? null : (host.y || 0) + y; }
 export function hits(items, bld) { const W = items.map(it => { const b = bld(it.spec); return { it, w: worldBox(it, b.box), ps: null, b }; }), o = [], ov = (a, b, e = 3) => A3.every(i => a[1][i] > b[0][i] + e && b[1][i] > a[0][i] + e), L = q => q.ps ||= q.b.parts.filter(p => p.kind !== 'fast').map(p => worldBox(q.it, p.box)); for (let i = 0; i < W.length; i++) for (let j = i + 1; j < W.length; j++) if (ov(W[i].w, W[j].w) && L(W[i]).some(a => L(W[j]).some(b => ov(a, b)))) o.push([W[i].it.name, W[j].it.name]); return o; }
+
+// Толщина или сечение записи меняются так, чтобы касания с соседями остались: пробуем обе стороны и берём ту, где меньше замечаний
+export function thick(spec, i, t, build) { const q = spec.parts[i], V = [], put = n => { const s = { ...spec, parts: spec.parts.map((x, j) => j === i ? n : x) }, b = build(s); V.push({ s, k: b.warn.length * 1000 - b.joints.length }); }; if (q.type === 'sheet') for (const e of [0, -1]) put({ ...q, t, at: r1((+q.at || 0) + e * (t - (+q.t || 18))) }); else if (q.type === 'board') { const k = q.size.map(Number).indexOf(Math.min(...q.size.map(Number))); for (const e of [0, -1]) { const at = [...q.at], z = [...q.size]; at[k] = r1(+at[k] + e * (t - +z[k])); z[k] = t; put({ ...q, at, size: z }); } } else put({ ...q, t }); return V.sort((a, b) => a.k - b.k)[0].s; }
+// Модель → слои или рёбра из листа. Наружный контур каждого слоя, внутренние пустоты и отдельные островки не режутся
+export function toRibs(q, { axis = 'y', t = 18, gap = 0, rod = 8 } = {}) {
+  const u = C.unit3(q.data, q.ops), ax = 'xyz'.indexOf(axis), P = new Float32Array(u.P.length); for (let i = 0; i < P.length; i++) P[i] = u.P[i] * q.size[i % 3] + +q.at[i % 3]; const L = sliceModel({ pos: P, size: q.size }, { axis: ax, t, gap, max: 160 }).filter(s => s.loops.length); if (L.length < 2) throw Error('Модель тоньше двух листов: возьмите лист тоньше или увеличьте размер');
+  const n = L.length, a = L[0].at, inner = L.reduce((s, l) => s + l.loops.length - 1, 0), N = 90, sec = L.map((l, i) => ({ at: n > 1 ? i / (n - 1) : 0, outline: even(l.loops[0], N) })); for (let i = 1; i < n; i++) sec[i].outline = near(sec[i - 1].outline, sec[i].outline);
+  return { part: { type: 'ribs', name: gap ? 'Ребро' : 'Слой', mat: 'ply', axis, from: r1(a), to: r1(a + n * t + (n - 1) * gap), t, gap, rod, linear: true, sections: sec, ...(gap ? {} : { rods: 0, rod: 0 }) }, n, inner };
+}
+function even(l, n) { if (C.area2(l) < 0) l = [...l].reverse(); const S = [0]; l.forEach((p, i) => { const b = l[(i + 1) % l.length]; S.push(S[i] + Math.hypot(b[0] - p[0], b[1] - p[1])); }); let j = 0; return Array.from({ length: n }, (_, i) => { const s = S.at(-1) * i / n; while (S[j + 1] < s) j++; const f = (s - S[j]) / (S[j + 1] - S[j] || 1), a = l[j], b = l[(j + 1) % l.length]; return [r1(a[0] + (b[0] - a[0]) * f), r1(a[1] + (b[1] - a[1]) * f)]; }); }
+function near(a, b) { let m = 1e18, k = 0; for (let s = 0; s < b.length; s++) { let d = 0; for (let i = 0; i < a.length && d < m; i += 3) { const q = b[(i + s) % b.length]; d += (q[0] - a[i][0]) ** 2 + (q[1] - a[i][1]) ** 2; } if (d < m) { m = d; k = s; } } return [...b.slice(k), ...b.slice(0, k)]; }
+// Для нейросети: загруженную модель заменяем ссылкой, после ответа возвращаем
+export const slim = s => ({ ...s, parts: s.parts.map((q, i) => q.type === 'mesh' ? { ...q, data: '@' + i } : q) });
+export const full = (s, was) => ({ ...s, parts: s.parts.map(q => q.type === 'mesh' ? { ...q, data: was.parts[+String(q.data).slice(1)]?.data || q.data } : q) });

@@ -196,6 +196,7 @@ export function faceNormal(sol, f) {
 }
 // Треугольники для рендера: положения и нормали
 export function mesh(s) {
+  if (s.tri) return s.tri(s); // загруженная модель даёт треугольники сама
   const pos = [], nor = [], v = solid(s), { flat, tri } = triangulate(s);
   const smooth = s.loops[0].length >= 12;
   const push = (p, n) => { pos.push(...p); nor.push(...n); };
