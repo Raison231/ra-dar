@@ -17,8 +17,8 @@ module.exports = function (dir) {
   function netUp() {
     if (net.p || Date.now() - net.t0 < Math.min(6e4, 1000 * 2 ** net.fails) - 1000) return; net.t0 = Date.now(); let p;
     try { const env = { PATH: process.env.PATH, DOM_NET_DB: path.join(dir, 'dom', 'net', 'net.db'), DOM_PORT_ACC: String(port || '') }; for (const k of ['DOM_ORIGINS', 'DOM_DEV', 'DOM_NET_IDLE']) if (process.env[k]) env[k] = process.env[k]; p = net.p = fork(path.join(__dirname, 'dom-net.js'), [], { env, execArgv: ['--no-warnings', '--max-old-space-size=96'] }); } catch (e) { return console.error('dom-net: не запустился', e.message); }
-    p.on('message', m => { if (m && m.port) { net.port = m.port; tell(); for (const f of net.wait.splice(0)) f(); } }); p.on('error', e => console.error('dom-net:', e.message));
-    p.on('exit', c => { net.p = null; net.port = 0; net.fails = c && Date.now() - net.t0 < 6e4 ? net.fails + 1 : 0; if (c) console.error('dom-net: процесс остановился, код', c); for (const f of net.wait.splice(0)) f(); });
+    p.on('message', m => { if (m && m.bye) { net.port = 0; try { p.send({ bye: 1 }); } catch (e) {} } else if (m && m.port) { net.port = m.port; tell(); for (const f of net.wait.splice(0)) f(); } }); p.on('error', e => console.error('dom-net:', e.message));
+    p.on('exit', c => { net.p = null; net.port = 0; net.fails = c && Date.now() - net.t0 < 6e4 ? net.fails + 1 : 0; if (c) console.error('dom-net: процесс остановился, код', c); else if (net.wait.length) { netUp(); if (net.p) return; } for (const f of net.wait.splice(0)) f(); });
   }
   up();
   return { take(req, res) {

@@ -31,7 +31,7 @@ const line = (s, n) => String(s == null ? '' : s).slice(0, n * 4).toWellFormed()
 const SWAP = { '<': '‹', '>': '›', '"': '″', "'": '’', '`': '’' }, BADK = new Set(['__proto__', 'constructor', 'prototype']);
 /* чужие строки попадут на экран другим людям: те же замены, что в проектах платформы */
 const clean = (v, d = 0) => { if (d > 40) throw bad(400, 'Слишком сложный объект'); if (typeof v === 'string') return v.toWellFormed().replace(/[<>"'`]/g, c => SWAP[c]); if (typeof v === 'number') return Number.isFinite(v) ? v : 0; if (v === null || typeof v === 'boolean') return v; if (Array.isArray(v)) return v.map(x => clean(x, d + 1)); if (v && typeof v === 'object') { const o = {}; for (const k of Object.keys(v)) if (!BADK.has(k)) o[k.replace(/[<>"'`]/g, '')] = clean(v[k], d + 1); return o; } return null; };
-const isO = x => !!x && typeof x === 'object' && !Array.isArray(x), len = x => Buffer.byteLength(JSON.stringify(x)), ID = /^[\w:.-]{1,48}$/, okId = x => typeof x === 'string' && ID.test(x) && !BADK.has(x);
+const isO = x => !!x && typeof x === 'object' && !Array.isArray(x), len = x => Buffer.byteLength(JSON.stringify(x)), ID = /^[\w:.,-]{1,48}$/, okId = x => typeof x === 'string' && ID.test(x) && !BADK.has(x);
 const num = x => typeof x === 'number' && Number.isFinite(x) && Math.abs(x) < 1e7, vec = (v, n) => Array.isArray(v) && v.length === n && v.every(num);
 const B = new Map(), limited = (k, max, win) => { const now = Date.now(); let b = B.get(k); if (!b || now > b.t) B.set(k, b = { t: now + win, n: 0 }); return ++b.n > max; };
 const guard = (k, max, win = 6e5) => { if (limited(k, max, win)) throw bad(429, 'Слишком часто. Попробуйте чуть позже.'); };
@@ -61,7 +61,7 @@ function roleIn(w, u, key) {
 const canEdit = (R, p, o) => rank(p) >= 3 || (rank(p) === 2 && (o.by === p.uid || (R.w.edit === 'all' && !o.lock)));
 
 /* ---------- комнаты ---------- */
-const ROOMS = new Map(), SID = new Map(); let lastUse = Date.now(), closing = false;
+const ROOMS = new Map(), SID = new Map(); let lastUse = Date.now(), closing = false, resting = false;
 const online = id => { const R = ROOMS.get(id); return R ? [...R.P.values()].filter(p => !p.gone).length : 0; };
 const COL = ['#E4572E', '#2E86AB', '#3FA34D', '#F2A541', '#8E5DB8', '#D6457B', '#1FA39A', '#7A6A53', '#5B6EE1', '#B0413E', '#4F9D69', '#C98B2B', '#6C4AB6', '#008891', '#A23E48', '#5C7F2B'];
 function roomOf(w) {
@@ -124,7 +124,7 @@ setInterval(() => {
   }
   for (const [k, b] of B) if (now > b.t) B.delete(k);
   const mem = process.memoryUsage().rss; if (mem > 190e6 && !closing) { console.error('dom-net: много памяти', mem); stop(1); }
-  if (!SID.size && now - lastUse > LIM.idle) stop(0);
+  if (!SID.size && now - lastUse > LIM.idle && !resting) { if (process.send) { resting = true; process.send({ bye: 1 }); } else stop(0); }
 }, 2000);
 function stop(code) { if (closing) return; closing = true; for (const R of ROOMS.values()) { for (const p of [...R.P.values()]) unseat(R, p); save(R); version(R); for (const p of R.P.values()) p.out?.end(); } try { db.close(); } catch {} process.exit(code); }
 
@@ -205,9 +205,9 @@ const snapRides = R => Object.fromEntries([...R.rides].map(([id, r]) => [id, { s
 function sweep(R) { const live = JSON.stringify([...R.objs.values(), R.meta]); for (const a of all('SELECT h,size FROM assets WHERE w=? AND at<?', R.id, Date.now() - 864e5)) if (!live.includes(a.h)) { run('DELETE FROM assets WHERE w=? AND h=?', R.id, a.h); R.as -= a.size; } }
 
 function input(p, b) {
-    const R = p.R, now = Date.now(); p.tb = Math.min(60, p.tb + (now - p.tt) / 1000 * 15); p.ob = Math.min(1500, p.ob + (now - p.tt) / 1000 * 100); p.tt = now; if (p.tb < 1) throw bad(429, 'Слишком часто'); p.tb--; const rej = [], res = {};
-    if (b.s && poseOk(b.s)) R.mv[p.id] = p.s = clean(b.s);
-    if (b.v && p.ride && poseOk(b.v)) { const r = R.rides.get(p.ride); if (r && r.seats.get(0) === p.id) R.rv[p.ride] = r.s = clean(b.v); }
+    const R = p.R, now = Date.now(); p.tb = Math.min(60, p.tb + (now - p.tt) / 1000 * 22); p.ob = Math.min(1500, p.ob + (now - p.tt) / 1000 * 100); p.tt = now; if (p.tb < 1) throw bad(429, 'Слишком часто'); p.tb--; const rej = [], res = {};
+    const late = (x, o) => o && x.t0 < o.t0 && o.t0 - x.t0 < 3000; if (b.s && poseOk(b.s) && !late(b.s, p.s)) R.mv[p.id] = p.s = clean(b.s);
+    if (b.v && p.ride && poseOk(b.v)) { const r = R.rides.get(p.ride); if (r && r.seats.get(0) === p.id && !late(b.v, r.s)) R.rv[p.ride] = r.s = clean(b.v); }
     if (b.d !== undefined) { p.doing = isO(b.d) && len(b.d) < 400 ? clean(b.d) : null; R.ev.push(['doing', p.id, p.doing]); }
     for (const a of Array.isArray(b.a) ? b.a.slice(0, 10) : []) if (Array.isArray(a) && typeof a[0] === 'string' && !limited('act' + p.id, 40, 4000)) { const d = a[1] === undefined ? null : a[1]; if (len(d) <= 1024) R.ev.push(['act', p.id, line(a[0], 30), clean(d)]); }
     for (const t of Array.isArray(b.c) ? b.c.slice(0, 3) : []) { const x = line(t, 300); if (x && !limited('chat' + p.uid, 12, 20000)) { const m = { id: p.id, name: p.name, color: p.color, t: x, at: now }; R.chat.push(m); if (R.chat.length > 40) R.chat.shift(); R.ev.push(['chat', m]); } }
@@ -254,5 +254,5 @@ const srv = http.createServer(async (q, s) => {
 });
 srv.keepAliveTimeout = 65000; srv.requestTimeout = 120000;
 srv.listen(+process.env.DOM_NET_PORT || 0, '127.0.0.1', () => { const port = srv.address().port; if (process.send) process.send({ port }); else console.log('Онлайн-мир: http://127.0.0.1:' + port); });
-process.on('message', m => { if (m && m.dom != null) domPort = m.dom; }); if (process.send) process.on('disconnect', () => stop(0));
+process.on('message', m => { if (m && m.bye) setTimeout(() => stop(0), 300); if (m && m.dom != null) domPort = m.dom; }); if (process.send) process.on('disconnect', () => stop(0));
 process.on('SIGTERM', () => stop(0)); process.on('SIGINT', () => stop(0)); process.on('unhandledRejection', e => console.error('dom-net: необработано', e));
