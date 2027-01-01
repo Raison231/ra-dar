@@ -12,6 +12,7 @@ export const css = `
 .gm-logo{font-size:clamp(46px,8vw,92px);letter-spacing:-.045em;line-height:.95;margin:auto 0 clamp(18px,3.4vh,34px);padding-top:30px;text-shadow:0 2px 30px #0008}
 .gm .gm-m{display:grid;gap:4px;width:min(100%,430px);min-width:0;margin:0 0 auto;padding:0;overflow:visible;order:0}
 .gm-go{display:flex;align-items:center;gap:14px;text-align:left;width:100%;min-height:78px;padding:10px 20px 10px 10px;background:var(--go)!important;border-radius:20px!important;margin-bottom:10px;transition:filter .2s}.gm-go>span{flex:1;min-width:0;display:grid;gap:2px}.gm-go b{font-size:21px;line-height:1.15;letter-spacing:-.01em}.gm-go small{font-size:15px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gm-go .pic{width:76px;height:58px;border-radius:12px;flex:none}.gm-go.np{padding-left:20px}
+.gm .gm-sy{background:#1d3a2be6!important}
 .gm-l{display:flex;align-items:center;gap:14px;text-align:left;width:100%;min-height:54px;padding:0 14px;font-size:20px;font-weight:600;letter-spacing:-.01em;text-shadow:0 1px 12px #0009}.gm-l span{flex:1}.gm-l em{font-style:normal;font-size:15px;font-weight:500;color:var(--m)}.gm-l svg{flex:none;opacity:.86}
 @media(hover:hover){.gm-l:hover,.gm-rw>button:hover{background:var(--fill)}.gm-go:hover,.gm-b.go:hover{filter:brightness(1.12)}.gm-b:hover{background:#ffffff26}}
 .pic{display:block;background:#2b3a33 center/cover}

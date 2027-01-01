@@ -77,11 +77,14 @@ export class Tools {
   // ---------- раскопки ----------
   get drags() { const t = this.t; return t?.t === 'dig' && this.W.mode === 'god' && (t.f === 'tun' || t.f === 'room'); }
   face() { const t = this.t; return DIRS[t.fix ? t.r || 0 : rotOf(this.W.look())]; }
-  okDig(x, y, z) { const h = this.S.land.h(x + .5, z + .5); return y < h - .02 && y > h - DEEP; }
+  okDig(x, y, z) { const h = this.S.land.h(x + .5, z + .5); return y < Math.max(h - .02, this.topOf(x, z) - .002) && y > h - DEEP; }
+  topOf(x, z) { const L = this.S.land; return Math.max(L.h(x, z), L.h(x + 1, z), L.h(x, z + 1), L.h(x + 1, z + 1)); }
+  // Тонкая корка земли над выкопанной клеткой: без неё яма есть, а сверху её не видно
+  crust(L) { const o = []; for (const [x, y, z] of L) { const t = this.topOf(x, z) - y - 1; if (t > 0 && (t <= .25 || this.S.land.h(x + .5, z + .5) <= y + 1.02)) o.push([x, y + 1, z]); } return o.length ? L.concat(o) : L; }
   // Вынуть землю из клеток; блоки, поставленные под землёй, вынимаются тоже
-  air(L, soft) { return this.fill(L, (x, y, z, was) => was == null ? this.okDig(x, y, z) ? AIR : undefined : was === AIR || !inDug(was) || soft ? undefined : AIR); }
-  back2(L) { return this.fill(L, (x, y, z, was) => inDug(was) ? null : undefined); }
-  apply(P) { const M = new Map(); for (const a of P.air) M.set(a.join(), [...a, AIR]); for (const q of P.put) M.set(q.slice(0, 3).join(), [q[0], q[1], q[2], q[3] + 'u']); let n = 0; this.net.batch(() => { n = this.fill([...M.values()], (x, y, z, was, e) => was != null && !inDug(was) ? undefined : e); }); return n; }
+  air(L, soft) { return this.fill(this.crust(L), (x, y, z, was) => was == null ? this.okDig(x, y, z) ? AIR : undefined : was === AIR || !inDug(was) || soft ? undefined : AIR); }
+  back2(L) { return this.fill(this.crust(L), (x, y, z, was) => inDug(was) ? null : undefined); }
+  apply(P) { const M = new Map(); for (const a of this.crust(P.air)) M.set(a.join(), [...a, AIR]); for (const q of P.put) M.set(q.slice(0, 3).join(), [q[0], q[1], q[2], q[3] + 'u']); let n = 0; this.net.batch(() => { n = this.fill([...M.values()], (x, y, z, was, e) => was != null && !inDug(was) ? undefined : e); }); return n; }
   // Ковш n×n×n: лицом к стене проход от пола, сверху яма
   brush3(h, n) { const c = h.k === 'vox' ? h.c : h.c || [0, 1, 2].map(i => Math.floor(h.p[i] - (h.n?.[i] || 0) * .02)), N = (h.n || [0, 1, 0]).map(Math.round), o = [], k = n >> 1, wall = Math.abs(N[1]) < 1 && h.under, me = this.W.me.p, y0 = wall && n > 1 && this.W.mode !== 'god' ? Math.min(c[1], Math.floor(me[1] + .05)) : 0; for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) for (let d = 0; d < n; d++) { if (!wall) o.push([c[0] - k + a, c[1] + (N[1] < 0 ? d : -d), c[2] - k + b]); else o.push([N[0] ? c[0] - N[0] * d : c[0] - k + a, (n > 1 && this.W.mode !== 'god' ? y0 : c[1] - k) + b, N[2] ? c[2] - N[2] * d : c[2] - k + a]); } return o; }
   lay() { const t = this.t; return { m: t.m || '', lamp: t.lamp ? 5 : 0 }; }
