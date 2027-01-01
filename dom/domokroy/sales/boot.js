@@ -5,6 +5,8 @@ import { live } from './live.js';
 import { passport, filmItem } from './facts.js';
 const root = document.getElementById('sale'), q = new URLSearchParams(location.search), A = new URL('../', import.meta.url).href, HUB = new URL('../../kupit/', import.meta.url).href, policy = window.DOMP?.root ? window.DOMP.root + 'cabinet/#policy' : '';
 async function preset(kind, id) { if (kind === 'cars') { const C = await import('../engine/cars/catalog.js'); if (!C.PRESETS.some(p => p.id === id)) throw 0; return C.preset(id); } if (kind === 'items') { const K = await import('../ui/predmet/kinds.js'), k = K.KINDS.find(k => k.id === id); return { ...K.specOf(k), id }; } const C = await import('../engine/catalog.js'); if (!C.PRESETS.some(p => p.id === id)) throw 0; return C.newProject(id); }
+// Шапка и верхняя полоса телефона в цвет раздела: страница продавца узнаёт его только после загрузки
+function paintTop(kind) { const c = { house: '#8fd0f0', cars: '#ffc52e', items: '#ff8f6b' }[kind], m = document.querySelector('meta[name=theme-color]'); document.documentElement.style.setProperty('--h', c); if (m) m.content = c; const i = ['house', 'cars', 'items'].indexOf(kind), N = [['Дома', 'Все дома'], ['Техника', 'Вся техника'], ['Предметы', 'Все предметы']]; document.querySelectorAll('.kh a:not(.logo)').forEach((a, j) => { a.className = i === j ? 'on' : ''; a.textContent = N[j][i === j ? 1 : 0]; }); }
 async function main() {
   const S = window.SALE;
   if (S) return live(root.firstElementChild, { ...S, make: async () => (await passport(await preset(S.kind, S.preset), S.kind)).make() }, { prices: S.prices, project: async () => { const d = await preset(S.kind, S.preset); return S.kind === 'items' ? filmItem(d) : d; }, item: S.kind + ':' + S.preset, page: location.href });
@@ -14,6 +16,6 @@ async function main() {
   else if (q.get('p')) { let l = []; try { l = JSON.parse(localStorage.getItem('domokroy.v1')) || []; } catch { /* пусто */ } const r = l.find(x => x.id === q.get('p')); if (!r) throw new Error('В этом браузере такого проекта нет.'); d = r.data; o = { ...o, sale: d.sales || {}, demo: 1 }; }
   else if (q.get('id')) { kind = q.get('k') || 'house'; d = await preset(kind, q.get('id')); o.item = kind + ':' + q.get('id'); if (kind === 'house') o.make = A + '?dom=' + encodeURIComponent(q.get('id')) + '#dom'; }
   else return location.replace(HUB);
-  o.project = kind === 'items' ? filmItem(d) : d; const f = await passport(d, kind); document.title = `${o.sale?.title || f.name}: цена, план и состав`; root.innerHTML = html(f, o); live(root.firstElementChild, f, o);
+  o.project = kind === 'items' ? filmItem(d) : d; const f = await passport(d, kind); paintTop(kind); document.title = `${o.sale?.title || f.name}: цена, план и состав`; root.innerHTML = html(f, o); live(root.firstElementChild, f, o);
 }
 main().catch(e => { console.error(e); root.innerHTML = '<div class="sale"><section class="sl-wrap"><h1>Страница не открылась</h1><p class="sl-lead"></p><p style="margin-top:24px"><a class="btn">Смотреть все проекты</a></p></section></div>'; root.querySelector('.sl-lead').textContent = e?.message || 'Возможно, её сняли с публикации или ссылка неполная.'; root.querySelector('a').href = HUB; });

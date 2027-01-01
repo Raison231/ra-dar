@@ -160,7 +160,7 @@ export function openSheet(html, { cls = '', label: name = '', onClose } = {}) {
 // ---------- нижнее меню ----------
 const SHOW = new Set(['uchastok', 'syomka', 'proekt']); // показ проекта: отдельная группа в меню
 const BAR = { dom: ['dom', 'konstruktor', 'sborka', 'smeta'], predmet: ['predmet', 'predmet-konstruktor', 'predmet-sborka', 'predmet-scena'], cars: ['cars', 'cars-konstruktor', 'cars-sborka', 'cars-drive'], obust: ['obust', 'obust-stili', 'obust-spisok', 'obust-fajly'] };
-const SHORT = { referens: 'По картинке', paket: 'Пакет', 'cars-smeta': 'Закупка', 'cars-drive': 'Тест-драйв' };
+const SHORT = { sloi: 'Слои', 'obust-spisok': 'Закупка', 'proekt-nastroyki': 'Цена', 'cars-voda': 'Вода', proekt: 'Страница', referens: 'По картинке', paket: 'Пакет', 'cars-smeta': 'Закупка', 'cars-drive': 'Тест-драйв' };
 const IC = {
   dom: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', konstruktor: 'M4 20l4-1L19 8l-3-3L5 16zM13.500 7.500l3 3', sborka: 'M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9', smeta: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
   predmet: 'M12 5v14M5 12h14', scena: 'M4 18V9M20 18V9M4 14h16M7 14V6h10v8', cars: 'M4 16v-3l2-5h12l2 5v3zM6.500 19v-3M17.500 19v-3M4 13h16', drive: 'M12 13l4-4M4 17a8 8 0 1 1 16 0', rayon: 'M4 20v-8l4-3 4 3v8M12 20V8l4-4 4 4v12z', referens: 'M4 6h16v13H4zM4 16l5-5 4 4 2-2 5 4M15.500 10h.01', chertezhi: 'M5 3h10l4 4v14H5zM15 3v4h4M8 12h8M8 16h5', raskroy: 'M4 5h16v14H4zM4 11h10M14 5v14M14 14h6', raschety: 'M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6',
