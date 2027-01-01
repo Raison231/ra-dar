@@ -40,6 +40,8 @@ export function live(root, f, o = {}) {
     } catch (x) { console.warn('Ролик не открылся:', x?.message || x); h.closest('.sl-fs').hidden = true; } });
   on(root, 'input', e => { if (e.target.id === 'sl-ex') { start(); setEx(e.target.value / 100); } if (e.target.id === 'sl-bx') setProg(+e.target.value, 1); });
   on(root, 'change', e => { if (e.target.name !== 'sl-tier') return; const t = pick(), s = money(t.price, f.cur); $('.sl-sum span').textContent = t.n; $('.sl-sum b').textContent = s; $('.sl-bar b').textContent = s; $('.sl-bar span').textContent = t.n; ev('sale:tier', t.id); });
+  // «Другие проекты» тоже крутятся, если карточки уже собраны
+  let more = null; if ($('.sl-roll [data-card3d]')) import('../ui/card3d/index.js').then(m => { if (!dead) more = m.watch($('.sl-roll')); }).catch(() => {});
   const bar = $('.sl-bar'), ord = $('.sl-order'), seen = new Set(), ob = new IntersectionObserver(es => { for (const e of es) seen[e.isIntersecting ? 'add' : 'delete'](e.target); bar.classList.toggle('off', !!seen.size); }, { threshold: .05 }), cta = $('.sl-cta .btn'); if (bar && ord) for (const x of [ord, cta]) if (x) ob.observe(x);
   // ---------- заявка ----------
   on($('.sl-form'), 'submit', async e => {
@@ -50,5 +52,5 @@ export function live(root, f, o = {}) {
       const d = document.createElement('div'); d.className = 'sl-done'; d.tabIndex = -1; d.innerHTML = '<h3>Заявка отправлена</h3><p></p>'; d.querySelector('p').textContent = `Продавец свяжется с вами: ${c}.`; q.replaceWith(d); d.focus();
     } catch (x) { er.textContent = x?.message || 'Не отправилось. Проверьте интернет и попробуйте ещё раз.'; b.disabled = false; b.textContent = 'Отправить заявку'; }
   });
-  return { get view() { return V; }, free() { dead = true; pl?.dispose(); ac.abort(); io.disconnect(); ob.disconnect(); try { V?.r.dispose(); V?.r.forceContextLoss?.(); } catch { /* сцена уже закрыта */ } box?.remove(); } };
+  return { get view() { return V; }, free() { dead = true; more?.(); pl?.dispose(); ac.abort(); io.disconnect(); ob.disconnect(); try { V?.r.dispose(); V?.r.forceContextLoss?.(); } catch { /* сцена уже закрыта */ } box?.remove(); } };
 }
