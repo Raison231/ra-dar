@@ -27,8 +27,8 @@ export function spans(p) { const R = p.rooms?.length ? p.rooms : [{ w: p.W, d: p
 const memo = new Map();
 // g0: земля над сооружением относительно нуля модуля, мм; link: отметка пола, с которого в него входят
 export function design(p, G, g0 = 0) {
-  const key = JSON.stringify([p.kind, p.W, p.L, p.H, p.D, p.n, p.cover, p.rooms, p.prot, p.use, p.fy ?? 0, p.toe || 0, p.ball || 0]) + G.key + g0, hit = memo.get(key); if (hit) return hit;
-  const r = p.kind === 'pipe' || p.kind === 'tank' ? tube(p, G, g0) : p.kind === 'ramp' ? ramp(p, G, g0) : box(p, G, g0); if (memo.size > 200) memo.clear(); memo.set(key, r); return r;
+  const key = JSON.stringify([p.kind, p.W, p.L, p.H, p.D, p.n, p.cover, p.rooms, p.prot, p.use, p.fy ?? 0, p.toe || 0, p.ball || 0, p.path]) + G.key + g0, hit = memo.get(key); if (hit) return hit;
+  const r = p.kind === 'pipe' || p.kind === 'tank' ? tube(p, G, g0) : p.kind === 'ramp' ? ramp(p, G, g0) : p.kind === 'tun' ? tun(p, G, g0) : box(p, G, g0); if (memo.size > 200) memo.clear(); memo.set(key, r); return r;
 }
 const C = (n, val, lim, unit, note, fix, o = {}) => ({ n, val, lim, unit, note, fix, u: lim ? val / lim : 0, ...o });
 function box(p, G, g0) {
@@ -69,6 +69,9 @@ function tube(p, G, g0) {
   const Ncap = t * 235 / 1.1 / 1.5, fy = tank ? bot : Math.round(yc - Ro * .68), ch = [C(tank ? 'Стенка' : 'Стальное кольцо', N, tank && p.m === 'utank' ? 400 : Ncap, 'кН/м', `${tank && p.m === 'utank' ? 'заводская ёмкость с рёбрами, толщину подтверждает завод' : `сталь ${t} мм, сжатие от грунта ${q.toFixed(0)} кПа`}`, 'уменьшите слой грунта', { k: 'wall' }), C('Всплытие', U, Math.max(Gs, .001), 'кН', U ? `пустая, вода поднимает ${U.toFixed(0)} кН${slab ? `, под ней плита ${slab} мм с лентами` : ''}` : 'выше расчётной воды', 'заглубите или добавьте плиту', { k: 'float' })];
   return { kind: p.kind, fl: [fy], H: tank ? p.D : Math.round(yc + Ro - fy - 260), yc, Ro, t, slab, cover, g0, bot: bot - slab, top: g0 - cover, D: D + slab / 1000, Ao: p.D * p.W / 1e6, Ai: tank ? 0 : p.W * p.L / 1e6, per: 2 * (p.W + p.D) / 1000, conc: slab / 1000 * (p.D / 1000 + .6) * len, steel: slab ? slab / 1000 * (p.D / 1000 + .6) * len * 80 : 0, checks: ch, F: { U, Gs }, pit: pit(G, p.W, p.D + 600, D + slab / 1000), shield: tank ? null : shield(0, cover), vol: tank ? A * len * .95 : 0 };
 }
+// Тоннель по ломаной: считается как длинный короб на самой глубокой отметке. path: [[x, z, y пола], …]
+export const tunLen = p => p.path.reduce((s, q, i, a) => i ? s + Math.hypot(q[0] - a[i - 1][0], q[1] - a[i - 1][1]) : 0, 0);
+function tun(p, G, g0) { const y = Math.min(...p.path.map(q => q[2])), L = Math.round(tunLen(p)), cov = k => Math.max(100, g0 - y - p.H - k), mk = k => box({ ...p, W: L, L: p.w, n: 1, cover: cov(k), rooms: [{ f: -1, u: 'hall', x: 0, z: 0, w: L, d: p.w }], fy: undefined }, G, g0); let D = mk(250); D = mk(D.tr); return { ...D, kind: 'tun', fl: [y], len: L }; }
 function ramp(p, G, g0) { const rise = (p.ge ?? g0) - p.fy, s = rise / Math.max(1000, p.L - 1500), D = (g0 - p.fy) / 1000 + .3, ka = 1 - Math.sin(G.S.phi * Math.PI / 180), h = Math.max(.3, D), M = 1.35 * ka * (G.S.g * h ** 3 / 6 + G.q * h * h / 2), t = up(Math.max(250, Math.sqrt(M * 1e6 / (1000 * .12 * FCK)) + 62), 50), d = t - 62, b = bars(Math.max(M * 1e6 / (.9 * d * FYD), .0015 * 1000 * d)); return { kind: 'ramp', fl: [p.fy], H: 0, slope: s, t, b, g0, bot: p.fy - 250, top: g0, cover: 0, D, Ao: p.W * p.L / 1e6, Ai: 0, per: 2 * (p.W + p.L) / 1000, conc: p.W * p.L / 1e6 * .22 + 2 * p.L / 1000 * t / 1000 * (h / 2 + .5), steel: (p.W * p.L / 1e6 * .22 + 2 * p.L / 1000 * t / 1000 * (h / 2 + .5)) * 95, checks: [C('Уклон пандуса', s * 100, 18, '%', `подъём ${m1(rise)} м на ${m1(p.L)} м, по краям плавные участки`, 'удлините пандус', { k: 'ramp' }), C('Подпорные стены', d ? M * 1e6 / (1000 * d * d * FCK * .12) * 100 : 0, 100, '%', `${t} мм, Ø${b.d} через ${b.s} мм у пола`, 'сделайте въезд короче', { k: 'wall' })], pit: pit(G, p.L, p.W + 800, D), F: { U: 0, Gs: 1 } }; }
 const m1 = v => (v / 1000).toFixed(1).replace('.', ',');
 // Котлован: откосы или ограждение, объём, приток воды и насосы

@@ -70,4 +70,4 @@ export const UUSES = [
 ];
 export const uuse = id => UUSES.find(u => u.id === id);
 // Место на участке: короб, вход и въезд в осях модуля
-export function footU(p) { const a = p.kind === 'ramp' ? [-p.L / 2, p.L / 2, p.W / 2 + 300] : p.kind === 'tank' ? [-p.W / 2, p.W / 2, (p.D || 2000) / 2 + 200] : [-p.W / 2 - 400 - (p.entry === 'house' ? 2400 : p.entry === 'ramp' ? 18000 : p.entry === 'none' ? 0 : 9500), p.W / 2 + 1700, (p.kind === 'pipe' ? p.D : p.L) / 2 + 500]; return { x0: a[0], x1: a[1], z0: -a[2], z1: a[2] }; }
+export function footU(p) { if (p.kind === 'tun') return { x0: -p.W / 2, x1: p.W / 2, z0: -p.L / 2, z1: p.L / 2 }; const a = p.kind === 'ramp' ? [-p.L / 2, p.L / 2, p.W / 2 + 300] : p.kind === 'tank' ? [-p.W / 2, p.W / 2, (p.D || 2000) / 2 + 200] : [-p.W / 2 - 400 - (p.entry === 'house' ? 2400 : p.entry === 'ramp' ? 18000 : p.entry === 'none' ? 0 : 9500), p.W / 2 + 1700, (p.kind === 'pipe' ? p.D : p.L) / 2 + 500]; return { x0: a[0], x1: a[1], z0: -a[2], z1: a[2] }; }

@@ -18,7 +18,8 @@ const S = .001, D = Math.PI / 180, r2 = v => Math.round(v * 100) / 100, r3 = v =
 export const isHouse = P => !!P && Array.isArray(P.mods);
 export const dist2 = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 // Дом из шаблона: 'tpl:house:barn', 'tpl:build:b34'. В мире земля ровная, поэтому склон и место из проекта не берём
-export function houseTpl(src) { const [, k, id] = src.split(':'); if (k === 'house') { if (!PRESETS.some(p => p.id === id)) throw Error('Такого дома нет'); return newProject(id); } const b = makeBuilding(id); if (!b) throw Error('Такой постройки нет'); return { ...newProject('barn'), name: b.n, preset: undefined, site: undefined, mods: b.mods }; }
+let under = null; export const setUnder = m => { under = m; };
+export function houseTpl(src) { const [, k, id] = src.split(':'); if (k === 'under') { const P = under?.underTpl(id); if (!P) throw Error('Такого сооружения нет'); return P; } if (k === 'house') { if (!PRESETS.some(p => p.id === id)) throw Error('Такого дома нет'); return newProject(id); } const b = makeBuilding(id); if (!b) throw Error('Такой постройки нет'); return { ...newProject('barn'), name: b.n, preset: undefined, site: undefined, mods: b.mods }; }
 const level = P => { const q = { ...P, mods: P.mods }; q.site = { ...(P.site || {}), loc: 'flat', slope: 0, dir: 0 }; return q; };
 const mem = new Map(); // последние сборки
 export function built(key, P) { // { P, B, box:[мм], c:[cx,cz], size:[м] }
@@ -27,13 +28,15 @@ export function built(key, P) { // { P, B, box:[мм], c:[cx,cz], size:[м] }
 }
 export const keyOf = o => o.a || o.src || '';
 // Рецепт объекта: { house: P } или { asset }
-export async function recipeOf(o, net) { if (o.a) { const r = await net.getAsset(o.a); if (!r) throw Error('Рецепт не найден'); return isHouse(r) ? { house: r } : { asset: r }; } const k = String(o.src || '').split(':'); if (k[0] !== 'tpl') throw Error('Нет рецепта'); return ['house', 'build'].includes(k[1]) ? { house: houseTpl(o.src) } : { asset: template(k[1], k.slice(2).join(':'), spec) }; }
-export const sizeOfSrc = src => SIZES[src]?.slice(0, 3) || [2, 1, 2];
-export const nameOfSrc = src => { const [, k, id] = String(src).split(':'); return (k === 'house' ? PRESETS.find(p => p.id === id)?.n : k === 'build' ? OUT.find(p => p.id === id)?.n : k === 'cars' ? CARS.find(p => p.id === id)?.n : KINDS.find(p => p.id === id)?.name) || 'Предмет'; };
-const KN = { cars: 'car', items: 'item', mesh: 'mesh', house: 'house', build: 'house' };
+export async function recipeOf(o, net) { if (o.a) { const r = await net.getAsset(o.a); if (!r) throw Error('Рецепт не найден'); return isHouse(r) ? { house: r } : { asset: r }; } const k = String(o.src || '').split(':'); if (k[0] !== 'tpl') throw Error('Нет рецепта'); return ['house', 'build', 'under'].includes(k[1]) ? { house: houseTpl(o.src) } : { asset: template(k[1], k.slice(2).join(':'), spec) }; }
+export const sizeOfSrc = src => (/^tpl:under:/.test(src) && under?.UTPL.find(u => u.src === src || 'tpl:under:' + u.id === src)?.size) || SIZES[src]?.slice(0, 3) || [2, 1, 2];
+export const nameOfSrc = src => { const [, k, id] = String(src).split(':'); return (k === 'under' ? under?.UTPL.find(u => u.id === id)?.n : k === 'house' ? PRESETS.find(p => p.id === id)?.n : k === 'build' ? OUT.find(p => p.id === id)?.n : k === 'cars' ? CARS.find(p => p.id === id)?.n : KINDS.find(p => p.id === id)?.name) || 'Предмет'; };
+const KN = { cars: 'car', items: 'item', mesh: 'mesh', house: 'house', build: 'house', under: 'house' };
 // Сколько человек едет: без этого поля сесть в общую машину нельзя
 export const seatsOf = a => { try { return Math.min(12, rideSeats(a).length) || 1; } catch { return 1; } };
 const seatsSrc = src => { const [, k, id] = src.split(':'); if (k !== 'cars') return 0; try { return seatsOf(template('cars', id)); } catch { return 1; } }, SEAT = new Map();
+// Машины, поставленные раньше, получают честное число мест
+export const freshSeats = src => { if (!String(src).startsWith('tpl:cars:')) return 0; if (!SEAT.has(src)) SEAT.set(src, seatsSrc(src)); return SEAT.get(src); };
 export const fromSrc = (src, { p = [0, 0, 0], r = 0, ...x } = {}) => { const k = KN[src.split(':')[1]]; if (k === 'car' && !SEAT.has(src)) SEAT.set(src, seatsSrc(src)); return { k, src, n: nameOfSrc(src), size: sizeOfSrc(src), ...(k === 'car' ? { seats: SEAT.get(src) } : {}), p, r, ...x }; };
 // Большое P без служебного: картинки, ролики и страница продажи в мир не едут
 const slim = P => { const q = structuredClone(P); for (const k of ['films', 'sales', 'map', 'pic', 'thumb', 'ledger', 'things', 'yard', 'variants', '_out']) delete q[k]; return q; };
@@ -53,7 +56,7 @@ export const ROADS = { road: { n: 'Дорога', w: 6, surf: 'asphalt', line: 1
 const PS = { gravel: 'gravel', slab: 'rock', paver: 'concrete', big: 'concrete', deck: 'concrete', drive: 'concrete', sandp: 'sand', bark: 'dirt' }, AS = { patio: 'concrete', pstone: 'rock', pave2: 'concrete', grav2: 'gravel', beach: 'sand', park: 'asphalt', rink: 'ice', court: 'concrete' };
 // Правки земли от всех объектов
 export function modsOf(objects, land) {
-  const o = [], late = []; for (const q of objects.values()) { if (q.k === 'land' && q.p) o.push(landMod(q)); else if (q.k === 'clear' && q.p) o.push(clearMod(q)); else if (q.k === 'house' && q.p && q.size) { const s = q.s || 1; o.push(padMod(q, q.size[0] * s, q.size[2] * s)); } else if (q.k === 'area' && q.p) { const d = AREAS[q.t]; if (d) o.push(d.flat ? padMod(q, q.w, q.l, { m: 1, fade: 3, surf: AS[q.t] }) : zoneMod(q, q.w, q.l, AS[q.t])); } else if (q.k === 'line' && q.pts?.length > 1) late.push(q); else if ((q.k === 'car' || q.k === 'item' || q.k === 'mesh' || q.k === 'prop' || q.k === 'gate') && q.p) { const w = q.size ? [q.size[0], q.size[2]] : q.k === 'gate' ? [q.w || 4, 1] : (ITEMS[q.t]?.w || [600, 600]).map(v => Math.min(v, 1800) * S); o.push({ ...zoneMod(q, w[0], w[1]), f: null, surf: undefined }); } else if (q.k === 'vox') { const [i, j, k] = q.id.slice(2).split(',').map(Number); void j; o.push({ ...zoneMod({ id: q.id, p: [i * 8 + 4, 0, k * 8 + 4], r: 0 }, 8, 8), surf: undefined, key: q.id }); } }
+  const o = [], late = []; for (const q of objects.values()) { if (q.k === 'land' && q.p) o.push(landMod(q)); else if (q.k === 'clear' && q.p) o.push(clearMod(q)); else if (q.k === 'house' && q.p && q.size) { if (q.nopad) continue; const s = q.s || 1; o.push(padMod(q, q.size[0] * s, q.size[2] * s)); } else if (q.k === 'area' && q.p) { const d = AREAS[q.t]; if (d) o.push(d.flat ? padMod(q, q.w, q.l, { m: 1, fade: 3, surf: AS[q.t] }) : zoneMod(q, q.w, q.l, AS[q.t])); } else if (q.k === 'line' && q.pts?.length > 1) late.push(q); else if ((q.k === 'car' || q.k === 'item' || q.k === 'mesh' || q.k === 'prop' || q.k === 'gate') && q.p) { const w = q.size ? [q.size[0], q.size[2]] : q.k === 'gate' ? [q.w || 4, 1] : (ITEMS[q.t]?.w || [600, 600]).map(v => Math.min(v, 1800) * S); o.push({ ...zoneMod(q, w[0], w[1]), f: null, surf: undefined }); } else if (q.k === 'vox') { const [i, j, k] = q.id.slice(2).split(',').map(Number); void j; o.push({ ...zoneMod({ id: q.id, p: [i * 8 + 4, 0, k * 8 + 4], r: 0 }, 8, 8), surf: undefined, key: q.id }); } }
   // дороги считаются от земли с холмами, но без площадок
   const was = land.M; if (late.length) { const q = new land.constructor({ place: land.p.id, seed: land.seed }); q.set(o.filter(m => m.o === 1)); for (const l of late) { const R = ROADS[l.t], d = LINES[l.t]; o.push(roadMod(l, q, { w: (l.w || R?.w || (d?.w || 1200) * S) + (R?.walk ? R.walk * 2 : 0), flat: R ? 1 : 0, surf: R?.surf || PS[l.t] })); } } void was; return o;
 }

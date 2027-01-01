@@ -17,7 +17,7 @@ export class Land {
   h(x, z) { const i = Math.floor(x / CH), j = Math.floor(z / CH), c = this.chunk(i, j), u = (x - c.x) / G, v = (z - c.z) / G, a = Math.min(N - 1, u | 0), b = Math.min(N - 1, v | 0), W = N + 1, o = b * W + a, H = c.H, p = u - a, q = v - b; return p + q <= 1 ? H[o] + (H[o + 1] - H[o]) * p + (H[o + W] - H[o]) * q : H[o + W + 1] + (H[o + W] - H[o + W + 1]) * (1 - p) + (H[o + 1] - H[o + W + 1]) * (1 - q); }
   n(x, z) { const e = .8, a = this.h(x - e, z) - this.h(x + e, z), b = this.h(x, z - e) - this.h(x, z + e), l = Math.hypot(a, 2 * e, b); return [a / l, 2 * e / l, b / l]; }
   // Занято ли место чем-то построенным: дикая природа туда не сажается
-  busy(x, z, r = 0) { for (const m of this.at(x, z)) if (m.free && m.free(x, z, r)) return m; return null; }
+  busy(x, z, r = 0) { if (this.hole?.(x, z, r)) return this; for (const m of this.at(x, z)) if (m.free && m.free(x, z, r)) return m; return null; }
   surf(x, z) { const m = this.at(x, z).filter(q => q.surf && q.in(x, z)).at(-1); if (m) return m.surf; const p = this.p; if (p.water != null && p.col.sand && this.h(x, z) < p.water + 1.2) return 'sand'; return p.surf; }
   // Дикая природа куска: [{k, x, z, s, r, c}]. Одинакова у всех
   wild(i, j) {
