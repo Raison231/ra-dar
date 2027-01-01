@@ -44,11 +44,12 @@ export function live(root, f, o = {}) {
   let more = null; if ($('.sl-roll [data-card3d]')) import('../ui/card3d/index.js').then(m => { if (!dead) more = m.watch($('.sl-roll')); }).catch(() => {});
   const bar = $('.sl-bar'), ord = $('.sl-order'), seen = new Set(), ob = new IntersectionObserver(es => { for (const e of es) seen[e.isIntersecting ? 'add' : 'delete'](e.target); bar.classList.toggle('off', !!seen.size); }, { threshold: .05 }), cta = $('.sl-cta .btn'); if (bar && ord) for (const x of [ord, cta]) if (x) ob.observe(x);
   // ---------- заявка ----------
+  const pay = $('.sl-form') && !o.demo && o.item && !o.work ? window.DOMP?.coinField?.({ price: +pick().price || 0, cur: f.cur, item: o.item }) : null; if (pay) { $('.sl-form .sl-er').before(pay.el); on(root, 'change', e => { if (e.target.name === 'sl-tier') pay.set({ price: +pick().price || 0 }); }); }
   on($('.sl-form'), 'submit', async e => {
     e.preventDefault(); const q = e.currentTarget, er = $('.sl-er'), b = q.querySelector('.btn'), c = q.contact.value.trim(); er.textContent = ''; if (c.replace(/\s/g, '').length < 5) { er.textContent = 'Напишите телефон, Telegram или почту: без них вам не смогут ответить.'; q.contact.focus(); return; }
     if (o.demo) { er.textContent = 'Это предпросмотр: на опубликованной странице заявка уйдёт продавцу.'; return; }
     const t = pick(), text = [q.where?.value.trim() && 'Участок: ' + q.where.value.trim(), q.text.value.trim()].filter(Boolean).join('\n'); b.disabled = true; b.textContent = 'Отправляю'; try {
-      if (!window.DOMP?.lead) throw new Error('Заявки пока не принимаются. Попробуйте чуть позже.'); await window.DOMP.lead({ item: o.item || f.kind + ':' + f.preset, title: `${o.sale?.title || f.name}, ${t.n.toLowerCase()}`, name: q.name.value.trim(), contact: c, text, price: Math.round(+t.price) || 0, work: o.work, page: o.page, site: q.site.value });
+      if (!window.DOMP?.lead) throw new Error('Заявки пока не принимаются. Попробуйте чуть позже.'); await window.DOMP.lead({ item: o.item || f.kind + ':' + f.preset, title: `${o.sale?.title || f.name}, ${t.n.toLowerCase()}`, name: q.name.value.trim(), contact: c, text, price: Math.round(+t.price) || 0, work: o.work, page: o.page, site: q.site.value, ...pay?.value() });
       const d = document.createElement('div'); d.className = 'sl-done'; d.tabIndex = -1; d.innerHTML = '<h3>Заявка отправлена</h3><p></p>'; d.querySelector('p').textContent = `Продавец свяжется с вами: ${c}.`; q.replaceWith(d); d.focus();
     } catch (x) { er.textContent = x?.message || 'Не отправилось. Проверьте интернет и попробуйте ещё раз.'; b.disabled = false; b.textContent = 'Отправить заявку'; }
   });
