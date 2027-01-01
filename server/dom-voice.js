@@ -31,7 +31,7 @@ CREATE INDEX IF NOT EXISTS squad_ms ON squad_m(sq);`);
 
   /* ---------- сквады ---------- */
   const sqOf = uid => one('SELECT sq FROM squad_m WHERE uid=?', uid)?.sq || '', squad = id => id ? one('SELECT * FROM squads WHERE id=?', id) : null, mates = id => all('SELECT uid,name,land FROM squad_m WHERE sq=? ORDER BY at,uid', id);
-  const view = (q, M, u) => ({ id: q.id, name: q.name, code: q.code, owner: q.uid, list: M.map(m => { const P = live(m.uid), p = P.find(x => x.R === u.R) || P[0], w = p?.R.w; return { uid: m.uid, name: m.name, land: m.land, on: !!p, pid: p && p.R === u.R ? p.id : '', wn: w?.name || '', wid: w && p.R !== u.R && w.access !== 'private' ? w.id : w && p.R !== u.R && roleIn(w, u, '') ? w.id : '', ch: short(p?.vo?.ch) }; }) });
+  const view = (q, M, u) => ({ id: q.id, name: q.name, code: q.code, owner: q.uid, list: M.map(m => { const P = live(m.uid).filter(x => x.hide !== 'ghost' || m.uid === u.uid), p = P.find(x => x.R === u.R) || P[0], w = p?.R.w; return { uid: m.uid, name: m.name, land: m.land, on: !!p, pid: p && p.R === u.R ? p.id : '', wn: w?.name || '', wid: w && p.R !== u.R && w.access !== 'private' ? w.id : w && p.R !== u.R && roleIn(w, u, '') ? w.id : '', ch: short(p?.vo?.ch) }; }) });
   function tellSquad(id) { const q = squad(id); if (!q) return; const M = mates(id); for (const m of M) for (const p of live(m.uid)) if (p.vo) push(p, { k: 'squad', s: view(q, M, p) }); }
   const fresh = (p, name) => { const id = rnd(8); tx(() => { run('INSERT INTO squads VALUES(?,?,?,?,?)', id, line(name, 30) || `Сквад: ${line(p.name, 20)}`, p.uid, code(), now()); run('INSERT INTO squad_m(uid,sq,name,at) VALUES(?,?,?,?)', p.uid, id, p.name, now()); }); return id; };
   function leave(uid) {
@@ -58,7 +58,7 @@ CREATE INDEX IF NOT EXISTS squad_ms ON squad_m(sq);`);
   /* ---------- действия ---------- */
   const A = {
     hello(p, b) { const v = vo(p); v.priv = !!b.priv; run('UPDATE squad_m SET name=? WHERE uid=? AND name<>?', p.name, p.uid, p.name); sync(p.R); const q = squad(sqOf(p.uid)); push(p, { k: 'squad', s: q ? view(q, mates(q.id), p) : null }); seen(p); return { vid: v.vid, near: L.near }; },
-    join(p, b) {
+    join(p, b) { if (p.hide === 'ghost') throw bad(403, 'Пока вы невидимы, голос выключен');
       const v = vo(p); let ch; if (b.ch === 'squad') ch = 's:' + mine(p).id; else { const r = String(b.ch); if (r !== 'all' && r !== 'near' && !p.R.rooms?.has(r)) throw bad(404, 'Этой комнаты больше нет'); ch = `w:${p.R.id}:${r}`; }
       v.muted = !!b.muted; v.deaf = !!b.deaf; v.priv = !!b.priv; if (v.ch !== ch) { quit(p); if (typeof b.vid === 'string' && /^\w{6,12}$/.test(b.vid) && ![...SID.values()].some(x => x !== p && x.vo?.vid === b.vid)) v.vid = b.vid; v.ch = ch; let S = CH.get(ch); if (!S) CH.set(ch, S = new Set()); S.add(p); S.sp ||= new Map(); } dirtyC.add(ch); seen(p); return { vid: v.vid };
     },
@@ -121,9 +121,10 @@ CREATE INDEX IF NOT EXISTS squad_ms ON squad_m(sq);`);
     for (const [ch, S] of CH) if (S.direct !== undefined && S.direct !== direct(ch)) { dirtyC.add(ch); later(); } // мир открыли для всех: прямая связь выключается
   }, 3000); iv.unref?.();
   return {
-    drop(p) { if (p.vo) { quit(p); p.vo = null; } const q = sqOf(p.uid); if (q) { dirtyS.add(q); later(); } },
+    drop(p) { if (p.vo) { const on = p.vo.ch; quit(p); if (p.gone) p.vo = null; else if (on) push(p, { k: 'out' }); } const q = sqOf(p.uid); if (q) { dirtyS.add(q); later(); } },
     land, held, stat: () => ({ voice: [...CH.values()].reduce((n, S) => n + S.size, 0), relay: used }),
     /* гость вошёл в аккаунт: сквад идёт за ним */
+    back(p) { run('UPDATE squad_m SET name=? WHERE uid=? AND name<>?', p.name, p.uid, p.name); if (p.vo?.ch) dirtyC.add(p.vo.ch); seen(p); },
     adopt(g, u) { const a = sqOf(g); if (!a) return; if (sqOf(u.uid)) return leave(g); tx(() => { run('UPDATE squad_m SET uid=?, name=? WHERE uid=?', u.uid, u.name, g); run('UPDATE squads SET uid=? WHERE uid=?', u.uid, g); }); dirtyS.add(a); lands(); later(); },
     gone(u) { leave(u); },
   };

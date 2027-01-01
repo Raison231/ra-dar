@@ -1,4 +1,5 @@
 // Одна задача генератора: данные мира → место, темы, варианты. Одинаково работает в фоне (worker) и на странице.
+import '../brush/reg.js'; // холмы, лес и ямы, сделанные кистью
 import { Land } from '../world/land.js';
 import { ROADS } from '../world/objects.js';
 import { X } from '../world/ext.js';

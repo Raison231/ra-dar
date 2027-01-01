@@ -22,6 +22,8 @@ const DEF = {
   pine: { bark: 0xa26a42, h0: .42, limbs: 17, prof: 'oval', up: .25, tex: 'tuft', n: 430, sz: .92, leaf: [0x6c8b56, 0x557547, 0x557547], ever: 1, tr: .024, clump: 1 },
   bluefir: 1, fir: 1, cypress: 1, thuja: 1, niwaki: 1,
 };
+// Ещё виды: настройки дерева, как выше, или своя сборка (сезон) → Kit
+export const addPlants = o => Object.assign(DEF, o);
 const SI = { spring: 0, summer: 1, autumn: 2, winter: 2 };
 function limb(k, r, p, d, L, r0, c, lv, out, D) { const S = lv ? 3 : 4; let q = p.clone(), v = d.clone(), R = r0; for (let i = 0; i < S; i++) { const n = q.clone().addScaledVector(v, L / S), R1 = r0 * mix(1, .32, (i + 1) / S); k.rod(q.toArray(), n.toArray(), R, c, { r1: R1, n: lv ? 4 : 5 }); if (i >= S * .34) out.push([n, lv]); if (!lv && i) for (const s of [-1, 1]) { const a = v.clone().applyAxisAngle(new V3(0, 1, 0), s * (.55 + r() * .5)); a.y += (r() - .35) * .45; limb(k, r, n, a.normalize(), L * (.5 - i * .07), R1 * .6, c, 1, out, D); } v.y += (D.up > .5 ? .07 : .02) - (D.droop || 0) * .5; v.x += (r() - .5) * .22; v.z += (r() - .5) * .22; v.normalize(); q = n; R = R1; } }
 function tree(id, D, season, far) {
@@ -69,4 +71,4 @@ export function hedge(h, w, season) { const k = new Kit(), r = rng(5), n = Math.
 const CACHE = new Map();
 // Подогнать крону к размеру из каталога, чтобы план, отступы и картинка совпадали
 function fitTo(g, it) { let h = .01, w = .01; for (const q of Object.values(g)) { const a = q.attributes.position.array; for (let i = 0; i < a.length; i += 3) { h = Math.max(h, a[i + 1]); w = Math.max(w, Math.hypot(a[i], a[i + 2])); } } const kx = Math.min(1.15, it.w[0] * 1.06 / 2000 / w), ky = Math.min(1.35, it.h / 1000 / h); for (const q of Object.values(g)) { const a = q.attributes.position.array; for (let i = 0; i < a.length; i += 3) { a[i] *= kx; a[i + 1] *= ky; a[i + 2] *= kx; } } return g; }
-export function plant(id, season) { const ever = !ITEMS[id].fall && !ITEMS[id].bloom && !['pampas', 'grass', 'fern', 'bluefir', 'fir'].includes(id), key = id + (ever ? '' : season); if (!CACHE.has(key)) { const d = DEF[id], k = id === 'niwaki' ? niwaki() : id === 'cypress' || id === 'thuja' ? column(id) : id === 'fir' || id === 'bluefir' ? conifer(id, season) : d ? tree(id, d, season) : ITEMS[id].c === 'palm' ? palm(id) : bush(id, season); CACHE.set(key, fitTo(k.done(), ITEMS[id])); } return CACHE.get(key); }
+export function plant(id, season) { const ever = !ITEMS[id].fall && !ITEMS[id].bloom && !['pampas', 'grass', 'fern', 'bluefir', 'fir'].includes(id), key = id + (ever ? '' : season); if (!CACHE.has(key)) { const d = DEF[id], k = typeof d === 'function' ? d(season) : id === 'niwaki' ? niwaki() : id === 'cypress' || id === 'thuja' ? column(id) : id === 'fir' || id === 'bluefir' ? conifer(id, season) : d ? tree(id, d, season) : ITEMS[id].c === 'palm' ? palm(id) : bush(id, season); CACHE.set(key, fitTo(k.done(), ITEMS[id])); } return CACHE.get(key); }
