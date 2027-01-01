@@ -5,6 +5,7 @@ import { Kit } from '../yard/kit.js';
 import { Layer } from '../yard/layer.js';
 import { AREAS } from '../../engine/yard/catalog.js';
 import { span } from './meter.js';
+import { find } from './find.js';
 const C = 64000, S = .001;
 // Коробка без промежуточных объектов: заборы состоят из тысяч досок
 const B0 = (() => { const g = new T.BoxGeometry(1, 1, 1).toNonIndexed(), a = n => Array.from(g.attributes[n].array); return { p: a('position'), n: a('normal'), u: a('uv') }; })(), col = new T.Color(), box0 = Kit.prototype.box;
@@ -26,7 +27,7 @@ export function things(sc) {
   const plan = k => { const M = CL[k], stamp = [sc.land.vh, P.season, (P.tops || []).map(q => [q.a.x, q.a.z, q.a.w, q.a.l, q.a.r, q.top]).join(';')].join('|'), N = new Map(); for (const p of P.y[KEY[k]]) { const [x, z] = at[k](p), c = Math.floor(x / C) + ',' + Math.floor(z / C); (N.get(c) || N.set(c, []).get(c)).push(p); } const fx = sc.focus.x, fz = sc.focus.z;
     for (const [c, o] of M) if (!N.has(c)) { wipe(o); M.delete(c); } for (const [c, L] of N) { const sig = JSON.stringify(L); let o = M.get(c); if (!o) M.set(c, o = { k, g: null }); const [i, j] = c.split(','); o.d = Math.hypot((+i + .5) * C * S - fx, (+j + .5) * C * S - fz); o.L = L; if (o.sig === sig && o.stamp === stamp) continue; const mine = o.sig !== sig; o.sig = sig; o.stamp = stamp; o.old = 1; if (mine && o.g && o.d < 70) make(k, o); } Q = [...CL.areas.values(), ...CL.lines.values()].filter(o => o.old).sort((a, b) => a.d - b.d); P.left = Q.length; };
   P.lines = () => plan('lines'); P.areas = () => plan('areas'); const t0 = P.tick, run = ms => { const t = performance.now(); while (Q.length && performance.now() - t < ms) { const o = Q.shift(); if (o.old && o.L && CL[o.k].size) make(o.k, o); } P.left = Q.length; }; P.tick = t => { if (Q.length) run(Q.length > 30 ? 7 : 3); return t0.call(P, t); };
-  const ix = sc.index; sc.index = function () { if (this.solid) return; const L = this.land, own = Object.hasOwn(L, 'h'), h = L.h; L.h = (x, z) => { L.h = h; try { return hm(x, z); } finally { L.h = mm; } }; const mm = L.h; try { span('стены и препятствия', () => ix.call(this)); } finally { if (own) L.h = h; else delete L.h; } };
+  const F = find(sc, (f, S) => { const L = S.land, own = Object.hasOwn(L, 'h'), h = L.h, mm = (x, z) => { L.h = h; try { return hm(x, z); } finally { L.h = mm; } }; L.h = mm; try { span('стены и препятствия', f); } finally { if (own) L.h = h; else delete L.h; } });
   P.key = {}; for (const k of ['gLines', 'gAreas']) P.drop(P[k]); sc.rp = 1; void AREAS; void pins; void own;
-  return () => { Kit.prototype.box = q0; for (const k of ['lines', 'areas']) { for (const o of CL[k].values()) wipe(o); CL[k].clear(); delete P[k]; } delete P.gy; delete P.tick; delete sc.index; P.key = {}; sc.rp = 1; };
+  return () => { Kit.prototype.box = q0; for (const k of ['lines', 'areas']) { for (const o of CL[k].values()) wipe(o); CL[k].clear(); delete P[k]; } delete P.gy; delete P.tick; F.off(); P.key = {}; sc.rp = 1; };
 }

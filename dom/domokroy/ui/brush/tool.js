@@ -4,6 +4,7 @@ import { ITEMS, isPlant } from '../../engine/yard/catalog.js';
 import { MODES, SHAPES, Stroke, shapeObj, live } from '../../engine/brush/soil.js';
 import { groveObj, guess, scatter, simplify, isStone, depth, box } from '../../engine/brush/grove.js';
 import { SPOTS } from '../../engine/brush/mixes.js';
+import { lakeMods } from '../../engine/gen/lake.js';
 const hyp = Math.hypot, r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100, seed = () => Math.random() * 1e6 | 0, LIVE = '~live', now = () => performance.now();
 const CAP = { yard: 150, item: 60, car: 30, home: 24 }, word = (n, a, b, c) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? a : n % 10 > 1 && n % 10 < 5 && (n % 100 < 11 || n % 100 > 14) ? b : c}`;
 const wipe = C => { for (const o of [...C.g.children]) { C.g.remove(o); o.geometry?.dispose(); } }, ring = (C, x, z, R, c) => { const u = C.S.ground.u; u.uB.value.set(x, z, R, 1); u.uC.value.set(c); }, noRing = C => { C.S.ground.u.uB.value.w = 0; };
@@ -28,18 +29,18 @@ const base = {
   clear(C) { C.bs = null; C.W.el.classList.remove('br-on'); wipe(C); noRing(C); if (C.S.O.has(LIVE)) C.S.cut(LIVE); },
 };
 const extra = (C, L) => { C.S.extra = L; C.S.re = 1; };
-const preview = (C, objs) => extra(C, objs.flatMap((o, i) => live({ ...o, id: LIVE + i }, C.S.land, i)));
+const preview = (C, objs) => extra(C, objs.flatMap((o, i) => o.k === 'lake' ? lakeMods({ ...o, id: LIVE + i }, C.S.land).map((m, j) => ({ ...m, o: 9e15 + i * 64 + j })) : live({ ...o, id: LIVE + i }, C.S.land, i)));
 // ---------- земля ----------
 const soil = {
   ...base, rad: t => t.R, col: t => t.f === 'brush' ? MODES[t.m].col : t.flip < 0 ? 0x8fc7ff : 0xffd27a,
   plan(C, h, s) { const t = C.t, x = r1(h.p[0]), z = r1(h.p[2]); return t.f === 'shape' ? [shapeObj(C.S.land, t.m, { x, z, R: t.R, seed: s, flip: t.flip || 1 })] : SPOTS.find(q => q.id === t.m).make({ land: C.S.land, x, z, R: t.R, y: C.S.land.h(x, z), seed: s }); },
   begin(C, h) { const t = C.t, b = C.bs; if (t.f !== 'brush') { b.seed = seed(); b.at = ''; return this.step(C, h, 0); } b.s = new Stroke(C.S.land, { t: t.m, R: t.R, soft: t.soft ?? .65, val: t.val, sh: t.sh, seed: seed(), can: may(C) }); b.s.move(h.p[0], h.p[2]); },
   step(C, h, dt) {
-    const t = C.t, b = C.bs; if (t.f !== 'brush') { const k = h.p[0].toFixed(0) + h.p[2].toFixed(0); if (k === b.at || now() - (b.pt || 0) < 90) return; b.at = k; b.pt = now(); b.p = [h.p[0], h.p[2]]; extra(C, []); b.h = h; return preview(C, this.plan(C, h, b.seed).filter(o => o.k === 'soil')); }
+    const t = C.t, b = C.bs; if (t.f !== 'brush') { const k = h.p[0].toFixed(0) + h.p[2].toFixed(0); if (k === b.at || now() - (b.pt || 0) < 90) return; b.at = k; b.pt = now(); b.p = [h.p[0], h.p[2]]; extra(C, []); b.h = h; return preview(C, this.plan(C, h, b.seed).filter(o => o.k === 'soil' || o.k === 'lake')); }
     const g = C.W.god.m, key = b.walk ? 0 : g[0] + ',' + g[1]; if (b.walk || key !== b.gk) { b.gk = key; if (!(b.walk && hyp(h.p[0] - (b.wx ?? 1e9), h.p[2] - b.wz) < .25)) { b.wx = h.p[0]; b.wz = h.p[2]; b.s.move(h.p[0], h.p[2]); } } b.s.add(Math.min(dt, .1)); if (b.v !== b.s.v && now() - (b.pt || 0) > (C.W.lite ? 85 : 55)) { b.v = b.s.v; b.pt = now(); preview(C, b.s.objects()); }
   },
   end(C, ok, b) {
-    const t = C.t; C.S.extra = null; C.S.re = 1; if (!ok) return; if (t.f !== 'brush') { const p = b.p || [b.h.p[0], b.h.p[2]]; if (!may(C)(...p)) return C.W.toast('Это чужой район. Менять землю там разрешает его хозяин.'); C.S.flush(); const L = this.plan(C, { p: [p[0], 0, p[1]] }, b.seed), at = stamp(C); open(C, [p]); C.net.batch(() => { for (const o of L) C.net.put(o.k === 'grove' ? { ...o, c: at + 4000 } : o); }); C.W.emit('placed', null); return C.W.toast(t.n + ': готово', 1); }
+    const t = C.t; C.S.extra = null; C.S.re = 1; if (!ok) return; if (t.f !== 'brush') { const p = b.p || [b.h.p[0], b.h.p[2]]; if (!may(C)(...p)) return C.W.toast('Это чужой район. Менять землю там разрешает его хозяин.'); C.S.flush(); const L = this.plan(C, { p: [p[0], 0, p[1]] }, b.seed), at = stamp(C); if (!L.length) return C.W.toast('Здесь озеру не хватает места. Покажите другое'); open(C, [p]); C.net.batch(() => { for (const o of L) C.net.put(o.k === 'grove' ? { ...o, c: at + 4000 } : o); }); C.W.emit('placed', null); return C.W.toast(t.n + ': готово', 1); }
     const L = b.s.objects(); if (!L.length) return b.s.no && C.W.toast('Это чужой район. Менять землю там разрешает его хозяин.'); open(C, b.s.P); const near = (x, z) => b.s.P.some(p => hyp(p[0] - x, p[1] - z) < t.R), del = []; if (t.m === 'clear' || t.m === 'back') for (const o of C.S.O.values()) if (o.p && (t.m === 'clear' ? o.k === 'prop' && (isPlant(ITEMS[o.t]) || isStone(o.t)) : o.k === 'clear') && near(o.p[0], o.p[2]) && C.net.can('edit', o.id)) del.push(o.id);
     C.net.batch(() => { for (const id of del) C.net.del(id); for (const o of L) C.net.put(o); }); C.W.emit('placed', null);
   },

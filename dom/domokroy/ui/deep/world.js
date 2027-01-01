@@ -1,6 +1,7 @@
 // Пещеры, ископаемые, вода и лава, клады и события в мире. Договор: update-2027/podzemnyy-mir.md
 import * as T from '../../lib/three.module.min.js';
 import { X } from '../../engine/world/ext.js';
+import { MAT as BLOCK, AIR, idOf, fieldOf } from '../../engine/world/vox.js';
 import { REG, GEN, HALLS, KEY, N6, N4, fl, hyp, cl, hash, regOf, without, volcano, baseOf, chest, buried, EVENTS, SLOT, slotOf, pickEvent, ORES } from '../../engine/deep/index.js';
 import { live } from '../props/models.js';
 import { play } from '../items/sound.js';
@@ -9,6 +10,7 @@ import { Fluids, MAT, disc, ribbon } from './fluid.js';
 import { stream } from '../../engine/deep/fluid.js';
 import { smoke, meteor, chute, flies, cross } from './things.js';
 import { CSS } from './css.js';
+import { finder, glow } from './find.js';
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), hex = c => '#' + c.toString(16).padStart(6, '0'), SEE = 130, LOSE = 175;
 export function world(W) {
   const { net, sc } = W, land = sc.land, E = sc.E, on = () => W.mods?.has?.('nedra') !== false, off = [], root = new T.Group(); sc.scene.add(root); let dead = false;
@@ -28,7 +30,7 @@ export function world(W) {
     if (!on() || recOf(s.id)) return false; const no = taken(s, at); if (!e && s.mouth) no.add(9); const hit = at && s.set.get(KEY(...at)); if (hit != null) no.delete(hit); if (!s.air.some(q => !no.has(q[3]))) return false; const p = at || [s.mouth.x, s.mouth.y, s.mouth.z]; if (!may(p[0] + .5, p[2] + .5)) return false;
     const r = { id: 'deep:' + s.id, k: 'deep', p: p.map(v => Math.round(v * 10) / 10), ...(s.volc ? { t: 'volc', o: s.id.slice(1), ...(s.top != null ? { top: s.top } : {}) } : { t: 'cave', v: GEN, i: s.i, j: s.j, e }), ...(no.size ? { no: [...no] } : {}) }; quiet(() => net.put(r)); return true;
   }
-  function found(s) { const n = s.volc ? 'Лава под вулканом' : HALLS[s.hall].n, d = s.volc ? 'Осторожно: она течёт туда, где копаете' : HALLS[s.hall].d; card(`<b>${n}</b><span>${d}</span>`, s.volc ? '#ff8a3a' : '#9fe8c4', 5); snd('chudo'); }
+  function found(s) { if (!s.volc) F.seen(s.hall); const n = s.volc ? 'Лава под вулканом' : HALLS[s.hall].n, d = s.volc ? 'Осторожно: она течёт туда, где копаете' : HALLS[s.hall].d; card(`<b>${n}</b><span>${d}</span>`, s.volc ? '#ff8a3a' : '#9fe8c4', 5); snd('chudo'); }
   // Большая пещера открывается по частям, чтобы кадр не замирал; first: какая часть нужна первой
   const queue = [], part = (id, v, first) => { const i = Math.max(0, v.q.indexOf(first)), pt = v.q.splice(i, 1)[0]; if (pt == null) return; v.on.push(pt); E.over(`deep:${id}:${pt}`, { air: v.s.air.filter(c => c[3] === pt), put: v.s.put.filter(c => c[4] === pt), lamp: v.s.lamp.filter(c => c[4] === pt) }); }, hide = id => { const v = shown.get(id); shown.delete(id); for (const pt of v?.on || []) E.over(`deep:${id}:${pt}`, null); };
   function pump() { const c = me(); if (queue.length > 1) queue.sort((a, b) => hyp(a[1].s.p[0] - c[0], a[1].s.p[2] - c[2]) - hyp(b[1].s.p[0] - c[0], b[1].s.p[2] - c[2])); const q = queue[0]; if (!q) return; if (shown.get(q[0]) !== q[1] || !q[1].q.length) { queue.shift(); return pump(); } part(...q); redo(80); }
@@ -117,6 +119,25 @@ export function world(W) {
     const nw = performance.now(); if (nw - t0 > 160) { t0 = nw; pump(); const dk = sc.dark > .6, F = sc.fall; if (dk && F?.r) { F.r.visible = F.f.visible = false; dry = 1; } else if (dry) { dry = 0; F.set(sc.wx); } }
     if ((t1 += dt) > .35) { t1 = 0; spots(); pillShow(); } if ((t2 += dt) > 1.1) { t2 = 0; if (sync()) redo(60); mouths(); hollow(); } if ((t3 += dt) > 5) { t3 = 0; slow += 5; const s = slotOf(); if (on() && slow >= 60 + rank() * 10 && net.can('build') && (rec()?.s ?? -1) < s && !(left() > 0)) start(); } }));
   off.push(W.on('mods', () => { es = '-'; evSet(); }));
-  const api = W.nedra = { event: start, shown, fluids, region: (x, z) => regionOf(land, ...regOf(x, z)), open, klads, spots: SP, get ev() { return ev; }, get volcs() { return VO; }, gain, flow };
+  // ---------- блоки пещер: кирка, лопата и бур их разбивают ----------
+  // Раньше инструменты брали только землю, а блок в пещере для них был чужой постройкой
+  const natural = c => { const b = sc.vox.base(idOf(...c), fieldOf(...c)); return !!b && b !== AIR && b === (net.objects.get(idOf(...c))?.[fieldOf(...c)] ?? b); };
+  { const V = sc.vox, ray = V.ray, dig = W.dig; V.ray = function (...a) { const h = ray.apply(this, a); if (h && this.dug(...h.c)) h.under = 1; return h; };
+    W.dig = (h, q = {}) => { if (h?.k === 'vox' && h.c && !q.fill && q.tool !== 'boom' && sc.vox.dug(...h.c) && (q.tool === 'pick' || natural(h.c))) { const n = W.tools.air([h.c]); if (!n) return false; W.emit('dug', null); return { n, k: 'rock' }; } return dig(h, q); };
+    off.push(() => { delete V.ray; W.dig = dig; }); }
+  // ---------- подсказка у прицела: что это и что с этим сделать ----------
+  const aimed = () => { const [o, d] = W.beam(), c = me(); let b = null, bd = 9; for (const q of SP.values()) { if (q.hold?.() || hyp(q.p[0] - c[0], q.p[1] - c[1], q.p[2] - c[2]) > 5) continue; const v = [q.p[0] - o[0], q.p[1] + .35 - o[1], q.p[2] - o[2]], t = v[0] * d[0] + v[1] * d[1] + v[2] * d[2]; if (t > 0 && t < bd && hyp(v[0] - d[0] * t, v[1] - d[1] * t, v[2] - d[2] * t) < .65) { bd = t; b = q; } } return b ? { s: b, t: bd } : null; };
+  function tip(o, h) {
+    if (W.mode !== 'walk') return null; const a = aimed(); if (a && !(h && h.d < a.t - .8)) { const q = a.s, done = took(q.id), ore = !q.lid; return { n: ore ? 'Камень с самоцветами' : 'Сундук', d: done ? 'Вы уже забрали всё, что здесь было' : ore ? 'В нём редкие ископаемые' : ['', 'Внутри материалы и, может быть, вещь', 'Внутри хорошая добыча', 'Главный сундук пещеры: внутри самое ценное'][q.tier || 1], acts: done ? [] : [['E', q.n]] }; }
+    if (!h?.c) return null; const c = h.k === 'vox' ? sc.vox.get(...h.c) : null, k = c ? c.slice(0, 2) : X.ore?.(...h.c, land), r = ORES[k], u = W.items?.held?.use, can = /^(dig|drill)$/.test(u?.k || ''), dig = [['', can ? 'Разбить' : 'Нужна кирка или лопата']];
+    if (r) return { n: r.n, d: `${r.d ? `Встречается на глубине от ${r.d[0]} до ${r.d[1]} м` : k === 'ob' ? 'Застывшая лава' : 'Светится в темноте'}. Ляжет в рюкзак`, acts: dig };
+    if (c) return natural(h.c) ? { n: BLOCK[k]?.n || X.mat[k]?.n || 'Блок', d: 'Часть пещеры. Ляжет в рюкзак, из него можно строить', acts: dig } : null;
+    if (!h.under) return null; const rock = land.h(h.c[0] + .5, h.c[2] + .5) - h.c[1] > 5; return { n: rock ? 'Камень' : 'Земля', d: rock ? 'Даёт булыжник. За ним могут быть руда и пещеры' : 'Глубже начинается камень', acts: [['', can ? 'Копать' : 'Нужна кирка или лопата']] };
+  }
+  for (const k of ['land', 'vox', 'deep']) { const f = W.tips?.add?.(k, tip); if (typeof f === 'function') off.push(f); }
+  const F = finder(W, { root, mine, save, recOf, on, mat, off }); glow(W, off);
+  // Лава или вода рядом: для печей, насосов и машин
+  const nearBy = (k, p = me(), r = 3) => { let b = null; for (let x = -r; x <= r; x++) for (let y = -r; y <= r; y++) for (let z = -r; z <= r; z++) { const d = hyp(x, y, z); if (d <= r && (!b || d < b.d) && fluids.at(fl(p[0]) + x + .5, fl(p[1]) + y + .3, fl(p[2]) + z + .5)?.k === k) b = { k, d, p: [fl(p[0]) + x, fl(p[1]) + y, fl(p[2]) + z] }; } return b; };
+  const api = W.nedra = { find: F, near: nearBy, event: start, shown, fluids, region: (x, z) => regionOf(land, ...regOf(x, z)), open, klads, spots: SP, get ev() { return ev; }, get volcs() { return VO; }, gain, flow, tip };
   return { off() { dead = true; for (const f of off) f?.(); for (const id of [...shown.keys()]) hide(id); fluids.off(); evGone(); root.removeFromParent(); if (W.nedra === api) delete W.nedra; } };
 }

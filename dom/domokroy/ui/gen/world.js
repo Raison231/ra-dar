@@ -1,9 +1,11 @@
 // «Сгенерировать» в мире: место, тема, размер, варианты на плане и на земле, стройка волнами от середины, отмена, своя категория в каталоге, дальний вид.
 import * as T from '../../lib/three.module.min.js';
 import { far } from './far.js';
+import { lakes } from './lake.js';
 import { Show, draw } from './show.js';
 import { CSS } from './css.js';
 import { THEMES, themeOf, read } from '../../engine/gen/index.js';
+import { readLake } from '../../engine/gen/say.js';
 import { list as MADE } from '../../engine/gen/reg.js';
 import { ROADS } from '../../engine/world/objects.js';
 import { pics } from './pics.js';
@@ -18,12 +20,12 @@ function engine() {
 }
 export function world(W) {
   const { net, sc, el } = W; if (!document.getElementById('gn-css')) { const s = document.createElement('style'); s.id = 'gn-css'; s.textContent = CSS; document.head.append(s); }
-  const F = far(W), E = engine(), offs = [], show = new Show(W); let st = null, pan = null, bar = null, card = null, run = null, dead = 0, seq = 0, lastGen = null, players = null, seed0 = 1 + Math.floor(Math.random() * 9000); const local = () => !!net.world?.local || String(net.world?.id || net.id || '').startsWith('local') || !globalThis.DOMP?.on;
+  const LK = lakes(W), F = far(W), E = engine(), offs = [], show = new Show(W); let st = null, pan = null, bar = null, card = null, run = null, dead = 0, seq = 0, lastGen = null, players = null, seed0 = 1 + Math.floor(Math.random() * 9000); const local = () => !!net.world?.local || String(net.world?.id || net.id || '').startsWith('local') || !globalThis.DOMP?.on;
   // ---------- кнопка ----------
   const btn = document.createElement('button'); btn.className = 'mr-b'; btn.dataset.gen = 1; btn.innerHTML = WAND; btn.setAttribute('aria-label', 'Сгенерировать место или район'); btn.title = 'Сгенерировать'; el.querySelector('.mr-side').prepend(btn); btn.addEventListener('click', e => { e.stopPropagation(); open(); }); const may = () => { btn.hidden = !net.can('build'); }; may(); offs.push(net.on('role', may), net.on('me', may), W.on('mode', may));
   // ---------- задача ----------
   function denied() { const out = [], [x, z, R] = [st.x, st.z, 620]; if (!net.canAt) return out; for (let i = Math.floor((x - R) / 64); i <= Math.floor((x + R) / 64); i++) for (let j = Math.floor((z - R) / 64); j <= Math.floor((z + R) / 64); j++) if (!net.canAt(i * 64 + 32, j * 64 + 32, 0)) out.push(i + ',' + j); return out; }
-  const light = o => { const { id, k, t, p, r, s, size, pts, w, l, sh, R, d, lv, hard, walk, nopad, x, h } = o; return JSON.parse(JSON.stringify({ id, k, t, p, r, s, size, pts, w, l, sh, R, d, lv, hard, walk, nopad, x, h })); };
+  const light = o => { const { id, k, t, p, r, s, size, pts, w, l, sh, R, d, lv, hard, walk, nopad, x, h, c, b, i, at, mix, den } = o; return JSON.parse(JSON.stringify({ id, k, t, p, r, s, size, pts, w, l, sh, R, d, lv, hard, walk, nopad, x, h, mix, den, ...(k === 'lake' ? { c, b, i, at } : {}) })); };
   const base = () => ({ place: net.meta.place, seed: net.meta.seed, objects: [...net.objects.values()].filter(o => o.k !== 'cell' && !o.held).map(light), deny: denied(), roads: JSON.parse(JSON.stringify(ROADS)), lot: !!W.X?.kinds?.lot }); const room = () => LIM - net.objects.size - 120;
   // Работы игроков: открытые и бесплатные, с лучшими оценками. В район берём не больше четырёх, автор получает венцы при постройке
   async function people() { if (players) return players; const D = globalThis.DOMP; if (!D?.on || !D.flow?.list) return players = []; try { const r = await Promise.all(['house', 'items'].map(kind => D.flow.list({ kind, sort: 'best', offset: 0 }).catch(() => ({ list: [] })))); players = [...r[0].list.slice(0, 8), ...r[1].list.slice(0, 2)].filter(x => x.id && !(x.price > 0) && (!x.size || x.size.every(v => v > 300 && v < 30000))).slice(0, 8); } catch { players = []; } return players; }
@@ -74,10 +76,11 @@ export function world(W) {
   // ---------- рост зданий ----------
   const grow = new Set(), G = new Map(); offs.push(W.on('built', id => { if (!grow.delete(id) || matchMedia('(prefers-reduced-motion:reduce)').matches) return; const g = W.node(id); if (g) G.set(id, [g, performance.now(), g.scale.y]); }), W.on('tick', () => { if (!G.size) return; const t = performance.now(); for (const [id, [g, t0, s]] of G) { const k = cl((t - t0) / 620, 0, 1), e = 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2; g.scale.y = s * Math.max(.02, e); g.updateMatrixWorld(true); if (k >= 1) { g.scale.y = s; G.delete(id); } } }));
   // ---------- словами ----------
-  function say(text) { const r = read(text); if (!r) return false; if (r.act === 'undo') { if (!lastGen) return false; remove(); return true; } if (r.act === 'next') { if (st) { st.seed += 101; fresh(); return true; } if (!lastGen) return false; next(); return true; } if (pan) close(0); const ok = open({ theme: r.theme, R: r.R, style: r.style ?? 0 }); if (ok) W.toast(`${themeOf(r.theme).n}, радиус ${r.R} м. Выберите вариант`); return !!ok; }
+  function pond(r) { const p = spot(); if (!net.can('build')) { W.toast('Чтобы строить, нужно разрешение хозяина мира'); return true; } for (const q of [[0, 0], [0, 1], [1, 0], [-1, 0], [0, -1]]) { const id = W.lake.make({ x: p[0] + q[0] * r.R * .9, z: p[1] + q[1] * r.R * .9, ...r }); if (id) { const o = net.objects.get(id); W.toast(o ? `Озеро готово, ${Math.round(o.w)} на ${Math.round(o.l)} м` : 'Озеро готово'); return true; } } W.toast('Здесь озеру не хватает места. Покажите другое'); return true; }
+  function say(text) { const k = readLake(text); if (k) return pond(k); const r = read(text); if (!r) return false; if (r.act === 'undo') { if (!lastGen) return false; remove(); return true; } if (r.act === 'next') { if (st) { st.seed += 101; fresh(); return true; } if (!lastGen) return false; next(); return true; } if (pan) close(0); const ok = open({ theme: r.theme, R: r.R, style: r.style ?? 0 }); if (ok) W.toast(`${themeOf(r.theme).n}, радиус ${r.R} м. Выберите вариант`); return !!ok; }
   // ---------- каталог ----------
   const P = pics(() => W.catalog && W.emit('tool')); const made = kind => MADE(kind).map(x => ({ src: x.src, n: x.n, d: x.d || '', pic: P.get(x.src) }));
   W.gen = { open, say, made, remove, next, read, get busy() { return !!run; }, get state() { return st; }, far: F, go: () => go(), engine: E };
-  return { off() { dead = 1; for (const f of offs) f?.(); close(0); uncard(); unbar(); F.off(); E.off(); show.clear(); btn.remove(); delete W.gen; } };
+  return { off() { dead = 1; for (const f of offs) f?.(); close(0); uncard(); unbar(); LK.off(); F.off(); E.off(); show.clear(); btn.remove(); delete W.gen; } };
 }
 void T; void PI;

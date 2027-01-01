@@ -1,0 +1,45 @@
+// Фотограф предметов: трёхмерный снимок без фона, вещь почти во всю клетку, длинное по диагонали, светлая обводка.
+// shot(asset | узел three.js, { size, key, line, pose }) → Promise<адрес картинки>; snap(узел, …) → canvas сразу. Вид описан в update-2027/ryukzak.md
+import * as T from '../../lib/three.module.min.js';
+import { assetNode } from '../assets/node.js';
+import { keyOf } from '../../engine/assets/format.js';
+let st = null, idle = 0; const C = new Map(), Q = []; let job = 0;
+function stage() {
+  clearTimeout(idle); idle = setTimeout(free, 20000); if (st) return st; const r = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' }); r.setPixelRatio(1); r.setSize(512, 512, false); r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.2; r.setScissorTest(true);
+  const s = new T.Scene(), key = new T.DirectionalLight(0xfff1da, 3.1), rim = new T.DirectionalLight(0xcfe4ff, 2.2), low = new T.DirectionalLight(0xffffff, .7); key.position.set(-2, 4, 5); rim.position.set(4, 3, -4); low.position.set(3, -2, 4); s.add(new T.HemisphereLight(0xffffff, 0x8d9488, 2), key, rim, low); return st = { r, s, cam: new T.PerspectiveCamera(18, 1, .01, 100) };
+}
+export function free() { clearTimeout(idle); if (!st) return; st.r.dispose(); st.r.forceContextLoss(); st = null; }
+// Поставить вещь в кадр: центр в нуле, самая длинная сторона 1, тонкое утолщено, чтобы ручка не терялась
+export function pose(node, { thick = 1, yaw = .62, tilt = .34 } = {}) {
+  const inner = new T.Group(), fat = new T.Group(), spin = new T.Group(); inner.add(node); fat.add(inner); spin.add(fat); node.updateMatrixWorld(true); const b = new T.Box3().setFromObject(node); if (b.isEmpty()) return null; const z = b.getSize(new T.Vector3()), c = b.getCenter(new T.Vector3()), L = Math.max(z.x, z.y, z.z) || 1; inner.position.copy(c).negate();
+  const S = [z.x, z.y, z.z], i = S.indexOf(L), mid = Math.max(...S.filter((_, k) => k !== i)) / L, grow = thick && mid < .34 ? Math.min(2.1, .34 / Math.max(.05, mid)) : 1, k = S.map((_, q) => (q === i ? 1 : grow) / L); fat.scale.set(...k); const long = mid < .42 && !(i === 1 && L > 1.3 && mid > .2);
+  if (long) { // лежит по диагонали: конец вправо вверх
+    if (i === 2) fat.rotation.set(0, Math.PI / 2, 0); if (i === 1) fat.rotation.z = -Math.PI / 2; const a = new T.Group(); a.add(fat); spin.add(a); a.rotation.set(.5, 0, 0); spin.rotation.set(0, -.3, Math.PI / 4, 'ZYX'); } else spin.rotation.set(tilt, yaw, 0, 'XYZ');
+  return { g: spin, long };
+}
+function fit(S, g) { // камера вплотную к силуэту
+  g.updateMatrixWorld(true); const v = new T.Vector3(), P = []; g.traverse(o => { if (!o.isMesh || !o.visible || !o.geometry.attributes.position) return; const p = o.geometry.attributes.position, n = Math.max(1, Math.floor(p.count / 1500)); for (let i = 0; i < p.count; i += n) P.push(v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).toArray()); }); if (!P.length) return;
+  const c = S.cam, t = Math.tan(c.fov * Math.PI / 360); let cx = 0, cy = 0, d = 4; for (let k = 0; k < 4; k++) { let x0 = 9, x1 = -9, y0 = 9, y1 = -9; for (const p of P) { const w = (d - p[2]) * t, x = (p[0] - cx) / w, y = (p[1] - cy) / w; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } cx += (x0 + x1) / 2 * d * t; cy += (y0 + y1) / 2 * d * t; d *= Math.max(x1 - x0, y1 - y0) / 2 / .9; d = Math.max(d, .6); } c.position.set(cx, cy, d); c.rotation.set(0, 0, 0); c.updateProjectionMatrix();
+}
+export function snap(node, { size = 256, line = 1, ...o } = {}) {
+  const S = stage(), q = pose(node, o); if (!q) return null; const par = q.g; S.s.add(par); fit(S, par); const n = Math.min(512, size); S.r.setViewport(0, 0, n, n); S.r.setScissor(0, 0, n, n); S.r.setClearColor(0, 0); S.r.clear(); S.r.render(S.s, S.cam); par.removeFromParent();
+  const a = document.createElement('canvas'), x = a.getContext('2d'); a.width = a.height = n; x.drawImage(S.r.domElement, 0, 512 - n, n, n, 0, 0, n, n); node.removeFromParent(); if (!line) return a;
+  // Обводка: силуэт белым по кругу, сверху сама вещь
+  const m = document.createElement('canvas'), y = m.getContext('2d'); m.width = m.height = n; y.drawImage(a, 0, 0); y.globalCompositeOperation = 'source-in'; y.fillStyle = '#f4f1e6'; y.fillRect(0, 0, n, n); const e = document.createElement('canvas'), z = e.getContext('2d'), w = n / 256 * 3.4; e.width = e.height = n; for (let i = 0; i < 16; i++) z.drawImage(m, Math.cos(i * Math.PI / 8) * w, Math.sin(i * Math.PI / 8) * w); z.drawImage(a, 0, 0); return e;
+}
+function run() { job = 0; const f = Q.shift(); if (f) f(); if (Q.length) next(); } const next = () => { job ||= window.requestIdleCallback ? requestIdleCallback(run, { timeout: 250 }) : setTimeout(run, 30); };
+export function shot(what, o = {}) {
+  const k = o.key || (what.isObject3D ? null : keyOf(what)), id = k && k + ':' + (o.size || 256) + (o.line === 0 ? '-' : ''); if (id && C.has(id)) return C.get(id);
+  const p = (async () => { const n = what.isObject3D ? { g: what, dispose() {} } : await assetNode(what); await new Promise(r => { Q.push(r); next(); }); const t = performance.now(), c = snap(n.g, o), u = c ? c.toDataURL('image/webp', .9) : ''; n.dispose(); window.DKW?.perf?.mark?.('картинки рюкзака', performance.now() - t); return u; })(); if (id) { if (C.size > 200) C.delete(C.keys().next().value); C.set(id, p); p.catch(() => C.delete(id)); } return p;
+}
+// Кубик блока и добытый кусок
+export function cube(url) { const t = new T.TextureLoader().load(url); t.colorSpace = T.SRGBColorSpace; t.magFilter = T.NearestFilter; return new T.Mesh(new T.BoxGeometry(1, 1, 1), new T.MeshStandardMaterial({ map: t, roughness: .85 })); }
+export function lump(d = {}) { const g = new T.Group(), rnd = (s => () => (s = s * 16807 % 2147483647) / 2147483647)((d.c >>> 0) % 2147483646 + 7), stone = new T.MeshStandardMaterial({ color: d.ore ? 0x77736b : d.c, roughness: 1, flatShading: true }), rock = new T.IcosahedronGeometry(.5, 1), p = rock.attributes.position, m = new Map(); for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i)].map(v => v.toFixed(2)).join(); if (!m.has(k)) m.set(k, .8 + rnd() * .35); const s = m.get(k); p.setXYZ(i, p.getX(i) * s, p.getY(i) * s * .8, p.getZ(i) * s); } rock.computeVertexNormals(); g.add(new T.Mesh(rock, stone));
+  if (d.ore) { const gem = new T.MeshStandardMaterial({ color: d.c, roughness: .25, metalness: .35, emissive: d.c, emissiveIntensity: .22, flatShading: true }), q = new T.OctahedronGeometry(.2); for (let i = 0; i < 9; i++) { const a = new T.Mesh(q, gem), u = i * 2.4, h = .9 - i / 8 * 1.5, r = Math.sqrt(Math.max(0, 1 - h * h)); a.position.set(Math.cos(u) * r * .46, h * .38, Math.sin(u) * r * .46); a.scale.set(.8, 1.25, .8); a.lookAt(a.position.clone().multiplyScalar(3)); a.rotateX(Math.PI / 2); g.add(a); } } return g; }
+// Живая вещь в canvas: медленно крутится, можно крутить пальцем. Рисует тот же фотограф
+export class Spin {
+  constructor(cv) { this.cv = cv; this.a = .5; this.b = .25; let d = null; cv.style.touchAction = 'none'; cv.addEventListener('pointerdown', e => { d = { x: e.clientX, y: e.clientY, id: e.pointerId }; cv.setPointerCapture(e.pointerId); this.hand = 1; }); cv.addEventListener('pointermove', e => { if (d?.id !== e.pointerId) return; this.a += (e.clientX - d.x) * .013; this.b = Math.max(-1.2, Math.min(1.2, this.b + (e.clientY - d.y) * .01)); d.x = e.clientX; d.y = e.clientY; }); const u = () => { d = null; this.hand = 0; }; cv.addEventListener('pointerup', u); cv.addEventListener('pointercancel', u); for (const n of ['touchstart', 'touchmove']) cv.addEventListener(n, e => e.stopPropagation(), { passive: true }); let last = 0; const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, go = t => { if (this.dead) return; this.raf = requestAnimationFrame(go); if (t - last < 30 || document.hidden) return; if (!this.hand && !calm) this.a += Math.min(.05, (t - last) / 1000) * .7; last = t; this.frame(); }; this.raf = requestAnimationFrame(go); }
+  set(n) { this.free?.(); this.q = null; if (!n) return; const q = pose(n.g, { yaw: 0, tilt: 0 }); if (!q) return; if (!q.long) q.g.rotation.set(0, 0, 0); const o = new T.Group(), s = new T.Group(); s.add(q.g); o.add(s); o.scale.setScalar(q.long ? 1.3 : 1.08); this.q = { o, s }; this.free = () => { n.dispose?.(); this.free = null; }; this.frame(); }
+  frame() { if (!this.q || !this.cv.isConnected) return; const S = stage(), k = Math.min(2, devicePixelRatio || 1), n = Math.min(512, Math.round(this.cv.clientWidth * k)); if (!n) return; if (this.cv.width !== n) this.cv.width = this.cv.height = n; this.q.s.rotation.y = this.a; this.q.o.rotation.x = this.b; S.s.add(this.q.o); S.cam.position.set(0, 0, 4.6); S.cam.rotation.set(0, 0, 0); S.cam.updateProjectionMatrix(); S.r.setViewport(0, 0, n, n); S.r.setScissor(0, 0, n, n); S.r.setClearColor(0, 0); S.r.clear(); S.r.render(S.s, S.cam); this.q.o.removeFromParent(); const x = this.cv.getContext('2d'); x.clearRect(0, 0, n, n); x.drawImage(S.r.domElement, 0, 512 - n, n, n, 0, 0, n, n); }
+  close() { this.dead = 1; cancelAnimationFrame(this.raf); this.free?.(); }
+}

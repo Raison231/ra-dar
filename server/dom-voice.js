@@ -3,7 +3,7 @@
    и там, где сеть не пускает напрямую. Ничего не записывается и не хранится. */
 'use strict';
 module.exports = function (C) {
-  const { SID, ROOMS, H, db, run, one, all, tx, bad, line, rnd, num, limited, guard, rank, need, body, json, raw, worldOf, roleIn, op, store, soon, hist, signal, code, ipOf, LIM } = C;
+  const { SID, ROOMS, H, db, run, one, all, tx, bad, line, rnd, num, limited, guard, rank, need, body, json, raw, worldOf, roleIn, op, store, soon, hist, signal, code, ipOf, LIM, areaOf } = C;
   const L = { squad: 8, rooms: 8, direct: 10, near: 45, talk: 5, one: 14e3, all: +process.env.DOM_VOICE_MAX || 2.5e6, pack: 963 };
   db.exec(`CREATE TABLE IF NOT EXISTS squads(id TEXT PRIMARY KEY, name TEXT, uid TEXT, code TEXT UNIQUE, at INTEGER);
 CREATE TABLE IF NOT EXISTS squad_m(uid TEXT PRIMARY KEY, sq TEXT, name TEXT, land INTEGER DEFAULT 0, at INTEGER) WITHOUT ROWID;
@@ -14,17 +14,17 @@ CREATE INDEX IF NOT EXISTS squad_ms ON squad_m(sq);`);
   const push = (p, m) => { if (p.gone) return; (p.gq ||= []).push(['~vo', m]); if (p.gq.length > 200) p.gq.shift(); signal(p); };
   const later = () => { tm ||= setTimeout(() => { tm = 0; try { flush(); } catch (e) { console.error('dom-voice', e); } }, 120); };
   const vo = p => p.vo ||= { vid: rnd(6), ch: '', muted: false, deaf: false, priv: false, need: new Set(), ear: null, got: 0, tk: L.one * 2, tt: now() };
-  const live = uid => [...SID.values()].filter(p => p.uid === uid && !p.gone), hushed = p => !!p.R.hush?.has(p.uid) && vo(p).ch[0] !== 's';
+  const live = uid => [...SID.values()].filter(p => p.uid === uid && !p.gone), hushed = p => !!p.R.hush?.has(p.uid) && !'sc'.includes(vo(p).ch[0] || '-');
 
   /* ---------- каналы ---------- */
   /* w:<мир>:all весь мир, w:<мир>:near рядом, w:<мир>:<комната>, s:<сквад> в любом мире */
   const spot = s => s?.m === 'god' && Array.isArray(s.c) && s.c.length === 3 && s.c.every(num) ? s.c : s?.p; // кто смотрит сверху, стоит там, куда смотрит
   const near = (a, b) => { const p = spot(a.s), q = spot(b.s); return !!p && !!q && (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2 < L.near ** 2; };
-  const direct = ch => { const S = CH.get(ch); if (!S || S.size > L.direct) return false; if (ch[0] === 's') return true; for (const p of S) return p.R.w.access !== 'open'; return false; };
+  const direct = ch => { const S = CH.get(ch); if (!S || S.size > L.direct) return false; if (ch[0] === 's' || ch[0] === 'c') return true; for (const p of S) return p.R.w.access !== 'open'; return false; };
   const both = (a, b) => direct(a.vo.ch) && !a.vo.priv && !b.vo.priv;
   function quit(p) { const v = p.vo; if (!v?.ch) return; const S = CH.get(v.ch); S?.delete(p); if (S && !S.size) CH.delete(v.ch); dirtyC.add(v.ch); v.ch = ''; v.need.clear(); if (v.ear) { const e = v.ear; v.ear = null; e.end(); } seen(p); }
   const seen = p => { dirtyW.add(p.R); const q = sqOf(p.uid); if (q) dirtyS.add(q); later(); };
-  const short = ch => !ch ? '' : ch[0] === 's' ? 'squad' : ch.split(':')[2];
+  const short = ch => !ch ? '' : ch[0] === 's' ? 'squad' : ch[0] === 'c' ? 'call' : ch.split(':')[2];
   const roster = ch => { const S = CH.get(ch); if (!S) return; const list = [...S].map(p => ({ vid: p.vo.vid, pid: p.id, w: p.R.id, wn: p.R.w.name, uid: p.uid, name: p.name, color: p.color, muted: p.vo.muted, deaf: p.vo.deaf, priv: p.vo.priv, hush: hushed(p), need: [...p.vo.need] })), d = direct(ch); S.direct = d; for (const p of S) push(p, { k: 'ch', ch: short(ch), direct: d, list }); };
   const world = R => { const rooms = [...(R.rooms || new Map()).values()].map(r => ({ id: r.id, name: r.name, by: r.by })), who = [...R.P.values()].filter(p => p.vo?.ch).map(p => ({ vid: p.vo.vid, pid: p.id, uid: p.uid, name: p.name, color: p.color, ch: short(p.vo.ch), muted: p.vo.muted, hush: !!R.hush?.has(p.uid) })); for (const p of R.P.values()) if (p.vo) push(p, { k: 'world', rooms, who, hush: R.hush?.has(p.uid) ? 1 : 0 }); };
   function flush() { for (const q of dirtyS) tellSquad(q); dirtyS.clear(); for (const ch of dirtyC) roster(ch); dirtyC.clear(); for (const R of dirtyW) if (ROOMS.get(R.id) === R) world(R); dirtyW.clear(); }
@@ -53,13 +53,13 @@ CREATE INDEX IF NOT EXISTS squad_ms ON squad_m(sq);`);
   /* после занятия, освобождения и ручного приглашения участка */
   const land = (R, id, k, u) => { const o = R.objs.get(id); if (k === 'share' && o?.own && o.with?.includes(u) && allow(o.own).includes(u) && !o.sq?.includes(u)) store(R, { ...o, sq: [...(o.sq || []), u] }); sync(R); };
   const held = (own, u) => allow(own).includes(u);
-  const num9 = (R, uid) => { let n = 0; for (const o of R.objs.values()) if (o.own === uid) n++; return n; };
+  const num9 = (R, uid, f = () => 1) => { let n = 0; for (const o of R.objs.values()) if (o.own === uid) n += f(o); return n; };
 
   /* ---------- действия ---------- */
   const A = {
     hello(p, b) { const v = vo(p); v.priv = !!b.priv; run('UPDATE squad_m SET name=? WHERE uid=? AND name<>?', p.name, p.uid, p.name); sync(p.R); const q = squad(sqOf(p.uid)); push(p, { k: 'squad', s: q ? view(q, mates(q.id), p) : null }); seen(p); return { vid: v.vid, near: L.near }; },
     join(p, b) { if (p.hide === 'ghost') throw bad(403, 'Пока вы невидимы, голос выключен');
-      const v = vo(p); let ch; if (b.ch === 'squad') ch = 's:' + mine(p).id; else { const r = String(b.ch); if (r !== 'all' && r !== 'near' && !p.R.rooms?.has(r)) throw bad(404, 'Этой комнаты больше нет'); ch = `w:${p.R.id}:${r}`; }
+      const v = vo(p); let ch; if (b.ch === 'squad') ch = 's:' + mine(p).id; else if (b.ch === 'call') { const c = C.callOf?.(p.uid); if (!c) throw bad(404, 'Звонок закончился'); ch = 'c:' + c; } else { const r = String(b.ch); if (r !== 'all' && r !== 'near' && !p.R.rooms?.has(r)) throw bad(404, 'Этой комнаты больше нет'); ch = `w:${p.R.id}:${r}`; }
       v.muted = !!b.muted; v.deaf = !!b.deaf; v.priv = !!b.priv; if (v.ch !== ch) { quit(p); if (typeof b.vid === 'string' && /^\w{6,12}$/.test(b.vid) && ![...SID.values()].some(x => x !== p && x.vo?.vid === b.vid)) v.vid = b.vid; v.ch = ch; let S = CH.get(ch); if (!S) CH.set(ch, S = new Set()); S.add(p); S.sp ||= new Map(); } dirtyC.add(ch); seen(p); return { vid: v.vid };
     },
     leave(p) { quit(p); return {}; },
@@ -83,14 +83,17 @@ CREATE INDEX IF NOT EXISTS squad_ms ON squad_m(sq);`);
     land(p, b) { const q = mine(p); run('UPDATE squad_m SET land=? WHERE uid=?', b.on ? 1 : 0, p.uid); dirtyS.add(q.id); lands(); later(); return {}; },
 
     /* передать участки: хозяин предлагает, получатель соглашается */
-    give(p, b) { const R = p.R, q = R.P.get(b.pid), ids = (Array.isArray(b.cells) ? b.cells : []).slice(0, LIM.cells * 2).filter(x => typeof x === 'string' && R.objs.get(x)?.own === p.uid); if (!q || q === p || q.uid === p.uid) throw bad(404, 'Этот человек уже вышел из мира'); if (!ids.length) throw bad(400, 'Это не ваши участки'); if (rank(q) < 2) throw bad(400, `${q.name} здесь гость и строить не может. Сначала дайте право строить.`); if (limited('vg' + p.uid, 10, 60000)) throw bad(429, 'Подождите минуту'); const k = rnd(9); GIVE.set(k, { R, ids, from: p.uid, name: p.name, to: q.uid, t: now() + 18e4 }); push(q, { k: 'give', id: k, name: p.name, n: ids.length }); return { ok: 1 }; },
+    give(p, b) { const R = p.R, q = R.P.get(b.pid), ids = (Array.isArray(b.cells) ? b.cells : []).slice(0, 40).filter(x => typeof x === 'string' && R.objs.get(x)?.own === p.uid); if (!q || q === p || q.uid === p.uid) throw bad(404, 'Этот человек уже вышел из мира'); if (!ids.length) throw bad(400, 'Это не ваши участки'); if (rank(q) < 2) throw bad(400, `${q.name} здесь гость и строить не может. Сначала дайте право строить.`); if (limited('vg' + p.uid, 10, 60000)) throw bad(429, 'Подождите минуту'); const k = rnd(9); GIVE.set(k, { R, ids, from: p.uid, name: p.name, to: q.uid, t: now() + 18e4 }); push(q, { k: 'give', id: k, name: p.name, n: ids.length }); return { ok: 1 }; },
     take(p, b) {
-      const g = GIVE.get(b.id); if (!g || g.to !== p.uid || g.R !== p.R || now() > g.t) throw bad(404, 'Предложение устарело'); const R = g.R, ids = g.ids.filter(x => R.objs.get(x)?.own === g.from); if (rank(p) < 2) throw bad(403, 'Чтобы владеть участком, нужно право строить'); if (rank(p) < 3 && num9(R, p.uid) + ids.length > LIM.cells) throw bad(400, `Можно держать до ${LIM.cells} участков. Сначала освободите лишние.`); GIVE.delete(b.id); if (!ids.length) throw bad(404, 'Участки уже не принадлежат тому, кто их предлагал');
+      const g = GIVE.get(b.id); if (!g || g.to !== p.uid || g.R !== p.R || now() > g.t) throw bad(404, 'Предложение устарело'); const R = g.R, ids = g.ids.filter(x => R.objs.get(x)?.own === g.from); if (rank(p) < 2) throw bad(403, 'Чтобы владеть участком, нужно право строить'); if (rank(p) < 3 && (areaOf ? num9(R, p.uid, areaOf) + ids.reduce((a, x) => a + areaOf(R.objs.get(x)), 0) > LIM.cells * 1024 : num9(R, p.uid) + ids.length > LIM.cells)) throw bad(400, `Можно держать до ${LIM.cells} участков. Сначала освободите лишние.`); GIVE.delete(b.id); if (!ids.length) throw bad(404, 'Участки уже не принадлежат тому, кто их предлагал');
       for (const id of ids) { const n = { ...R.objs.get(id), own: p.uid, ownName: p.name }; delete n.with; delete n.sq; store(R, n); op(R, 'patch', id, { own: p.uid, ownName: p.name, with: null, sq: null }, p.id, 0); } hist(R, p, 'give', `получает участки от игрока ${g.name}`); sync(R); soon(R); for (const x of live(g.from)) if (x.vo) push(x, { k: 'say', t: `${p.name} теперь хозяин участка` }); return { n: ids.length };
     },
     refuse(p, b) { const g = GIVE.get(b.id); if (g?.to !== p.uid) return {}; GIVE.delete(b.id); for (const x of live(g.from)) if (x.vo) push(x, { k: 'say', t: `${p.name} не берёт участок` }); return {}; },
   };
   const shutRoom = (R, id) => { R.rooms.delete(id); for (const p of [...(CH.get(`w:${R.id}:${id}`) || [])]) { quit(p); push(p, { k: 'out' }); } dirtyW.add(R); later(); };
+
+  /* звонки телефона (dom-phone.js): кто в канале и закрыть канал */
+  C.inCh = ch => [...(CH.get(ch) || [])].map(p => p.uid); C.outCh = ch => { for (const p of [...(CH.get(ch) || [])]) { quit(p); push(p, { k: 'out' }); } };
 
   /* ---------- адреса ---------- */
   H['POST voice'] = async (q, s) => { const b = await body(q, 4e4), p = need(b); if (limited('v' + p.id, 600, 30000)) throw bad(429, 'Слишком часто'); const f = typeof b.a === 'string' && Object.hasOwn(A, b.a) ? A[b.a] : null; if (!f) throw bad(400, 'Такого действия нет'); C.req = q; json(q, s, f(p, b) || {}); };

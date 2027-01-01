@@ -2,7 +2,7 @@
 // Договор для соседей: update-2027/online.md. Здесь нет ни three.js, ни страницы.
 import { clean, hashOf, rid, merge, tidy, Track, box } from './util.js';
 import { Peers } from './peer.js';
-import { cellsOf, cellsAt } from './zones.js';
+import { cellsOf, cellsAt, diff } from './zones.js';
 
 const P = () => globalThis.DOMP, on = () => !!P()?.on, ls = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* приватное окно */ } } };
 const guest = () => { let g = ls.get('dom.net.g'); if (!g) ls.set('dom.net.g', g = rid(28)); return g; };
@@ -56,16 +56,17 @@ class Net {
   /* набор модов сервера (null: обычный) */
   get mods() { return this.meta.mods ?? null; }
   _own(u, S) { let all = S.size > 0; for (const c of S) { const q = this.objects.get('c:' + c); if (q?.own && q.own !== u.uid && !q.with?.includes(u.uid)) return -1; if (q?.own !== u.uid) all = false; } return all ? 1 : 0; }
-  _may(u, o) { const r = this._rk(u); if (!o || r < 2) return false; if (r >= 3 || this._can(u, 'edit')) return true; const z = this._own(u, cellsOf(o.id, o)); return z >= 0 && (z > 0 || o.by === u.uid || (this.world.edit === 'all' && !o.lock)); }
+  _may(u, o, f) { const r = this._rk(u); if (!o || r < 2) return false; if (r >= 3 || this._can(u, 'edit')) return true; const z = this._own(u, cellsOf(o.id, o, this._at, f)); return z >= 0 && (z > 0 || o.by === u.uid || (this.world.edit === 'all' && !o.lock)); }
   /* районы */
-  canAt(x, z, r = 0) { const k = this._rk(this.me); return k >= 3 || this._can(this.me, 'edit') || (k === 2 && this._own(this.me, cellsAt(x, z, r)) >= 0); }
+  canAt(x, z, r = 0) { const k = this._rk(this.me); return k >= 3 || this._can(this.me, 'edit') || (k === 2 && this._own(this.me, cellsAt(x, z, r, this._at)) >= 0); }
+  get _at() { return c => this.objects.get('c:' + c); }
   _zn(o) { const mine = o.own === this.me.uid; return { id: o.id, own: o.own, ownName: o.ownName || '', with: o.with || [], mine, can: mine || (o.with || []).includes(this.me.uid) || this._can(this.me, 'edit') }; }
-  zone(x, z) { const o = this.objects.get(`c:${Math.floor(x / 64)},${Math.floor(z / 64)}`); return o?.own ? this._zn(o) : null; }
+  zone(x, z) { const o = this.objects.get(`c:${Math.floor(x / 64)},${Math.floor(z / 64)}`); return o?.own && cellsAt(x, z, 0, this._at).size ? this._zn(o) : null; }
   zones() { return [...this.objects.values()].filter(o => o.own && o.id.startsWith('c:')).map(o => this._zn(o)); }
 
   /* изменения */
-  put(o) { const id = o.id || rid(7), old = this.objects.get(id); if (id.startsWith('c:')) o = { ...o, own: old?.own, ownName: old?.ownName, with: old?.with, sq: old?.sq }; const n = { ...o, id, by: old?.by || this.me.uid, byName: old?.byName || this.me.name, at: Date.now() }; for (const k in n) if (n[k] === undefined) delete n[k]; this._mark(old ? ['put', old] : ['del', id]); this._set(id, n, old, this.me.id); this._op('put', id, n); return id; }
-  patch(id, f) { const old = this.objects.get(id); if (!old) return false; f = { ...f }; for (const k of SYS) delete f[k]; if (id.startsWith('c:')) for (const k of ['own', 'ownName', 'with', 'sq']) delete f[k]; const back = {}; for (const k in f) { if (f[k] === undefined) f[k] = null; back[k] = old[k] ?? null; } this._mark(['patch', id, back]); this._set(id, merge(old, f), old, this.me.id); this._op('patch', id, f); return true; }
+  put(o) { const id = o.id || rid(7), old = this.objects.get(id); if (id.startsWith('c:')) o = { ...o, own: old?.own, ownName: old?.ownName, with: old?.with, sq: old?.sq, zf: old?.zf }; const n = { ...o, id, by: old?.by || this.me.uid, byName: old?.byName || this.me.name, at: Date.now() }; for (const k in n) if (n[k] === undefined) delete n[k]; this._mark(old ? ['put', old] : ['del', id]); this._set(id, n, old, this.me.id); this._op('put', id, n); return id; }
+  patch(id, f) { const old = this.objects.get(id); if (!old) return false; f = { ...f }; for (const k of SYS) delete f[k]; if (id.startsWith('c:')) for (const k of ['own', 'ownName', 'with', 'sq', 'zf']) delete f[k]; const back = {}; for (const k in f) { if (f[k] === undefined) f[k] = null; back[k] = old[k] ?? null; } this._mark(['patch', id, back]); this._set(id, merge(old, f), old, this.me.id); this._op('patch', id, f); return true; }
   use(id, f) { const old = this.objects.get(id); if (!old) return false; this._set(id, merge(old, f), old, this.me.id); this._op('use', id, f); return true; }
   del(id) { const old = this.objects.get(id); if (!old) return false; this._mark(['put', old]); this._rm(id, this.me.id); this._op('del', id); return true; }
   setMeta(f) { this.meta = merge(this.meta, f); this.emit('meta', this.meta, f); this._op('meta', '', f); }
@@ -102,8 +103,8 @@ class Local extends Net {
   say(t) { const m = { id: 'me', name: this.me.name, color: this.me.color, t, at: Date.now() }; this.chat.push(m); this.emit('chat', m); }
   async sit(id, seat = 0) { const o = this.objects.get(id); if (!o || !(seat < (o.seats || 0))) return false; this._stop(); this._seat(id, { [seat]: 'me' }); return true; }
   leave() { if (this._stop()) this._op(); } async hold(id) { return this.objects.has(id); } free() {} link() { return null; } async hide() { return 'В одиночном мире вас и так никто не видит'; } direct() { return false; }
-  async claim(i, j) { const id = `c:${i},${j}`, o = this.objects.get(id) || { id, k: 'cell', p: [i * 64, 0, j * 64], by: 'me' }; this._set(id, { ...o, own: 'me', ownName: this.me.name }, this.objects.get(id), 'me'); this._op(); return true; }
-  async unclaim(i, j) { const id = `c:${i},${j}`, o = this.objects.get(id); if (!o) return false; const { own, ownName, with: w, ...n } = o; void [own, ownName, w]; this._set(id, n, o, 'me'); this._op(); return true; } async share() { return true; }
+  async claim(i, j, zf) { const id = `c:${i},${j}`, o = this.objects.get(id) || { id, k: 'cell', p: [i * 64, 0, j * 64], by: 'me' }; this._set(id, { ...o, own: 'me', ownName: this.me.name, zf: zf || undefined }, this.objects.get(id), 'me'); this._op(); return true; }
+  async unclaim(i, j) { const id = `c:${i},${j}`, o = this.objects.get(id); if (!o) return false; const { own, ownName, with: w, zf, dn, dd, col, ...n } = o; void [own, ownName, w, zf, dn, dd, col]; this._set(id, n, o, 'me'); this._op(); return true; } async share() { return true; }
   async asset(r) { const c = clean(r), h = await hashOf(JSON.stringify(c)); if (!await box.get('assets', h)) await box.set('assets', h, c); return h; }
   async _get(h) { const a = await box.get('assets', h); if (!a) throw fail('Модели нет'); return a; }
   close() { clearInterval(this.iv); if (this.t || this.mv) this._save(); removeEventListener('pagehide', this._bye); }
@@ -142,7 +143,7 @@ class Remote extends Net {
   async _again() { if (this.dead || this.ing) return; this.ing = true; this.run = null; this.up = false; this._status('lost', 'Связь пропала, возвращаю'); try { await this.enter(true); this.ing = false; this.pump(); } catch (e) { this.ing = false; if ([401, 403, 404].includes(e.status || e.code)) return this._end(e.message); this._retry(() => this._again()); } }
   _end(why) { if (this.dead) return; this.dead = true; this._clear(); this._status('off', why); }
   _in(m) {
-    if (m.bye) return this._end(m.bye); if (m.reset) return this._fresh(); if (m.g) return void (m.g[0] === '~vo' ? this.emit('voice', m.g[1]) : m.g[0] === '~me' ? this._self(m.g[1]) : this.net2.signalIn(m.g[0], m.g[1])); if (m.pl) { this._people(m.pl); this.up = true; this._status('on'); this.pump(); }
+    if (m.bye) return this._end(m.bye); if (m.reset) return this._fresh(); if (m.g) return void (m.g[0] === '~vo' ? this.emit('voice', m.g[1]) : m.g[0] === '~ph' ? this.emit('phone', m.g[1]) : m.g[0] === '~me' ? this._self(m.g[1]) : this.net2.signalIn(m.g[0], m.g[1])); if (m.pl) { this._people(m.pl); this.up = true; this._status('on'); this.pump(); }
     for (const x of m.o || []) { if (x[0] <= this.n) continue; this.n = x[0]; this._apply(x); } if (m.pl) { this._rides(m.rides); this._hold = new Map(Object.entries(m.holds || {})); }
     const t = now(), g = 1000 / this.hz; for (const id in m.m || {}) { const p = this.players.get(id); if (p) { p.s = m.m[id]; this._trk(id).push(p.s, t, g); } } for (const id in m.v || {}) if (this.seats(id)[0] !== this.me.id) this._pose(id, m.v[id]); for (const e of m.e || []) this._ev(e); if (m.n > this.n) this.n = m.n;
   }
@@ -163,7 +164,7 @@ class Remote extends Net {
     if (Array.isArray(m.a) && typeof m.a[0] === 'string' && num(m.a[2]) && JSON.stringify(m.a).length < 1200) this._seen(pid, m.a[2]) || this.emit('act', { id: pid, k: m.a[0].slice(0, 30), d: clean(m.a[1] ?? null), me: false });
     for (const o of Array.isArray(m.o) ? m.o.slice(0, 200) : []) { if (!Array.isArray(o) || typeof o[1] !== 'string' || !num(o[3]) || o[3] <= (this.pq.get(pid) || 0)) continue; const [k, id] = o, cur = this.objects.get(id), d = k === 'del' ? null : o[2] && typeof o[2] === 'object' && !Array.isArray(o[2]) ? clean(o[2]) : 0; if (d === 0 || !this._trust(P, k, id, d, cur)) continue; if (k === 'put') Object.assign(d, { id, by: cur?.by || P.uid, byName: cur?.byName || P.name, at: Date.now() }); else if (d) for (const x of SYS) delete d[x]; let sh = this.sh.get(id); if (!sh) this.sh.set(id, sh = { base: cur || null, ops: [] }); const last = sh.ops.at(-1); if (last && last[4] === pid && last[0] === 'patch' && k !== 'put' && k !== 'del') { last[2] = { ...last[2], ...d }; last[3] = o[3]; } else sh.ops.push([k === 'use' ? 'patch' : k, id, d, o[3], pid]); sh.t = t; this._show(id, fold(cur, [k === 'use' ? 'patch' : k, id, d]), pid); }
   }
-  _trust(P, k, id, d, cur) { if (k === 'use') return !!cur && Object.keys(d).every(x => /^u_[\w-]{1,24}$/.test(x) || cur.use?.includes(x)); if (this._rk(P) < 2 || id.startsWith('c:') && ('own' in (d || {}))) return false; if (k === 'put') return (!cur || this._may(P, cur)) && this._may(P, { ...d, id, by: P.uid }); if (!cur || !this._may(P, cur)) return false; return k === 'del' || (k === 'patch' && this._may(P, { ...merge(cur, d), id, by: P.uid })); }
+  _trust(P, k, id, d, cur) { if (k === 'use') return !!cur && Object.keys(d).every(x => /^u_[\w-]{1,24}$/.test(x) || cur.use?.includes(x)); if (this._rk(P) < 2 || id.startsWith('c:') && ('own' in (d || {}) || 'zf' in (d || {}))) return false; const f = diff(id, k, d, cur); if (k === 'put') return (!cur || this._may(P, cur, f)) && this._may(P, { ...d, id, by: P.uid }, f); if (!cur || !this._may(P, cur, f)) return false; return k === 'del' || (k === 'patch' && this._may(P, { ...merge(cur, d), id, by: P.uid }, f)); }
   _seen(pid, n) { const k = pid + ':' + n; if (this.seen.has(k)) return true; this.seen.add(k); if (this.seen.size > 500) this.seen.delete(this.seen.values().next().value); return false; }
   /* сервер так и не подтвердил: возвращаем, как у него */
   _stale() { const t = now(); for (const [id, sh] of this.sh) if (t - sh.t > 6000) { this.sh.delete(id); this._show(id, sh.base, ''); } }
@@ -177,7 +178,7 @@ class Remote extends Net {
   async hide(k = '', name = '') { const r = await this._ask('hide', k, name); return r === false ? 'Нет связи с сервером' : r; }
   link(id) { const ms = this.net2.ms(id); return ms !== null ? { via: 'p2p', ms } : { via: 'server', ms: Math.round(this.ms) }; }
   async _cell(k, i, j, a) { const r = await this._ask(k, `c:${i},${j}`, a); return r === false ? 'Нет связи с сервером' : r; }
-  claim(i, j) { return this._cell('claim', i, j); } unclaim(i, j) { return this._cell('unclaim', i, j); } share(i, j, uid, on = true) { return this._cell('share', i, j, [uid, on ? 1 : 0]); }
+  claim(i, j, zf) { return this._cell('claim', i, j, zf); } unclaim(i, j) { return this._cell('unclaim', i, j); } share(i, j, uid, on = true) { return this._cell('share', i, j, [uid, on ? 1 : 0]); }
   _self(f) { const { key, code, ...me } = f; Object.assign(this.me, { rn: undefined, rc: undefined }, me); Object.assign(this.world, { key, code }); if (me.hide === 'ghost') this.net2.reset(); this.emit('role', this.me); }
   _ev([k, a, b, c, n]) {
     if (k === 'join') { if (a.id !== this.me.id && !this.players.has(a.id)) { this.players.set(a.id, a); this.emit('join', a); } } else if (k === 'leave') this._left(a, b); else if (k === 'away') { const p = this.players.get(a); if (p) { p.away = b; this.emit('away', p); } }
@@ -188,7 +189,7 @@ class Remote extends Net {
 
   /* вверх: короткие посылки, одна за другой */
   /* голос и сквады: ui/voice, договор golos-chat.md */
-  voice(a, d) { return this._post('voice', { a, ...d }); }
+  voice(a, d) { return this._post('voice', { a, ...d }); } phone(a, d) { return this._post('phone', { a, ...d }); }
   async _post(p, b) { let r; try { r = await fetch(P().api + '/api/dom/net/' + p, { method: 'POST', body: JSON.stringify({ sid: this.sid, ...b }), signal: AbortSignal.timeout(15000) }); } catch { throw fail('Нет связи с сервером', 0); } const j = await r.json().catch(() => ({})); if (!r.ok) throw fail(j.error || 'Сервер не ответил', r.status); return j; }
   _op(k, id, d) { const q = ++this.q, L = this.out.findLast(o => o[1] === id && k !== 'meta' && o[0] !== 'meta'); const pe = this.pend.get(id);
     if (k === 'patch' && L && (L[0] === 'patch' || L[0] === 'put')) { L[2] = L[0] === 'put' ? merge(L[2], d) : { ...L[2], ...d }; L[3] = q; } else if (k === 'use' && L?.[0] === 'use') { L[2] = { ...L[2], ...d }; L[3] = q; } else { if (L && (k === 'put' || k === 'del') && L[0] !== 'use') this.out.splice(this.out.indexOf(L), 1); this.out.push([k, id, d, q]); }

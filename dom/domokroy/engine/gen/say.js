@@ -15,3 +15,9 @@ export function read(raw) {
   let R = null; if (M) R = /диаметр|шириной|длиной|метраж|вдоль|на \d+ м|пляж\S* (на |в )?/.test(t) && !/радиус/.test(t) ? M / 2 : M; else R = { town: 200, village: 170, mix: 110, beach: 90 }[id] || 48; if (!M && big) R *= id === 'town' ? 1.6 : 1.8; if (!M && /(маленьк|небольш|кусоч|мини(?!-?город)|уголок)/.test(t)) R *= .55; const street = /кольц|кругл|радиальн/.test(t) ? 1 : /крив|живы|извилист|природн/.test(t) ? 2 : /сетк|ровн|прямы/.test(t) ? 0 : null;
   return { act: 'make', theme: id, R: Math.round(Math.max(14, Math.min(600, R))), exact: !!M, style: street, go: v && (!!M || h) };
 }
+// «Сделай озеро радиусом 30 с островом», «длинный пруд»: одно озеро под место. Лес вокруг озера делают кисти, поэтому такие просьбы пропускаем
+export function readLake(raw) {
+  const t = norm(raw); if (!/(^| )(озер(о|а|цо|ко)|пруд|прудик|водоем)(?= |$|,|\.)/.test(t) || !VERB.test(t) && t.split(' ').length > 4) return null; if (/лес|оазис|рощ|дерев|у озера|(около|возле|вокруг|рядом с|у|над|на|в|перед|через) (озер|пруд|водоем)|дом|баню|мостик|убери|удали|снеси|рыб|уток|утк|подзем/.test(t)) return null;
+  const M = meters(t), big = /огромн|гигант/.test(t) ? 70 : /больш/.test(t) ? 45 : /маленьк|небольш|прудик|озерцо/.test(t) ? 11 : /пруд/.test(t) ? 15 : 26, R = M ? /диаметр|шириной|длиной|(^| )на \d/.test(t) && !/радиус/.test(t) ? M / 2 : M : big;
+  return { R: Math.max(5, Math.min(150, R)), exact: !!M, form: /кругл/.test(t) ? 'round' : /длинн|вытянут|узк/.test(t) ? 'long' : /извилист|рукав|изогнут/.test(t) ? 'arm' : /залив|бухт/.test(t) ? 'bay' : /двойн|два озера/.test(t) ? 'twin' : undefined, island: /остров/.test(t) ? 1 : undefined };
+}

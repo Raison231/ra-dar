@@ -2,6 +2,7 @@
 import { ITEMS } from '../yard/catalog.js';
 import { shapeObj, SHAPES } from './soil.js';
 import { groveObj } from './grove.js';
+import { lakeAt, around } from '../gen/lake.js';
 const M = (id, n, mix, o = {}) => ({ id, n, mix, den: 50, lo: .7, hi: 1.2, ...o });
 export const WOODS = [
   M('mixed', 'Смешанный лес', { oak: 3, birch: 3, fir: 2, maple: 2, linden: 1, rowan: 1, fern: 2, lilac: 1 }, { den: 62 }),
@@ -42,10 +43,12 @@ const by = id => [...WOODS, ...STONES].find(w => w.id === id);
 // Кольцо: посадка вокруг середины, середина свободна
 const ring = (x, z, r, n = 14, k = 0) => Array.from({ length: n }, (_, i) => [x + Math.cos(i / n * 6.283 + k) * r, z + Math.sin(i / n * 6.283 + k) * r]);
 const G = (L, R, id, seed, o = {}) => { const w = by(id); return groveObj(L, { ...w, R, seed, ...o, mix: clean(o.mix || w.mix) }); }, paint = (L, R, sh, seed) => ({ k: 'soil', t: 'paint', n: 'Покрытие', p: [L[0][0], 0, L[0][1]], r: 0, pts: L.map(p => p.map(v => Math.round(v * 10) / 10)), w: R * 2, hard: .5, sh, x: seed });
-const pond = (x, z, y, R) => ({ k: 'area', t: 'pondl', n: 'Озеро', p: [x, Math.round(y * 100) / 100 - .1, z], r: 0, w: Math.min(58, R * 1.15), l: Math.min(58, R * .9), sh: 'oval' });
+// Озеро со своим берегом по рельефу: контур, посадки и тропинка из гальки идут вдоль него, а не по кругу
+const shore = (c, k, b) => lakeAt(c.land, { x: c.x, z: c.z, R: c.R * k, seed: c.seed, b }) || lakeAt(c.land, { x: c.x, z: c.z, R: c.R * k * .6, seed: c.seed + 7, b });
+const wet = (c, k, b, f) => { const L = shore(c, k, b); return L ? [L, ...f(L)].filter(Boolean) : []; }, al = (L, d, r, f) => { const P = around(L, d, 20); return P.length ? f(P, r) : null; };
 export const SPOTS = [
-  { id: 'lake', n: 'Лесное озеро', R: 26, d: 'Вода, камни и лес вокруг', make: c => [shapeObj(c.land, 'arena', { ...c, sh: 'grass' }), paint(ring(c.x, c.z, c.R * .53), c.R * .17, 'pebble', c.seed), pond(c.x, c.z, c.y, c.R), G(ring(c.x, c.z, c.R * .62, 16), c.R * .1, 'mos', c.seed + 1), G(ring(c.x, c.z, c.R * .95, 18), c.R * .24, 'mixed', c.seed + 2)] },
-  { id: 'oasis', n: 'Оазис', R: 24, d: 'Пальмы у воды на песке', make: c => [shapeObj(c.land, 'arena', { ...c, sh: 'sand' }), pond(c.x, c.z, c.y, c.R * .8), G(ring(c.x, c.z, c.R * .66, 14), c.R * .2, 'palms', c.seed + 1)] },
+  { id: 'lake', n: 'Лесное озеро', R: 26, d: 'Вода, камни и лес вокруг', make: c => wet(c, .72, '', L => [al(L, c.R * .1, c.R * .13, (P, r) => paint(P, r, 'pebble', c.seed)), al(L, c.R * .14, c.R * .09, (P, r) => G(P, r, 'mos', c.seed + 1)), al(L, c.R * .42, c.R * .24, (P, r) => G(P, r, 'mixed', c.seed + 2))]) },
+  { id: 'oasis', n: 'Оазис', R: 24, d: 'Пальмы у воды на песке', make: c => wet(c, .62, 'sand', L => [al(L, c.R * .16, c.R * .3, (P, r) => paint(P, r, 'sand', c.seed)), al(L, c.R * .24, c.R * .18, (P, r) => G(P, r, 'palms', c.seed + 1))]) },
   { id: 'glade', n: 'Поляна в лесу', R: 24, d: 'Ровное место под дом, кругом деревья', make: c => [shapeObj(c.land, 'arena', { ...c, sh: 'meadow' }), G(ring(c.x, c.z, c.R * 1.12, 20), c.R * .32, 'mixed', c.seed + 1)] },
   { id: 'flowh', n: 'Цветущий холм', R: 20, d: 'Холм с цветами и сакурой', make: c => [shapeObj(c.land, 'hill', { ...c, k: .8, sh: 'meadow' }), G([[c.x, c.z]], c.R * .75, 'flow', c.seed + 1, { den: 50 }), G([[c.x, c.z]], c.R * .3, 'sakur', c.seed + 2)] },
   { id: 'view', n: 'Смотровая гора', R: 46, d: 'Плато наверху, лес по склонам', make: c => [shapeObj(c.land, 'plateau', { ...c, k: 1.7, sh: 'grass' }), G(ring(c.x, c.z, c.R * .82, 20), c.R * .16, 'taiga', c.seed + 1), G(ring(c.x, c.z, c.R * .6, 18), c.R * .05, 'bou', c.seed + 2)] },

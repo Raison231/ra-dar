@@ -51,7 +51,9 @@ export const wantsWonder = t => /(придума|изобрет|сочини|н�
 export function useOfWonder(u) { const f = (u.w?.fx || []).filter(fxOf).slice(0, 2); return f.length ? { fx: f, mode: u.w.mode === 'wave' ? 'wave' : 'ray', q: QUIRK.some(q => q[0] === u.w.q) ? u.w.q : 'big' } : null; }
 export const describe = w => { const a = fxOf(w.fx[0]), b = fxOf(w.fx[1]); return `${a.d[0].toUpperCase() + a.d.slice(1)}${b ? ' и ' + b.d : ''}. ${MODE.find(m => m[0] === w.mode)[1]} ${QUIRK.find(q => q[0] === w.q)[1]}`; };
 // Ключ: w.<номер>[.чудо[.чудо]]. По нему прибор собирается одинаковым у всех
-export function wonder(key) {
+// Другие короткие ключи: крафт сам ставит KEYS.c = ключ → { asset, use, name, n, text, did }
+export const KEYS = {};
+export function wonder(key) { const other = KEYS[String(key).split('.')[0]]; if (other) return other(key); if (String(key).startsWith('c.')) return null;
   const [, sd, f1, f2] = String(key).split('.'), R = rng(hash(sd)), pick = a => a[R() * a.length | 0]; const A = pick(FX); let B = pick(FX); while (B === A || A.on === 'self' && B.on === 'self') B = pick(FX); const fx = [fxOf(f1) || A, fxOf(f2) || B]; if (fx[0] === fx[1]) fx[1] = fx[0] === A ? B : A;
   const mode = pick(MODE)[0], q = pick(QUIRK)[0], [c1, c2, g] = pick(PAL), body = pick(BODY)(c1, c2, g), add = pick(ADD)(body, c1, c2, g), [tl, gn] = pick(TAIL), adj = end(pick(ADJ), gn), w = { fx: fx.map(f => f.id), mode, q }, root = fx[0].r, name = `${adj} ${(root + tl).toLowerCase()}`;
   const spec = { name, parts: [...body.parts, ...add], use: { k: 'wonder', id: 'wonder', w, key, grip: body.grip || [0, -84, -92], glow: g, glowPart: body.glow || 'Сердце', col: g } };
