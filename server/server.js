@@ -97,7 +97,7 @@ const route = (m, p, fn, opt = {}) => R.push({ m, re: new RegExp('^' + p.replace
 
 route('GET', '/api/health', (q, s) => json(s, 200, { ok: true, v: 1, at: Date.now() }));
 route('GET', '/api/public', (q, s) => {
-  const packs = db.prepare('SELECT id, data, updated, hidden FROM packs').all().map(p => ({ ...JSON.parse(p.data), id: p.id, updated: p.updated, hidden: !!p.hidden }));
+  const packs = db.prepare('SELECT id, data, updated, hidden FROM packs').all().map(p => p.hidden ? { id: p.id, hidden: true } : { ...JSON.parse(p.data), id: p.id, updated: p.updated, hidden: false });
   const pc = {}; db.prepare('SELECT pack, COUNT(*) n FROM results GROUP BY pack').all().forEach(r => pc[r.pack] = r.n);
   const lastNews = db.prepare('SELECT MAX(id) m FROM news').get().m || 0;
   json(s, 200, { state: kvGet('state'), profile: kvGet('profile'), packs, packCounts: pc, lastNews, users: db.prepare('SELECT COUNT(*) n FROM users').get().n, total: db.prepare('SELECT COUNT(*) n FROM results').get().n, followers: db.prepare('SELECT COUNT(*) n FROM followers').get().n + db.prepare("SELECT COUNT(*) n FROM follows WHERE target='ra'").get().n });
@@ -155,10 +155,32 @@ A('GET', '/api/admin/results/:id', (q, s, a, p) => { const r = db.prepare('SELEC
 A('PATCH', '/api/admin/results/:id', async (q, s, a, p) => { const b = await body(q, 2e4); const cur = db.prepare('SELECT star,status,note FROM results WHERE id=?').get(+p.id); if (!cur) return json(s, 404, {}); db.prepare('UPDATE results SET star=?, status=?, note=? WHERE id=?').run(b.star == null ? cur.star : b.star ? 1 : 0, clip(b.status ?? cur.status, 20), clip(b.note ?? cur.note, 2000), +p.id); json(s, 200, { ok: true }); });
 A('DELETE', '/api/admin/results/:id', (q, s, a, p) => { db.prepare('DELETE FROM results WHERE id=?').run(+p.id); json(s, 200, { ok: true }); });
 A('GET', '/api/admin/followers', (q, s) => json(s, 200, [...db.prepare("SELECT f.at, u.name, u.contact, '@'||u.login source, u.id user_id FROM follows f JOIN users u ON u.id=f.uid WHERE f.target='ra'").all(), ...db.prepare('SELECT * FROM followers').all()].sort((a, b) => b.at - a.at).slice(0, 1000)));
-A('PUT', '/api/admin/packs/:id', async (q, s, a, p) => { const b = await body(q, 3e5); const id = clip(p.id, 40).replace(/[^\w-]/g, ''); const old = db.prepare('SELECT data FROM packs WHERE id=?').get(id), od = old ? JSON.parse(old.data) : null;
-  if (b.notify) { const nid = db.prepare('INSERT INTO news(at,kind,title,text,link,pack) VALUES(?,?,?,?,?,?)').run(Date.now(), 'pack', (od ? 'Обновлён тест «' : 'Новый тест «') + clip(b.n, 60) + '»', clip(b.d, 300), 'test?p=' + id, id).lastInsertRowid; emit(SUBS.live, 'news', { id: Number(nid) }); }
-  db.prepare('INSERT INTO packs(id,data,updated,hidden) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data, updated=excluded.updated, hidden=excluded.hidden').run(id, JSON.stringify({ n: clip(b.n, 60), em: clip(b.em, 8), c: clip(b.c, 12), d: clip(b.d, 300), q: (b.q || []).slice(0, 40), r: (b.r || []).slice(0, 40), au: b.au !== false, st: clip(b.st, 12), created: (od && od.created) || Date.now(), long: clip(b.long, 1200) }), Date.now(), b.hidden ? 1 : 0); json(s, 200, { ok: true, id }); });
-A('DELETE', '/api/admin/packs/:id', (q, s, a, p) => { db.prepare('DELETE FROM packs WHERE id=?').run(p.id); json(s, 200, { ok: true }); });
+/* тесты: черновики (hidden) видит только кабинет, на сайт уходит лишь отметка, что тест скрыт */
+const BUILTIN = require('./ra-karta-core.js').BASE;
+const PKF = ['fail', 'judge', 'shine', 'delay', 'blame', 'over', 'ctrl', 'worth', 'money', 'bound', 'past', 'aim'];
+const packQ = L => (Array.isArray(L) ? L : []).slice(0, 60).map(x => {
+  if (typeof x === 'string') return clip(x, 1500); if (!x || typeof x !== 'object' || !clip(x.t, 300).trim()) return null;
+  const o = (Array.isArray(x.o) ? x.o : []).slice(0, 6).filter(v => Array.isArray(v) && clip(v[0], 200).trim()).map(v => [clip(v[0], 200).trim(), Object.fromEntries(PKF.filter(k => v[1] && Number.isFinite(v[1][k]) && v[1][k]).map(k => [k, Math.max(-1, Math.min(1, v[1][k]))]))]);
+  return { t: clip(x.t, 300).trim(), host: clip(x.host, 500), ...(x.fu ? { fu: clip(x.fu, 300) } : {}), ...(/^[a-z]{2,12}$/.test(x.g || '') ? { g: x.g } : {}), o };
+}).filter(Boolean);
+A('GET', '/api/admin/packs', (q, s) => json(s, 200, db.prepare('SELECT id, data, updated, hidden FROM packs ORDER BY rowid').all().map(p => ({ ...JSON.parse(p.data), id: p.id, updated: p.updated, hidden: !!p.hidden }))));
+A('PUT', '/api/admin/packs/:id', async (q, s, a, p) => {
+  const b = await body(q, 3e5), id = clip(p.id, 40).replace(/[^\w-]/g, ''), n = clip(b.n, 60).trim(); if (!id || !n) return json(s, 400, { error: 'Дай тесту название' });
+  const old = db.prepare('SELECT data, updated, hidden FROM packs WHERE id=?').get(id), od = old ? JSON.parse(old.data) : null, now = Math.max(Date.now(), old ? old.updated + 1 : 0);
+  /* base — версия, которую открывали: чужие правки молча не затираем */
+  if (b.base !== undefined && (+b.base || 0) !== (old ? old.updated : 0)) return json(s, 409, { error: 'Этот тест уже изменили на другом устройстве' });
+  const hidden = !!b.hidden && id !== 'rentgen', was = od ? od.pub || (old.hidden ? 0 : od.created || now) : BUILTIN.includes(id) ? now : 0;
+  const data = { n, em: clip(b.em, 8), c: /^#[0-9a-f]{6}$/i.test(b.c || '') ? b.c : '#FFB21A', d: clip(b.d, 300), q: packQ(b.q), r: packQ(b.r), au: b.au !== false, st: clip(b.st, 12), art: /^[a-z]{2,12}$/.test(b.art || '') ? b.art : '', created: !hidden && !was ? now : od ? od.created || 0 : BUILTIN.includes(id) ? 0 : now, long: clip(b.long, 1200), pub: was || (hidden ? 0 : now) };
+  db.prepare('INSERT INTO packs(id,data,updated,hidden) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data, updated=excluded.updated, hidden=excluded.hidden').run(id, JSON.stringify(data), now, hidden ? 1 : 0);
+  if (b.notify && !hidden) { const nid = db.prepare('INSERT INTO news(at,kind,title,text,link,pack) VALUES(?,?,?,?,?,?)').run(Date.now(), 'pack', (was ? 'Обновлён тест «' : 'Новый тест «') + n + '»', clip(b.d, 300), 'test?p=' + id, id).lastInsertRowid; emit(SUBS.live, 'news', { id: Number(nid) }); }
+  json(s, 200, { ok: true, id, updated: now });
+});
+A('DELETE', '/api/admin/packs/:id', (q, s, a, p) => {
+  db.prepare('DELETE FROM packs WHERE id=?').run(p.id);
+  /* встроенный тест возвращается к исходному, свой исчезает: новость о нём вела бы в никуда */
+  if (!BUILTIN.includes(p.id)) db.prepare("DELETE FROM news WHERE kind='pack' AND pack=?").run(p.id);
+  json(s, 200, { ok: true });
+});
 A('PUT', '/api/admin/state', async (q, s) => { const b = await body(q, 2e4), st = { ...kvGet('state'), ...b }; kvSet('state', st); emit(SUBS.live, 'state', st); emit(SUBS.admin, 'state', st); json(s, 200, st); });
 A('PUT', '/api/admin/profile', async (q, s) => { const b = await body(q, 8e5); const pr = { ...kvGet('profile'), ...b }; if (pr.avatar && pr.avatar.length > 700000) pr.avatar = ''; kvSet('profile', pr); json(s, 200, pr); });
 A('GET', '/api/admin/export.csv', (q, s) => {

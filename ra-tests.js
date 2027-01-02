@@ -93,12 +93,15 @@
     return { ok: true, left, why: `Доступно видео-разборов: ${left} из ${VIDEO_MAX} · 1 раз в 3 дня` }; };
   const lockedCount = list => list.filter(p => p.id !== FIRST).length;
 
+  /* сколько вопросов увидит человек: не больше 10 */
+  const qn = p => p.id === FIRST && !(p.q || []).length ? 10 : Math.min(10, (p.q || []).length);
+
   /* общая карточка теста для всех страниц */
   const card = (p, pub) => {
     const s = state(), lock = isLocked(p, s), done = s.passed.has(p.id), n = (pub && pub.packCounts && pub.packCounts[p.id]) || 0, live = pub && pub.state && pub.state.live && pub.state.live.on && pub.state.live.pack === p.id, tags = [];
     if (live) tags.push(['В эфире', '#FF4B3E']); if (p.st && window.RA && RA.PST[p.st] && p.st !== 'new') tags.push(RA.PST[p.st]); if (window.RA && RA.isNew(p) && !lock) tags.push(['NEW', '#FF6A55']); if (done) tags.push(['✓ Пройден', '#8EE3B4']); if (p.id === FIRST && !s.passed.size) tags.push(['Старт', '#E8C27A']); if (lock) tags.push(['Закрыт', '#4A4652']);
     return `<a class="tc rat-tc${lock ? ' rat-lock' : ''}" href="test?p=${esc(p.id)}" style="--pc:${esc(p.c || '#E8C27A')}"><div class="tags">${tags.map(t => `<span class="pst" style="--pc:${t[1]}">${t[0]}</span>`).join('')}</div>${art(p, 'sm')}<h3>${esc(p.n)}</h3><p>${esc(p.d || '')}</p>
-     <div class="ft">${lock ? `<span class="rat-lk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9.5" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>${lockWhy(p, s)}</span>` : p.au !== false ? '<span class="by"><span class="ava au" style="width:22px;height:22px"><span style="font-size:8px">Ра</span></span>Создал <b>Александр Ра</b><span class="ck">✓</span></span>' : ''}<span class="sp"></span><span class="mu num" style="font-size:12px">10 вопр.${n ? ' · ' + n + ' прошли' : ''}</span></div></a>`;
+     <div class="ft">${lock ? `<span class="rat-lk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9.5" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>${lockWhy(p, s)}</span>` : p.au !== false ? '<span class="by"><span class="ava au" style="width:22px;height:22px"><span style="font-size:8px">Ра</span></span>Создал <b>Александр Ра</b><span class="ck">✓</span></span>' : ''}<span class="sp"></span><span class="mu num" style="font-size:12px">${qn(p)} вопр.${n ? ' · ' + n + ' прошли' : ''}</span></div></a>`;
   };
   if (!document.getElementById('rat-css')) { const st = document.createElement('style'); st.id = 'rat-css'; st.textContent = `
 .rat-wrap{display:block;width:120px;height:120px}.rat-wrap.sm{width:84px;height:84px;margin:-4px 0 6px -6px}.rat-wrap.lg{width:min(380px,80vw);height:min(380px,80vw)}.rat-wrap.md{width:150px;height:150px}.rat-wrap>svg.rat-art{width:100%!important;height:100%!important;max-width:none!important;overflow:visible;display:block}
@@ -107,6 +110,6 @@
 @media (prefers-reduced-motion:reduce){.rat-art *{animation:none!important}}`; document.head.appendChild(st); }
   const modeArt = (m, cls) => `<span class="rat-wrap ${cls || ''}" style="color:var(--fg,#F4F1EB)">${MODES[m].art(MODES[m].c)}</span>`;
   window.raTestCard = card;
-  window.RAT = { FIRST, art, modeArt, ART, MODES, state, refresh, mark, isLocked, lockWhy, chapters, video, lockedCount, card, VIDEO_MAX };
+  window.RAT = { FIRST, qn, art, modeArt, ART, MODES, state, refresh, mark, isLocked, lockWhy, chapters, video, lockedCount, card, VIDEO_MAX };
   if (window.RA) refresh();
 })();

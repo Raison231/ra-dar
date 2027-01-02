@@ -122,7 +122,8 @@ svg.viz{width:100%;height:auto;display:block;overflow:visible;font-family:var(--
 .metr{display:flex;align-items:center;gap:14px;padding:16px 18px;margin-bottom:12px;border-radius:22px;border:1px solid color-mix(in srgb,var(--ac) 50%,transparent);background:linear-gradient(120deg,color-mix(in srgb,var(--ac) 16%,transparent),var(--cd) 60%);color:var(--fg);text-decoration:none}.metr svg{width:48px;height:48px;flex:none}.metr>span{flex:1}.metr b{display:block;font-size:17px}.metr span span{font-size:13px;color:var(--mu)}.metr em{font-style:normal;font-weight:800;color:var(--acT);white-space:nowrap}
 </style>
 <link rel="stylesheet" href="gal/room.css?v=20261228x">
-<link rel="stylesheet" href="ra-pult-15.css?v=20261231p">
+<link rel="stylesheet" href="ra-pult-15.css?v=20270102t">
+<link rel="stylesheet" href="ra-pult-tests.css?v=20270102t">
 </head>
 <body>
 <div id="login" class="hide"><div class="box">
@@ -165,6 +166,7 @@ svg.viz{width:100%;height:auto;display:block;overflow:visible;font-family:var(--
  <button data-t="home" class="m5" style="--o:0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v8a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 19z"/><path d="M9.500 20.500V14h5v6.500"/></svg><span>Главная</span></button>
  <button data-t="inbox" class="m5" style="--o:1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13l3-9h10l3 9v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M4 13h5l1.500 3h3l1.500-3h5"/></svg><span>Заявки</span><span class="bd hide" id="bdIx">0</span></button>
  <button data-t="tests" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 3h6v3H9zM8.500 13l2.500 2.500 4.500-5"/></svg><span>Тесты</span><span class="bd hide" id="bdTs">0</span></button>
+ <button data-t="packs" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h7"/></svg><span>Редактор тестов</span></button>
  <button data-t="stats" class="m5" style="--o:2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Аналитика</span></button>
  <div class="grp">Продажи</div>
  <button data-t="sales" class="m5" style="--o:3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16l-1.200 11.200a2 2 0 0 1-2 1.800H7.200a2 2 0 0 1-2-1.800z"/><path d="M8.500 10V7a3.500 3.500 0 0 1 7 0v3"/></svg><span>Продажи</span><span class="bd hide" id="bdSl">0</span></button>
@@ -180,7 +182,6 @@ svg.viz{width:100%;height:auto;display:block;overflow:visible;font-family:var(--
  <div class="grp">Эфир и сайт</div>
  <button data-t="live" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M6.3 6.3a8 8 0 000 11.4M17.7 6.3a8 8 0 010 11.4"/></svg><span>Пульт эфира</span><span class="bd hide" id="bdLive">0</span></button>
  <button data-t="wall" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Стена</span></button>
- <button data-t="packs" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h7"/></svg><span>Пакеты тестов</span></button>
  <button data-t="products" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/></svg><span>Продукты</span></button>
  <div class="grp">Настройки</div>
  <button data-t="team" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Команда и роли</span></button>
@@ -190,7 +191,7 @@ svg.viz{width:100%;height:auto;display:block;overflow:visible;font-family:var(--
 </nav>
 </div>
 <div class="toast" id="toast"></div><div class="flash" id="flash"></div>
-<script src="packs.js?v=20261228k"></script>
+<script src="packs.js?v=20270102t"></script>
 <script src="ra-api.js?v=20261231mk"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script src="ra-emblem.js?v=20261228k"></script>
@@ -223,7 +224,7 @@ $('#lf').onsubmit = async e => { e.preventDefault(); const api2 = $('#lApi').val
   catch (x) { $('#lErr').textContent = x.status === 401 || x.status === 429 ? x.message : 'Сервер недоступен. Проверь адрес сервера ниже.'; } $('#lBtn').disabled = false; };
 
 /* ---------- навигация ---------- */
-const TITLES = { home: 'Главная', tests: 'Тесты', sales: 'Продажи', live: 'Пульт эфира', people: 'Люди', stats: 'Аналитика', packs: 'Пакеты тестов', more: 'Сайт и настройки', wall: 'Стена Александра', followers: 'Подписчики', products: 'Продукты', vozm: 'Возможности', shop: 'Заказы и оплата', art: 'Галерея', buys: 'Покупки людей', lich: 'Карты личности', team: 'Команда и роли', access: 'Доступ и пароли', menu: 'Меню' };
+const TITLES = { home: 'Главная', tests: 'Тесты', sales: 'Продажи', live: 'Пульт эфира', people: 'Люди', stats: 'Аналитика', packs: 'Редактор тестов', more: 'Сайт и настройки', wall: 'Стена Александра', followers: 'Подписчики', products: 'Продукты', vozm: 'Возможности', shop: 'Заказы и оплата', art: 'Галерея', buys: 'Покупки людей', lich: 'Карты личности', team: 'Команда и роли', access: 'Доступ и пароли', menu: 'Меню' };
 $$('.tabs [data-t]').forEach(b => b.onclick = () => go(b.dataset.t));
 function go(t) { ST.tab = t; $$('.tabs [data-t]').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t)); $$('#pages [data-p]').forEach(p => p.classList.toggle('hide', p.dataset.p !== t)); $('#ttl').textContent = TITLES[t]; if (PULT.onGo) PULT.onGo(t); if (t === 'live') { ST.unread = 0; badge(); } RENDER[t](); scrollTo(0, 0); }
 const badge = () => { const b = $('#bdLive'); b.textContent = ST.unread; b.classList.toggle('hide', !ST.unread); };
@@ -315,7 +316,7 @@ function studio() {
   el.querySelectorAll('[data-sl]').forEach(b => b.onclick = () => { const cur = sp && sp.slide >= 0 ? sp.slide : 0, v = b.dataset.sl; const n = v === 'prev' ? Math.max(0, cur - 1) : v === 'next' ? Math.min(5, cur + 1) : v === 'auto' ? -1 : +v; setLive({ spot: { ...sp, slide: n, ss: Date.now() } }, n < 0 ? 'Слайды листаются сами' : 'Слайд: ' + SLN[n]); });
 }
 const RENDER = {};
-const packQs = p => !p ? [] : (p.id === 'rentgen' && !(p.q || []).length ? RENTGEN_Q.map(t => ({ t })) : (p.q || []).map(RA_PARSE).concat((p.r || []).map(x => ({ ...RA_PARSE(x), res: true }))));
+const packQs = p => !p ? [] : (p.id === 'rentgen' && !(p.q || []).length ? RA_RENTGEN_Q : (p.q || []).map(RA_PARSE).concat((p.r || []).map(x => ({ ...RA_PARSE(x), res: true }))));
 RENDER.live = (onlyFeed) => {
   const el = $('[data-p=live]');
   if (!onlyFeed || !$('#feedL')) {
@@ -369,8 +370,6 @@ function newsSheet(n) { sheet(`<h2>Новость для пользовател�
   <div class="row"><button class="btn pri" id="nS">Отправить всем</button><button class="btn" data-close>Отмена</button></div>`, (d, close) => {
   d.querySelectorAll('.inp').forEach(w => micFor(w.querySelector('input,textarea'), w.querySelector('.mic')));
   d.querySelector('#nS').onclick = async () => { const t = d.querySelector('.nt').value.trim(); if (!t) { toast('Нужен заголовок'); return; } try { await api('POST', '/api/admin/news', { title: t, text: d.querySelector('.nx').value.trim(), link: d.querySelector('#nl').value }); close(); toast('Новость отправлена 🔔'); } catch (e) { toast(e.message); } }; }); }
-
-const RENTGEN_Q = ['Если бы завтра все забыли, кто ты, — что бы ты сделал первым?', 'Что бы ты сделал, если бы точно знал, что провала не будет?', 'Вспомни, когда что-то пошло не по плану. Кто был виноват?', 'Какую фразу ты чаще всего говоришь себе в голове?', 'Тебе предлагают в 3 раза больше денег за то, что ты уже делаешь. Первая мысль?', 'Чего ты не прощаешь другим, но регулярно делаешь сам?', 'Если бы твоя жизнь была фильмом — на какой сцене ты сейчас застрял?', 'Кому ты до сих пор что-то доказываешь?', 'Когда тебя просят о том, чего ты не хочешь, — что ты делаешь?', 'Представь: ты на пике. Что ты потеряешь, когда туда дойдёшь?'];
 
 /* ---------- карточка человека ---------- */
 async function openResult(id) {
@@ -449,16 +448,6 @@ RENDER.stats = async () => {
    <div class="card"><div class="k">Как отвечают</div><div class="row" style="margin-top:8px">${s.modes.map(m => `<span class="chip">${{ text: '⌨ текст', voice: '🎙 голос', video: '🎥 видео' }[m.mode] || esc(m.mode)}: <b>${m.n}</b></span>`).join('')}</div></div>`;
 };
 
-/* ---------- ПАКЕТЫ ---------- */
-RENDER.packs = () => {
-  const el = $('[data-p=packs]'), packs = RA.packs(ST.pub).concat(((ST.pub && ST.pub.packs) || []).filter(p => p.hidden).map(p => ({ ...p, custom: true })));
-  el.innerHTML = `<div class="row" style="margin-bottom:12px"><p class="sp" style="margin:0;color:var(--mu);font-size:14px">Пакет — тема из 10 вопросов и резерва. На сайте вопросы выпадают в новом порядке по золотому сечению, резерв подмешивается в ~24% случаев.</p><button class="btn pri" id="pNew">＋ Новый пакет</button></div>
-   <div class="pl">${packs.map(p => `<div class="pc" style="--pc:${esc(p.c || AC)}"><span class="e">${esc(p.em || '✦')}</span><b>${esc(p.n)}${p.hidden ? ' · скрыт' : ''}</b><span>${esc(p.d || '')}</span><span>${p.st && RA.PST[p.st] ? `<span class="chip" style="color:${RA.PST[p.st][1]}">${RA.PST[p.st][0]}</span> ` : ''}${RA.isNew(p) ? '<span class="chip" style="color:#FF6A55">NEW</span> ' : ''}${p.au !== false ? '✓ автор ' : ''}${(ST.pub && ST.pub.packCounts && ST.pub.packCounts[p.id]) || 0} прошли</span><span>${(p.id === 'rentgen' && !(p.q || []).length) ? 10 : (p.q || []).length} вопросов · резерв ${(p.r || []).length}${p.custom ? ' · твой' : ''}</span>
-    <div class="row"><button class="btn sm" data-ed="${esc(p.id)}">Изменить</button><button class="btn sm" data-ln="${esc(p.id)}">Ссылка</button></div></div>`).join('')}</div>`;
-  $('#pNew').onclick = () => editPack({ id: 'p' + Date.now().toString(36), n: '', em: '✨', c: PAL[Math.floor(Math.random() * PAL.length)], d: '', q: [], r: [] }, true);
-  $$('[data-ed]').forEach(b => b.onclick = () => { const p = packs.find(x => x.id === b.dataset.ed); editPack(JSON.parse(JSON.stringify(p))); });
-  $$('[data-ln]').forEach(b => b.onclick = () => shareLink(new URL('test?p=' + b.dataset.ln, location.href).href, 'Страница теста + QR'));
-};
 function shareLink(url, title) {
   let qr = ''; try { const q = qrcode(0, 'M'); q.addData(url); q.make(); qr = q.createImgTag(5, 8); } catch (e) {}
   sheet(`<h2 style="margin-bottom:10px">${esc(title)}</h2><input class="f" value="${esc(url)}" readonly id="shU"><div class="row" style="margin:12px 0"><button class="btn pri" id="shC">Скопировать</button>${navigator.share ? '<button class="btn" id="shS">Поделиться</button>' : ''}<button class="btn" data-close>Закрыть</button></div>${qr ? `<div class="qr">${qr}</div><p style="color:var(--mu);font-size:13px">QR можно показать в эфире — зрители наведут камеру и сразу попадут в тест.</p>` : ''}`, d => {
@@ -476,44 +465,6 @@ function micFor(input, btn) {
     r.onerror = () => toast('Микрофон недоступен'); btn._r = r; btn.classList.add('on'); r.start(); };
 }
 const field = (cls, val, ph, area, q) => `<div class="inp">${area ? `<textarea class="f ${cls}" placeholder="${ph}" ${q ? 'data-q="1"' : ''}>${esc(val)}</textarea>` : `<input class="f ${cls}" value="${esc(val)}" placeholder="${ph}" ${q ? 'data-q="1"' : ''}>`}<button type="button" class="mic" title="Надиктовать">🎙</button></div>`;
-function editPack(p, isNew) {
-  const toQ = x => typeof x === 'string' ? RA_PARSE(x) : x;
-  let Qs = (p.id === 'rentgen' && !(p.q || []).length ? RENTGEN_Q.map(t => ({ t, host: '', o: [] })) : (p.q || []).map(toQ)), Rs = (p.r || []).map(toQ);
-  const qBlock = (q, i, res) => `<div class="qe" data-i="${i}" data-res="${res ? 1 : 0}"><div class="h"><b>${res ? 'R' : ''}${i + 1}</b><span class="sp"></span><button class="btn sm" data-up>↑</button><button class="btn sm" data-dn>↓</button><button class="btn sm bad" data-rm>✕</button></div>
-    ${field('qt', q.t, 'Текст вопроса', true, true)}${field('qh', q.host || '', 'Подсказка ведущему: что проверяет вопрос (необязательно)', false)}
-    <details ${q.o && q.o.length ? 'open' : ''}><summary class="k" style="cursor:pointer;margin:8px 0">Варианты ответа и грани (${(q.o || []).length}/4)</summary>${[0, 1, 2, 3].map(j => { const o = (q.o || [])[j] || ['', {}]; return `<div class="opt"><input class="f oo" data-j="${j}" value="${esc(o[0])}" placeholder="Вариант ${j + 1}"></div><div class="fac" data-j="${j}">${FK.map((k, n) => `<button type="button" data-k="${k}" class="${o[1][k] > 0 ? 'on' : o[1][k] < 0 ? 'neg' : ''}">${FN[n]}</button>`).join('')}</div>`; }).join('')}<small style="color:var(--mu);font-size:12px">Нажатие на грань: жёлтый — вариант усиливает тормоз, зелёный — это опора, ещё нажатие — убрать.</small></details></div>`;
-  const close = sheet(`<div class="row"><h2 class="sp">${isNew ? 'Новый пакет' : 'Пакет'}</h2><button class="btn sm" data-close>✕</button></div>
-   <div class="row" style="gap:8px;margin-top:10px"><input class="f" id="pEm" value="${esc(p.em || '')}" style="width:64px;text-align:center;font-size:22px" maxlength="4"><input class="f sp" id="pN" value="${esc(p.n || '')}" placeholder="Название темы"><input type="color" id="pC" value="${esc(p.c || '#FFB21A')}" style="width:48px;height:48px;border:0;background:none"></div>
-   <label class="fl"><span>Описание</span>${field('pd', p.d || '', 'О чём этот тест — одна строка', false)}</label>
-   <label class="fl"><span>Подробно — для страницы теста</span>${field('pl', p.long || '', 'Для кого тест и что человек узнает о себе', true)}</label>
-   <div class="k" style="margin-top:6px">Статус на сайте</div><div class="chips" style="flex-wrap:wrap;margin:6px 0" id="pSt">${[['', 'Без метки'], ...Object.entries(RA.PST).map(([k, v]) => [k, v[0]])].map(([k, n]) => `<button type="button" class="chip${(p.st || '') === k ? ' on' : ''}" data-st="${k}">${n}</button>`).join('')}</div>
-   <label class="row" style="margin:10px 0"><input type="checkbox" class="sw" id="pAu" ${p.au !== false ? 'checked' : ''}><span>Пометка «Создал Александр Ра ✓»</span></label>
-   <label class="row" style="margin:10px 0"><input type="checkbox" class="sw" id="pNt" ${isNew ? 'checked' : ''}><span>Уведомить пользователей 🔔</span></label>
-   <div class="card" style="margin-top:6px"><div class="k">Быстро: вставь вопросы списком или надиктуй</div>${field('bulk', '', 'Каждый вопрос с новой строки', true)}<button class="btn sm" id="bAdd" style="margin-top:8px">Добавить из списка</button></div>
-   <div class="k" style="margin-top:14px">Основные вопросы</div><div id="qL"></div><button class="btn sm" id="qAdd">＋ Вопрос</button>
-   <div class="k" style="margin-top:18px">Резерв · подмешивается по золотому сечению</div><div id="rL"></div><button class="btn sm" id="rAdd">＋ Резервный вопрос</button>
-   <label class="row" style="margin:16px 0"><input type="checkbox" class="sw" id="pH" ${p.hidden ? 'checked' : ''}><span>Скрыть пакет с сайта</span></label>
-   <div class="row" style="position:sticky;bottom:0;background:var(--bg);padding:10px 0"><button class="btn pri sp" id="pSave">Сохранить пакет</button>${!isNew && p.custom ? '<button class="btn bad" id="pDel">Удалить</button>' : ''}</div>`, d => {
-    const draw = () => { d.querySelector('#qL').innerHTML = Qs.map((q, i) => qBlock(q, i, 0)).join(''); d.querySelector('#rL').innerHTML = Rs.map((q, i) => qBlock(q, i, 1)).join(''); bind(); };
-    const read = () => { const rd = sel => [...d.querySelectorAll(sel + ' .qe')].map(b => ({ t: b.querySelector('.qt').value.trim(), host: b.querySelector('.qh').value.trim(), o: [...b.querySelectorAll('.oo')].map(inp => { const j = inp.dataset.j, w = {}; b.querySelectorAll(`.fac[data-j="${j}"] button`).forEach(x => { if (x.classList.contains('on')) w[x.dataset.k] = .8; else if (x.classList.contains('neg')) w[x.dataset.k] = -.4; }); return [inp.value.trim(), w]; }).filter(o => o[0]) })); Qs = rd('#qL'); Rs = rd('#rL'); };
-    const bind = () => { d.querySelectorAll('.inp').forEach(w => micFor(w.querySelector('input,textarea'), w.querySelector('.mic')));
-      d.querySelectorAll('.qe').forEach(b => { const i = +b.dataset.i, arr = () => b.dataset.res === '1' ? Rs : Qs;
-        b.querySelector('[data-rm]').onclick = () => { read(); arr().splice(i, 1); draw(); };
-        b.querySelector('[data-up]').onclick = () => { read(); const a = arr(); if (i > 0) [a[i - 1], a[i]] = [a[i], a[i - 1]]; draw(); };
-        b.querySelector('[data-dn]').onclick = () => { read(); const a = arr(); if (i < a.length - 1) [a[i + 1], a[i]] = [a[i], a[i + 1]]; draw(); };
-        b.querySelectorAll('.fac button').forEach(x => x.onclick = () => { x.className = x.classList.contains('on') ? 'neg' : x.classList.contains('neg') ? '' : 'on'; }); }); };
-    draw();
-    d.querySelectorAll('#pSt [data-st]').forEach(b => b.onclick = () => d.querySelectorAll('#pSt [data-st]').forEach(x => x.classList.toggle('on', x === b)));
-    d.querySelector('#qAdd').onclick = () => { read(); Qs.push({ t: '', host: '', o: [] }); draw(); const l = d.querySelectorAll('#qL .qt'); l[l.length - 1].focus(); };
-    d.querySelector('#rAdd').onclick = () => { read(); Rs.push({ t: '', host: '', o: [] }); draw(); };
-    d.querySelector('#bAdd').onclick = () => { read(); const lines = d.querySelector('.bulk').value.split(/\n|(?<=\?)\s+/).map(x => x.trim().replace(/^\d+[.)]\s*/, '')).filter(x => x.length > 3); lines.forEach(t => Qs.push({ t: /[?.!]$/.test(t) ? t : t + '?', host: '', o: [] })); d.querySelector('.bulk').value = ''; draw(); toast(`Добавлено вопросов: ${lines.length}`); };
-    d.querySelector('#pSave').onclick = async () => { read(); const n = d.querySelector('#pN').value.trim(); if (!n) { toast('Дай пакету название'); return; } const q = Qs.filter(x => x.t), r = Rs.filter(x => x.t); if (q.length < 3) { toast('Нужно хотя бы 3 вопроса'); return; }
-      const body = { n, em: d.querySelector('#pEm').value.trim() || '✦', c: d.querySelector('#pC').value, d: d.querySelector('.pd').value.trim(), long: d.querySelector('.pl').value.trim(), st: (d.querySelector('#pSt .on') || {}).dataset?.st || '', au: d.querySelector('#pAu').checked, notify: d.querySelector('#pNt').checked, q, r, hidden: d.querySelector('#pH').checked };
-      try { await api('PUT', '/api/admin/packs/' + encodeURIComponent(p.id), body); ST.pub = await RA.pub(); close(); RENDER.packs(); toast('Пакет сохранён — уже на сайте'); } catch (e) { toast('Не сохранилось: ' + e.message); } };
-    const del = d.querySelector('#pDel'); if (del) del.onclick = async () => { if (!confirm('Удалить пакет «' + p.n + '»? Встроенные пакеты вернутся к исходным.')) return; await api('DELETE', '/api/admin/packs/' + encodeURIComponent(p.id)); ST.pub = await RA.pub(); close(); RENDER.packs(); toast('Удалено'); };
-  });
-}
-
 /* ---------- ЕЩЁ ---------- */
 RENDER.more = () => {
   const el = $('[data-p=more]'), pr = (ST.pub && ST.pub.profile) || {}, st = ST.state || {};
@@ -562,12 +513,12 @@ RENDER.more = () => {
     d.querySelector('#prS').onclick = async () => { try { await api('PUT', '/api/admin/profile', { name: d.querySelector('.pn').value.trim(), role: d.querySelector('.pr').value.trim(), bio: d.querySelector('.pb').value.trim(), avatar: av, links: { tg: d.querySelector('#lTg').value.trim(), cards: d.querySelector('#lCards').value.trim(), net: d.querySelector('#lNet').value.trim(), site: d.querySelector('#lSite').value.trim() } }); ST.pub = await RA.pub(); close(); toast('Профиль обновлён'); } catch (e) { toast(e.message); } }; });
 };
 
-window.PULT = { api, sheet, RENDER, go, esc, toast, ST, ago, hhmm, whn, contactLink, contactIcon, colorOf, radar12, FN, pct, openResult, micFor, TITLES, AC, BAD, PAL, LS, shareLink, rc, bindRc, field, newsSheet, packQs };
+window.PULT = { api, sheet, RENDER, go, esc, toast, ST, ago, hhmm, whn, contactLink, contactIcon, colorOf, radar12, FN, pct, openResult, micFor, TITLES, AC, BAD, PAL, LS, shareLink, rc, bindRc, field, newsSheet, FK, packQs };
 if (window.RAApp && !RAApp.on) $('#lApp').onclick = () => RAApp.open(); else $('#lApp').remove();
 if (TOK) boot(); else showLogin();
 })();
 </script>
-<script src="server/ra-vozm-cards.js?v=20261228k"></script><script src="vozm/art.js?v=20261228k"></script><script src="ra-pult-plus.js?v=20261231mk"></script><script src="ra-pult-vozm.js?v=20261228k"></script><script src="server/ra-shop-cat.js?v=20261228x"></script><script src="ra-pult-shop.js?v=20261228r"></script><script src="server/ra-art-core.js?v=20261228x"></script><script src="gal/room.js?v=20261228x"></script><script src="gal/crop.js?v=20261228x"></script><script src="ra-pult-art.js?v=20261228x"></script><script src="ra-pult-sets.js?v=20261228x"></script><script src="ra-pult-buys.js?v=20261228v"></script><script src="server/ra-market-core.js?v=20261231a"></script><script src="ra-pult-market.js?v=20261231a"></script><script src="ra-pult-inbox.js?v=20261231mk"></script><script src="ra-code.js?v=20261231t"></script><script src="server/ra-karta-core.js?v=20261231m"></script><script src="kl/texts.js?v=20261231m"></script><script src="kl/build.js?v=20261231m"></script><script src="kl/data.js?v=20261231m"></script><script src="kl/viz.js?v=20261231m"></script><script src="kl/ui.js?v=20261231m"></script><script src="ra-pult-lich.js?v=20261231m"></script>
-<script src="ra-pult-15.js?v=20261231p"></script>
+<script src="server/ra-vozm-cards.js?v=20261228k"></script><script src="vozm/art.js?v=20261228k"></script><script src="ra-pult-plus.js?v=20261231mk"></script><script src="ra-pult-vozm.js?v=20261228k"></script><script src="server/ra-shop-cat.js?v=20261228x"></script><script src="ra-pult-shop.js?v=20261228r"></script><script src="server/ra-art-core.js?v=20261228x"></script><script src="gal/room.js?v=20261228x"></script><script src="gal/crop.js?v=20261228x"></script><script src="ra-pult-art.js?v=20261228x"></script><script src="ra-pult-sets.js?v=20261228x"></script><script src="ra-pult-buys.js?v=20261228v"></script><script src="server/ra-market-core.js?v=20261231a"></script><script src="ra-pult-market.js?v=20261231a"></script><script src="ra-pult-inbox.js?v=20261231mk"></script><script src="ra-code.js?v=20261231t"></script><script src="server/ra-karta-core.js?v=20261231m"></script><script src="kl/texts.js?v=20261231m"></script><script src="kl/build.js?v=20261231m"></script><script src="kl/data.js?v=20261231m"></script><script src="kl/viz.js?v=20261231m"></script><script src="kl/ui.js?v=20261231m"></script><script src="ra-pult-lich.js?v=20261231m"></script><script src="ra-tests.js?v=20270102t"></script><script src="ra-pult-tests.js?v=20270102t"></script>
+<script src="ra-pult-15.js?v=20270102t"></script>
 </body>
 </html>
