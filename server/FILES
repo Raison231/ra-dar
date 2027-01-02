@@ -32,6 +32,7 @@ dom-server.js
 dom-db.js
 dom-net.js
 dom-ai.js
+dom-brand.js
 dom-geo.js
 dom-voice.js
 dom-common.js

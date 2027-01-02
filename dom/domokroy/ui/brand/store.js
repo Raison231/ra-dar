@@ -1,0 +1,8 @@
+// Вывески с сервера: пачкой, с обновлением раз в три минуты, чтобы скрытое администратором пропадало само
+const D = () => window.DOMP, on = () => !!D()?.on, M = new Map(), ask = new Set(), subs = new Set(); let t = 0, timer = 0; // M: id → запись | null
+export const ready = on, get = id => M.get(id), call = (m, p, d) => D().call(m, p, d, { timeout: 40000 });
+export const sub = f => { subs.add(f); if (!timer) timer = setInterval(() => { if (!document.hidden && M.size) load([...M.keys()]); }, 18e4); return () => { subs.delete(f); if (!subs.size) { clearInterval(timer); timer = 0; } }; };
+export function want(id) { if (!on() || M.has(id)) return; ask.add(id); t ||= setTimeout(() => { t = 0; const L = [...ask]; ask.clear(); load(L); }, 60); }
+const img = (b, was) => new Promise(ok => { if (!b.logo) return ok(null); if (was?.im && was.logo === b.logo) return ok(was.im); const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = (/^(data|blob|http)/.test(b.logo) ? '' : D().api) + b.logo; });
+export async function load(ids) { for (let i = 0; i < ids.length; i += 100) { const L = ids.slice(i, i + 100); let r; try { r = await call('GET', '/brands?ids=' + L.join(',')); } catch { continue; } const got = new Map(r.list.map(b => [b.id, b])); for (const id of L) { const b = got.get(id) || null, was = M.get(id); if (b) b.im = await img(b, was); const same = was !== undefined && (was?.v === b?.v) && !!was?.im === !!b?.im; M.set(id, b); if (!same) for (const f of subs) f(id); } } }
+export const mine = async () => { const r = await call('GET', '/brand'); await Promise.all(r.list.map(async b => { b.im = await img(b, M.get(b.id)); })); return r; };

@@ -33,4 +33,5 @@ export const loaded = m => m && cache.get(m.src);
 export async function load(m) { if (!cache.has(m.src)) cache.set(m.src, await import(m.src)); return cache.get(m.src); }
 export const keep = (from, to) => { for (const k of KEEP) if (from[k] !== undefined) to[k] = from[k]; else delete to[k]; return to; };
 // Слои сцены, которые видны и без открытия режима: грузятся, только если в проекте есть данные
-export function scenes(V, P) { for (const m of MODES) if (m.on && m.scene && P[m.key] && !m.ready) { m.ready = 1; import(m.scene).then(x => V.overlay(m.key, x.default)).catch(e => { m.ready = 0; console.error(e); }); } }
+let brand = 0;
+export function scenes(V, P) { if (P.brands && !brand) { brand = 1; import('./brand/project.js').then(x => x.watch({ view: V })).catch(e => { brand = 0; console.error(e); }); } for (const m of MODES) if (m.on && m.scene && P[m.key] && !m.ready) { m.ready = 1; import(m.scene).then(x => V.overlay(m.key, x.default)).catch(e => { m.ready = 0; console.error(e); }); } }
