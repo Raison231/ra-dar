@@ -56,7 +56,7 @@ export function world(W) {
   function post(dt, tt) {
     t += dt; if (em && !can3()) halt(1); if (W.mode === 'walk') own(); if (W.mode === 'walk' && me) { const h = walk.held, r = me; if (h && h.userData.item === undefined && !h.userData.block) h.userData.item = null; wear(r, h, walk.first ? null : walk.grip); if (walk.grip) walk.grip.userData.grip = 1; const b = h?.userData.body; if (b) { b.rotation.set(0, 0, 0); b.position.set(0, 0, 0); }
       const a = W.items?.act, u = h && gripFor(h).u; r.draw = h && a?.down && (u.charge || u.k === 'throw' && !u.auto) ? Math.max(.02, a.charge || 0) : 0; const dr = r.draw > 0 ? 1 : 0; if (dr !== drew) { drew = dr; net.move({ ed: dr || null }); } if (r.bub && r.bub < t) { r.bub = 0; r.hold(null); }
-      if (walk.first) { walk.man.pose({ k: walk.pose || 'stand', sp: walk.sp }, tt, dt); eyes.tick(r, h, walk.man, tt, walk.pose === 'walk'); } else { if (h) { h.position.set(0, 0, 0); h.quaternion.identity(); } eyes.hide(); r.commit(); } if (em && !r.em) done(); pre(dt); }
+      if (walk.first) { walk.man.pose({ k: walk.pose || 'stand', sp: walk.sp }, tt, dt); eyes.tick(r, h, walk.man, tt, walk.pose === 'walk'); } else { if (h) { h.position.set(0, 0, 0); h.quaternion.identity(); } eyes.hide(); r.commit(); } if (em && !em.wait && em.e.T) { em.t0 ||= performance.now(); if (performance.now() - em.t0 > em.e.T * 1000 + 250) halt(); } if (em && !r.em) done(); pre(dt); }
     tooling(); voices(dt); if ((post.n = (post.n || 0) + 1) % 8 === 0) calls();
   }
 

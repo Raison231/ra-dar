@@ -25,7 +25,9 @@ export const ALL = RECIPES.flatMap(r => [r, ...(r.tiers || [])]), recipe = id =>
 const idOf = e => !e ? '' : e.k === 'tool' ? e.t?.t === 'vox' && MAT[e.t.m] ? 'b:' + e.t.m : '' : e.k === 'thing' ? e.g ? 'g:' + e.g : e.key || '' : e.id;
 export const fits = (e, x) => { const i = idOf(e); return !!i && (ANY[x] ? ANY[x].of.includes(i) : i === x); };
 export const have = (L, x) => L.reduce((a, e) => a + (e && fits(e, x) ? e.k === 'tool' ? 1e6 : e.q : 0), 0), same = (L, e) => L.reduce((a, q) => a + (q?.id === e.id ? q.q : 0), 0);
-export const label = x => ANY[x]?.n || (x[0] === 'm' ? MADE[x.slice(2)]?.n || ORES[x.slice(2)]?.n || (x === 'm:ze' ? 'Земля' : x) : outName(x));
+// Названия материалов от соседей (станки): дописывает web.js
+export const MORE = {};
+export const label = x => ANY[x]?.n || (x[0] === 'm' ? MADE[x.slice(2)]?.n || ORES[x.slice(2)]?.n || MORE[x.slice(2)]?.n || (x === 'm:ze' ? 'Земля' : x) : outName(x));
 // Где взять, чего не хватает
 export function where(x) { if (ANY[x]) return ANY[x].at; const r = makes(x), m = x.slice(2); if (r) return 'Делается здесь же: ' + r.need.map(q => low(label(q.id)) + (q.q > 1 ? ' × ' + q.q : '')).join(' и '); if (x[0] === 'm' && ORES[m]?.d) return `В земле глубже ${ORES[m].d[0]} м`; return { ob: 'Там, где вода встречается с лавой', gm: 'Растёт в пещерах' }[m] && x[0] === 'm' ? { ob: 'Там, где вода встречается с лавой', gm: 'Растёт в пещерах' }[m] : x === 'm:ze' ? 'Копайте лопатой' : x[0] === 'b' ? 'Снимите такой блок в мире или возьмите в каталоге' : 'Создайте или найдите в мире'; }
 export const check = (r, L) => { const need = r.need.map(q => ({ ...q, n: label(q.id), have: have(L, q.id) })); return { ...r, need, ok: need.every(q => q.have >= q.q), lack: need.reduce((a, q) => a + (q.have >= q.q ? 0 : 1), 0) }; };
